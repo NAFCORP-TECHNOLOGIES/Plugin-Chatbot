@@ -1,0 +1,1049 @@
+/**
+ * WPAssistant NT - Futuristic Chatbot Interface
+ * High-fidelity UI with bioluminescent effects
+ * @version 2.3 - With Dynamic Settings, Conversation Starters & Full TTS Support
+ */
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = (text === null || text === undefined) ? '' : String(text);
+    return div.innerHTML;
+}
+
+function safeUrl(url, fallback) {
+    try {
+        const u = new URL(String(url || ''), window.location.origin);
+        if (u.protocol === 'http:' || u.protocol === 'https:') {
+            return u.href;
+        }
+    } catch (e) {}
+    return fallback || '#';
+}
+
+function formatAssistantMessage(raw) {
+    const text = (raw === null || raw === undefined) ? '' : String(raw);
+
+    // ---- A) Normalize LLM output BEFORE escaping ----
+
+    // 1) Convert any HTML anchors to Markdown style:
+    // <a href="URL" ...>TEXT</a>  => [TEXT](URL)
+    let normalized = text.replace(
+        /<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>(.*?)<\/a>/gi,
+        function(_, url, label) {
+            // strip tags inside label if any
+            const cleanLabel = String(label).replace(/<[^>]+>/g, '').trim() || 'link';
+            return `[${cleanLabel}](${url})`;
+        }
+    );
+
+    // 2) Fix broken markdown links: [here]\n(http://url) => [here](http://url)
+    normalized = normalized.replace(/\]\s*\n\s*\((https?:\/\/[^\s)]+)\)/g, ']($1)');
+
+    // 3) If model outputs "1. ... 2. ... 3. ..." in ONE line, insert newlines
+    normalized = normalized.replace(/([^\n])\s(\d+)\.\s/g, '$1\n$2. ');
+
+    // 4) Collapse too many blank lines (avoid huge gaps)
+    normalized = normalized.replace(/\n{3,}/g, '\n\n');
+
+    // ---- B) Escape for safety (XSS safe) ----
+    let s = escapeHtml(normalized);
+
+    // ---- C) Markdown bold **text** ----
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+    // ---- D) Convert Markdown links to anchors ----
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, function(_, label, url) {
+        const safe = safeUrl(url, '#');
+        return `<a href="${safe}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+    });
+
+    // ---- E) Protect existing anchors, then auto-link raw URLs safely ----
+    const anchors = [];
+    s = s.replace(/<a\b[^>]*>.*?<\/a>/gi, function(m) {
+        anchors.push(m);
+        return `__ANCHOR_${anchors.length - 1}__`;
+    });
+
+    // raw urls -> clickable (now it won't touch href="..." parts)
+    s = s.replace(/(https?:\/\/[^\s<]+)/g, function(url) {
+        // trim trailing punctuation/quotes that often break URLs
+        const trimmed = url.replace(/[)"'.]+$/g, '');
+        const safe = safeUrl(trimmed, '#');
+        return `<a href="${safe}" target="_blank" rel="noopener noreferrer">${trimmed}</a>`;
+    });
+
+    // restore anchors
+    s = s.replace(/__ANCHOR_(\d+)__/g, function(_, i) {
+        return anchors[Number(i)] || '';
+    });
+
+    // ---- F) Build lists WITHOUT injecting <br> between tags ----
+    const lines = s.split('\n');
+    let htmlParts = [];
+    let inUl = false, inOl = false;
+
+    function closeLists() {
+        if (inUl) { htmlParts.push('</ul>'); inUl = false; }
+        if (inOl) { htmlParts.push('</ol>'); inOl = false; }
+    }
+
+    for (let line of lines) {
+        const ol = line.match(/^\s*(\d+)\.\s+(.*)$/);
+        if (ol) {
+            if (!inOl) { closeLists(); htmlParts.push('<ol class="nafcorp-md-olist">'); inOl = true; }
+            let item = ol[2];
+            // bold name before dash/emdash
+            item = item.replace(/^(.+?)(\s+—\s+|\s+-\s+)(.+)$/ , '<strong>$1</strong>$2$3');
+            htmlParts.push(`<li>${item}</li>`);
+            continue;
+        }
+
+        const ul = line.match(/^\s*[-*]\s+(.*)$/);
+        if (ul) {
+            if (!inUl) { closeLists(); htmlParts.push('<ul class="nafcorp-md-ulist">'); inUl = true; }
+            let item = ul[1];
+            item = item.replace(/^(.+?)(\s+—\s+|\s+-\s+)(.+)$/ , '<strong>$1</strong>$2$3');
+            htmlParts.push(`<li>${item}</li>`);
+            continue;
+        }
+
+        closeLists();
+
+        // normal text lines
+        if (line.trim() === '') {
+            // one simple line break only
+            htmlParts.push('<br>');
+        } else {
+            htmlParts.push(`<div>${line}</div>`);
+        }
+    }
+
+    closeLists();
+
+    // remove repeated <br><br><br> -> keep max two
+    let out = htmlParts.join('');
+    out = out.replace(/(<br>\s*){3,}/g, '<br><br>');
+
+    return out;
+}
+
+jQuery(document).ready(function($) {
+
+    function nafcorpLog() {
+        if (window.console && typeof window.console.log === 'function') {
+            window.console.log.apply(window.console, arguments);
+        }
+    }
+    
+    // ============================================
+    // DYNAMIC CONFIGURATION
+    // ============================================
+    
+    const config = window.nafcorpSettings || {};
+    const legacyConfig = window.nafcorpAI || {};
+    
+    // Merge configs (new settings take priority)
+    const ajaxUrl = config.ajax_url || legacyConfig.ajax_url;
+    const chatNonce = config.nonce || legacyConfig.nonce;
+    const legacyNonce = legacyConfig.nonce;
+    const enableTts = config.enable_tts !== undefined ? config.enable_tts : (legacyConfig.enable_tts !== undefined ? legacyConfig.enable_tts : true);
+
+    // ============================================
+    // VISITOR CAPTURE SETTINGS
+    // ============================================
+
+    const visitorCaptureEnabled = !!config.visitor_capture_enabled;
+    const visitorCaptureMode = config.visitor_capture_mode || 'chat';
+    const visitorCapturePrompt = config.visitor_capture_prompt || "Good day and welcome! 👋 It’s a pleasure to have you here. To help you better, could you please share your name and email address and phone number?";
+    
+    // Apply Dynamic CSS Variables (Brand Color, Position)
+    if (config.primaryColor) {
+        document.documentElement.style.setProperty('--accent-primary', config.primaryColor);
+        document.documentElement.style.setProperty('--accent-glow', config.primaryColor + '99');
+    }
+    
+    // ============================================
+    // CREATE UI ELEMENTS
+    // ============================================
+    
+    // Update bot name in header
+    const botName = config.botName || 'AI Assistant';
+    
+    // Bubble Button with animated icon
+    const bubbleButton = $(`
+        <div id="nafcorp-chat-bubble" role="button" aria-label="Open chat assistant" tabindex="0">
+            <div class="nafcorp-bubble-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2Z" fill="currentColor"/>
+                    <circle cx="8" cy="10" r="1.5" fill="#000"/>
+                    <circle cx="12" cy="10" r="1.5" fill="#000"/>
+                    <circle cx="16" cy="10" r="1.5" fill="#000"/>
+                </svg>
+            </div>
+            <div class="nafcorp-bubble-notification" aria-hidden="true"></div>
+        </div>
+    `);
+    
+    // Main Chat Widget
+    const chatWidget = $(`
+        <div id="nafcorp-chat-widget" class="nafcorp-chat-closed" role="dialog" aria-label="Chat assistant">
+            <div class="nafcorp-chat-header">
+                <div class="nafcorp-header-content">
+                    <div class="nafcorp-header-avatar" aria-hidden="true">
+                        <!-- Bioluminescent orb rendered via CSS -->
+                    </div>
+                    <div class="nafcorp-header-info">
+                        <h3>${escapeHtml(botName)}</h3>
+                        <span class="nafcorp-status-text">Online</span>
+                    </div>
+                </div>
+                <button class="nafcorp-fullscreen-btn" aria-label="Fullscreen" title="Fullscreen">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M7 3H3V7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M17 3H21V7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M7 21H3V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M17 21H21V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+                <button class="nafcorp-close-btn" aria-label="Close chat">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <div id="nafcorp-chatbox" role="log" aria-live="polite" aria-relevant="additions"></div>
+            
+            <div class="nafcorp-input-area">
+                <input type="text" id="nafcorp-chat-input" placeholder="Type your message..." aria-label="Chat message input" autocomplete="off" />
+                <button id="nafcorp-send-btn" aria-label="Send message">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M22 2L11 13M22 2L15 22L11 13M22 2L2 9L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <div class="nafcorp-footer-controls">
+                <button class="nafcorp-control-btn" id="nafcorp-theme-btn" aria-label="Toggle theme">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 3V4M12 20V21M4 12H3M6.31 6.31L5.6 5.6M17.69 6.31L18.4 5.6M6.31 17.69L5.6 18.4M17.69 17.69L18.4 18.4M21 12H20M16 12C16 14.21 14.21 16 12 16C9.79 16 8 14.21 8 12C8 9.79 9.79 8 12 8C14.21 8 16 9.79 16 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    Theme
+                </button>
+                <button class="nafcorp-control-btn" id="nafcorp-reset-btn" aria-label="Reset conversation">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M1 4V10H7M23 20V14H17M20.49 9C19.79 6.83 18.29 5.01 16.29 3.93C14.29 2.85 11.95 2.6 9.77 3.22C7.59 3.84 5.73 5.29 4.57 7.27C3.41 9.25 3.04 11.6 3.54 13.85M0.51 15.05C1.03 17.28 2.4 19.22 4.36 20.41C6.32 21.6 8.66 21.95 10.87 21.39C13.08 20.83 14.99 19.41 16.2 17.43C17.41 15.45 17.82 13.08 17.35 10.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    Reset
+                </button>
+                <button class="nafcorp-control-btn" id="nafcorp-export-btn" aria-label="Export conversation">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M21 15V19C21 19.53 20.79 20.04 20.41 20.41C20.04 20.79 19.53 21 19 21H5C4.47 21 3.96 20.79 3.59 20.41C3.21 20.04 3 19.53 3 19V15M7 10L12 15M12 15L17 10M12 15V3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    Export
+                </button>
+                <button class="nafcorp-control-btn" id="nafcorp-end-chat-btn" aria-label="End chat">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M18.36 6.64L5.64 19.36M5.64 6.64L18.36 19.36" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    End Chat
+                </button>
+            </div>
+        </div>
+    `);
+    
+    // Append to body
+    $('body').append(bubbleButton, chatWidget);
+
+    // Fullscreen overlay (used when chat expands to centered popup)
+    if (!$('.nafcorp-chat-overlay').length) {
+        $('body').append('<div class="nafcorp-chat-overlay" aria-hidden="true"></div>');
+    }
+
+    // Fullscreen overlay (once)
+    if (!$('#nafcorp-chat-overlay').length) {
+        $('body').append('<div id="nafcorp-chat-overlay" class="nafcorp-chat-overlay" aria-hidden="true"></div>');
+    }
+    
+    // Apply Widget Position (supports: right, left, top_right, top_left)
+    (function applyWidgetPosition() {
+        const $widget = $('#nafcorp-chat-widget');
+        const $bubble = $('#nafcorp-chat-bubble');
+
+        // reset to defaults (bottom right)
+        $widget.removeClass('nafcorp-pos-top').css({
+            top: 'auto', bottom: '100px',
+            left: 'auto', right: '24px'
+        });
+
+        $bubble.css({
+            top: 'auto', bottom: '24px',
+            left: 'auto', right: '24px'
+        });
+
+        if (config.position === 'left') {
+            // bottom-left
+            $widget.css({ right: 'auto', left: '24px' });
+            $bubble.css({ right: 'auto', left: '24px' });
+            return;
+        }
+
+        if (config.position === 'top_right') {
+            // top-right
+            $widget.addClass('nafcorp-pos-top').css({ bottom: 'auto',  });
+            $bubble.css({ bottom: 'auto', top: '24px' });
+            return;
+        }
+
+        if (config.position === 'top_left') {
+            // top-left
+            $widget.addClass('nafcorp-pos-top').css({ bottom: 'auto',  right: 'auto', left: '24px' });
+            $bubble.css({ bottom: 'auto', top: '24px', right: 'auto', left: '24px' });
+            return;
+        }
+
+        // default: bottom-right (config.position === 'right' or anything else)
+    })();
+    
+    // ============================================
+    // ELEMENT REFERENCES
+    // ============================================
+    
+    const chatBox = $('#nafcorp-chatbox');
+    const inputBox = $('#nafcorp-chat-input');
+    const sendButton = $('#nafcorp-send-btn');
+    const resetButton = $('#nafcorp-reset-btn');
+    const exportButton = $('#nafcorp-export-btn');
+    const themeButton = $('#nafcorp-theme-btn');
+    const closeButton = $('.nafcorp-close-btn');
+    const fullscreenButton = $('.nafcorp-fullscreen-btn');
+    
+    // ============================================
+    // STATE MANAGEMENT
+    // ============================================
+    
+    let isChatOpen = false;
+    let isFirstOpen = true;
+    let isFullscreen = false;
+    let isDarkMode = true;
+    let currentAudio = null; // Track current playing audio
+
+    
+    // ============================================
+    // CONVERSATION STARTERS
+    // ============================================
+    
+    function renderConversationStarters() {
+        if (!config.starters || config.starters.length === 0) return;
+        
+        const starterContainer = $('<div class="nafcorp-starters"></div>');
+        
+        config.starters.forEach(text => {
+            if (!text || text.trim() === '') return;
+            
+            const btn = $('<button class="starter-btn"></button>').text(text.trim());
+            btn.on('click', function() {
+                sendMessage(text.trim());
+                starterContainer.fadeOut(300, function() {
+                    $(this).remove();
+                });
+            });
+            starterContainer.append(btn);
+        });
+        
+        chatBox.append(starterContainer);
+    }
+    
+    // ============================================
+    // CHAT TOGGLE FUNCTIONALITY
+    // ============================================
+
+    // Fullscreen popup toggle (80% centered, mobile 90%)
+    function setFullscreen(on) {
+        isFullscreen = !!on;
+        $('body').toggleClass('nafcorp-chat-fullscreen', isFullscreen);
+
+        // If chat is closed while fullscreen is on, turn fullscreen off
+        if (!isChatOpen && isFullscreen) {
+            $('body').removeClass('nafcorp-chat-fullscreen');
+            isFullscreen = false;
+        }
+    }
+    
+    function toggleChat() {
+        isChatOpen = !isChatOpen;
+        
+        if (isChatOpen) {
+            chatWidget.removeClass('nafcorp-chat-closed').addClass('nafcorp-chat-open');
+            bubbleButton.addClass('nafcorp-bubble-hidden');
+            
+            // Focus input with delay for animation
+            setTimeout(() => {
+                inputBox.focus();
+            }, 400);
+
+            // Visitor Capture (Popup Form mode): on open, ensure visitor is identified before enabling chat
+            if (visitorCaptureEnabled && visitorCaptureMode === 'form') {
+                checkVisitorCaptureStatusAndMaybeShow();
+            }
+            
+            // Welcome message and starters on first open
+            if (isFirstOpen) {
+                isFirstOpen = false;
+
+                // LiveChat-style: send chat_opened event to webhook (non-blocking)
+                // Note: We guard with a global flag so it fires once per page load.
+                if (!window.__nafcorpChatOpened) {
+                    window.__nafcorpChatOpened = true;
+                    $.post((legacyConfig.ajax_url || ajaxUrl), {
+                        action: 'nafcorp_log_frontend_event',
+                        nonce: (legacyConfig.nonce || chatNonce || ''),
+                        event_name: 'chat_opened',
+                        event_data: { page: window.location.href }
+                    });
+                }
+
+                setTimeout(() => {
+                    const welcomeMsg = config.openingMsg || "Welcome! I\'m here to help you plan your project. Type a message to get started.";
+                    addMessage(welcomeMsg, "bot");
+                    
+                    // Render conversation starters after welcome message
+                    setTimeout(renderConversationStarters, 300);
+                }, 600);
+            }
+        } else {
+            chatWidget.removeClass('nafcorp-chat-open').addClass('nafcorp-chat-closed');
+            setTimeout(() => {
+                bubbleButton.removeClass('nafcorp-bubble-hidden');
+            }, 300);
+            
+            // Stop any playing audio when closing chat
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio = null;
+            }
+        }
+    }
+    
+    // Event listeners for toggle
+    bubbleButton.on('click keypress', function(e) {
+        if (e.type === 'click' || e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleChat();
+            $('.nafcorp-bubble-notification').removeClass('show');
+        }
+    });
+    
+    // Close button: if fullscreen active, first minimize back (keep chat open)
+    closeButton.on('click', function() {
+        if (isFullscreen) {
+            setFullscreen(false);
+            return;
+        }
+        toggleChat();
+    });
+
+    // Fullscreen button (always visible): toggle fullscreen
+    fullscreenButton.on('click', function() {
+        // Only allow fullscreen when chat widget is open
+        if (!isChatOpen) {
+            toggleChat();
+            // wait a tick for animation, then fullscreen
+            setTimeout(() => setFullscreen(true), 50);
+            return;
+        }
+        setFullscreen(!isFullscreen);
+    });
+
+    // Click outside (overlay) => minimize back
+    $(document).on('click', '.nafcorp-chat-overlay', function() {
+        if (isFullscreen) setFullscreen(false);
+    });
+    
+    // Escape key to close
+    $(document).on('keydown', function(e) {
+        if (e.key === 'Escape') {
+            if (isFullscreen) {
+                setFullscreen(false);
+                return;
+            }
+            if (isChatOpen) {
+                toggleChat();
+            }
+        }
+    });
+    
+    // ============================================
+    // MESSAGE HANDLING
+    // ============================================
+    
+    function addMessage(message, sender = 'user') {
+        const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+        const msg = $('<div class="nafcorp-message"></div>')
+            .addClass(sender)
+            .attr('data-time', timestamp);
+
+        // IMPORTANT: user text stays plain (safe),
+        // assistant/bot/system becomes formatted HTML (safe, escaped first)
+        if (sender === 'user') {
+            msg.text(message);
+        } else {
+            msg.html(formatAssistantMessage(message));
+        }
+
+        chatBox.append(msg);
+
+        // Smooth scroll to bottom
+        chatBox.animate({ scrollTop: chatBox.prop('scrollHeight') }, 300);
+
+        // Show notification if chat is closed
+        if (!isChatOpen && sender === 'bot') {
+            $('.nafcorp-bubble-notification').addClass('show');
+        }
+
+        return msg;
+    }
+
+    
+    /**
+     * Play TTS audio response
+     * @param {string} audioUrl URL to the audio file
+     */
+
+    function renderAudioPlaybackFallback(audioUrl) {
+        if (!audioUrl) {
+            return;
+        }
+
+        const wrap = $('<div class="nafcorp-audio-fallback"></div>');
+        const btn = $('<button type="button" class="nafcorp-audio-play-btn">Play audio</button>');
+
+        btn.on('click', function() {
+            try {
+                if (currentAudio) {
+                    currentAudio.pause();
+                    currentAudio = null;
+                }
+
+                currentAudio = new Audio(audioUrl);
+                currentAudio.volume = 0.8;
+                currentAudio.preload = 'auto';
+
+                currentAudio.addEventListener('ended', function() {
+                    currentAudio = null;
+                });
+
+                currentAudio.addEventListener('error', function(e) {
+                    nafcorpLog('Manual audio playback error:', e);
+                    currentAudio = null;
+                    addMessage('Audio could not be played.', 'system');
+                });
+
+                const playPromise = currentAudio.play();
+
+                if (playPromise !== undefined) {
+                    playPromise
+                        .then(function() {
+                            btn.text('Playing...');
+                            btn.prop('disabled', true);
+                        })
+                        .catch(function(err) {
+                            nafcorpLog('Manual audio play failed:', err);
+                            currentAudio = null;
+                            addMessage('Audio playback was blocked or failed.', 'system');
+                        });
+                }
+            } catch (err) {
+                nafcorpLog('Manual audio initialization error:', err);
+                currentAudio = null;
+                addMessage('Audio playback could not be started.', 'system');
+            }
+        });
+
+        wrap.append(btn);
+        chatBox.append(wrap);
+        chatBox.animate({ scrollTop: chatBox.prop('scrollHeight') }, 300);
+    }
+
+    function playTtsAudio(audioUrl) {
+        if (!audioUrl || !enableTts) {
+            return;
+        }
+
+        if (currentAudio) {
+            currentAudio.pause();
+            currentAudio = null;
+        }
+
+        try {
+            currentAudio = new Audio(audioUrl);
+            currentAudio.volume = 0.8;
+            currentAudio.preload = 'auto';
+
+            currentAudio.addEventListener('ended', function() {
+                currentAudio = null;
+            });
+
+            currentAudio.addEventListener('error', function(e) {
+                nafcorpLog('Audio playback error:', e);
+                currentAudio = null;
+                renderAudioPlaybackFallback(audioUrl);
+            });
+
+            const playPromise = currentAudio.play();
+
+            if (playPromise !== undefined) {
+                playPromise.catch(function(err) {
+                    nafcorpLog('Audio autoplay prevented:', err);
+                    currentAudio = null;
+                    renderAudioPlaybackFallback(audioUrl);
+                });
+            }
+        } catch (err) {
+            nafcorpLog('Audio initialization error:', err);
+            currentAudio = null;
+            renderAudioPlaybackFallback(audioUrl);
+        }
+    }
+
+
+function showTypingIndicator() {
+        const typing = $(`
+            <div class="nafcorp-typing" aria-label="Assistant is typing">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        `);
+        chatBox.append(typing);
+        chatBox.animate({
+            scrollTop: chatBox.prop('scrollHeight')
+        }, 300);
+        return typing;
+    }
+    
+    function setLoadingState(isLoading) {
+        sendButton.prop('disabled', isLoading).toggleClass('loading', isLoading);
+        inputBox.prop('disabled', isLoading);
+        
+        if (isLoading) {
+            sendButton.attr('aria-busy', 'true');
+        } else {
+            sendButton.removeAttr('aria-busy');
+        }
+    }
+    
+    // ============================================
+    // API COMMUNICATION
+    // ============================================
+    
+    // ============================================
+
+    function sendMessage(text) {
+
+    if (!text || !text.trim()) return;
+
+    text = text.trim();
+
+    addMessage(text, 'user');
+    inputBox.val('');
+    setLoadingState(true);
+
+    const typingIndicator = showTypingIndicator();
+
+    $.post(ajaxUrl, {
+        action: 'nafcorp_chat_message',
+        nonce: chatNonce,
+        message: text
+    })
+
+    .done(function(response) {
+
+    typingIndicator.remove();
+    setLoadingState(false);
+
+    if (response.success) {
+
+        // ✅ Handle visitor capture FIRST (chat + form both)
+        if (response.data && response.data.require_capture) {
+
+            // show reply
+            addMessage(response.data.reply, 'bot');
+
+            // ✅ PLAY TTS ALSO IN CAPTURE FLOW
+            if (response.data.audio_url) {
+                playTtsAudio(response.data.audio_url);
+            }
+
+            // chat mode: stop (no modal)
+            if (visitorCaptureEnabled && visitorCaptureMode === 'chat') {
+                return;
+            }
+
+            // form mode: open modal
+            if (visitorCaptureEnabled && visitorCaptureMode === 'form') {
+                showVisitorCaptureModal();
+                return;
+            }
+
+            return;
+        }
+
+        // ✅ Normal success flow
+        addMessage(response.data.reply, 'bot');
+
+        if (response.data.audio_url) {
+            playTtsAudio(response.data.audio_url);
+        }
+
+        return;
+    }
+
+    // Generic error
+    addMessage(
+        (response.data && response.data.error)
+            ? response.data.error
+            : 'An error occurred. Please try again.',
+        'system'
+    );
+})
+
+    .fail(function(xhr) {
+
+        typingIndicator.remove();
+        setLoadingState(false);
+
+        let message = 'An error occurred. Please try again later.';
+
+        if (xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.error) {
+            message = xhr.responseJSON.data.error;
+        } else if (xhr && xhr.responseText) {
+            try {
+                const parsed = JSON.parse(xhr.responseText);
+                if (parsed && parsed.data && parsed.data.error) {
+                    message = parsed.data.error;
+                }
+            } catch (e) {}
+        } else if (xhr && xhr.status === 429) {
+            message = 'Too many requests. Please wait.';
+        }
+
+        if (window.console && typeof window.console.error === 'function') {
+            console.error('nafcorp_chat_message failed', xhr && xhr.status, xhr && xhr.responseText);
+        }
+
+        addMessage(message, 'system');
+
+    });
+}
+    // ============================================
+    // EVENT HANDLERS
+    // ============================================
+    
+    // Send button
+    sendButton.on('click', function() {
+        const text = inputBox.val().trim();
+        if (text) {
+            sendMessage(text);
+        }
+    });
+    
+    // Enter key to send
+    inputBox.on('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendButton.click();
+        }
+        });
+    
+    // Theme toggle
+    themeButton.on('click', function() {
+        isDarkMode = !isDarkMode;
+        chatWidget.toggleClass('light-mode', !isDarkMode);
+    });
+    
+    // Reset chat
+    resetButton.on('click', function() {
+        // Stop any playing audio
+        if (currentAudio) {
+            currentAudio.pause();
+            currentAudio = null;
+        }
+        
+        $.post(ajaxUrl, {
+            action: 'nafcorp_ai_reset_chat',
+            nonce: chatNonce
+        })
+        .done(function(response) {
+            if (response.success) {
+                chatBox.find('.nafcorp-message').remove();
+                chatBox.find('.nafcorp-typing').remove();
+                chatBox.find('.nafcorp-starters').remove();
+                addMessage("Conversation reset. How can I help you?", "bot");
+                // Re-render conversation starters
+                setTimeout(renderConversationStarters, 300);
+            }
+        });
+    });
+    
+    // Export chat
+    exportButton.on('click', function() {
+        $.post(ajaxUrl, {
+            action: 'nafcorp_ai_export_chat',
+            nonce: chatNonce
+        })
+        .done(function(response) {
+            if (response.success) {
+                const exportData = {
+                    exported_at: new Date().toISOString(),
+                    conversation: response.data.conversation
+                };
+                
+                const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `chat-export-${Date.now()}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                addMessage("Chat exported successfully!", "system");
+            }
+        });
+    });
+    
+    // ============================================
+    // RESPONSIVE HANDLING
+    // ============================================
+    
+    function handleResize() {
+        const isMobile = $(window).width() < 480;
+        chatWidget.toggleClass('nafcorp-mobile', isMobile);
+    }
+    
+    $(window).on('resize', handleResize);
+    handleResize();
+
+    // ============================================
+    // VISITOR CAPTURE (POPUP FORM MODE)
+    // ============================================
+
+    let visitorCaptureModal = null;
+    let visitorCaptureActive = false;
+
+    function setChatInputEnabled(on) {
+        const enabled = !!on;
+        inputBox.prop('disabled', !enabled);
+        sendButton.prop('disabled', !enabled);
+    }
+
+    function showVisitorCaptureModal() {
+        if (!visitorCaptureModal) return;
+        visitorCaptureActive = true;
+        visitorCaptureModal.addClass('active');
+        setChatInputEnabled(false);
+        // Keep focus inside modal
+        setTimeout(() => {
+            visitorCaptureModal.find('#nafcorp-vc-name').focus();
+        }, 100);
+    }
+
+    function hideVisitorCaptureModal() {
+        if (!visitorCaptureModal) return;
+        visitorCaptureActive = false;
+        visitorCaptureModal.removeClass('active');
+        setChatInputEnabled(true);
+        setTimeout(() => inputBox.focus(), 50);
+    }
+
+    async function checkVisitorCaptureStatusAndMaybeShow() {
+        if (!visitorCaptureEnabled || visitorCaptureMode !== 'form') return;
+
+        try {
+            const resp = await $.post(ajaxUrl, {
+                action: 'nafcorp_visitor_capture_status',
+                nonce: chatNonce
+            });
+
+            if (resp && resp.success && resp.data && resp.data.identified) {
+                return;
+            }
+            showVisitorCaptureModal();
+        } catch (e) {
+            // If status check fails, we still show the form to keep behavior strict.
+            showVisitorCaptureModal();
+        }
+    }
+
+    // Create modal (only when enabled + form mode)
+    if (visitorCaptureEnabled && visitorCaptureMode === 'form') {
+        visitorCaptureModal = $(
+            `<div class="nafcorp-visitor-capture-modal" role="dialog" aria-label="Visitor details form" aria-modal="true">
+                <h4 style="margin:0 0 10px; color:#1DFF85; font-family:'Outfit', sans-serif;">Visitor Details</h4>
+                <p style="color:#888; font-size:12px; margin-bottom:16px; line-height:1.4;">${escapeHtml(visitorCapturePrompt)}</p>
+                <input type="text" id="nafcorp-vc-name" placeholder="Your name" 
+                       style="width:100%; padding:12px; background:#111; border:1px solid #333; border-radius:50px; color:#fff; margin-bottom:12px; text-align:center; outline:none; font-family:'Outfit', sans-serif;">
+
+                <input type="email" id="nafcorp-vc-email" placeholder="Email address" 
+                       style="width:100%; padding:12px; background:#111; border:1px solid #333; border-radius:50px; color:#fff; margin-bottom:12px; text-align:center; outline:none; font-family:'Outfit', sans-serif;">
+
+                <input type="tel" id="nafcorp-vc-phone" placeholder="Phone number" 
+                       style="width:100%; padding:12px; background:#111; border:1px solid #333; border-radius:50px; color:#fff; margin-bottom:18px; text-align:center; outline:none; font-family:'Outfit', sans-serif;">
+
+                <div style="display:flex; gap:10px; justify-content:center;">
+                    <button class="nafcorp-modal-btn confirm" style="padding:10px 20px; background:#1DFF85; border:none; border-radius:50px; color:#000; font-weight:600; cursor:pointer; font-size:13px; transition:all 0.3s ease;">Submit</button>
+                </div>
+            </div>`
+        );
+        $('#nafcorp-chat-widget').append(visitorCaptureModal);
+
+        visitorCaptureModal.find('.confirm').on('click', function() {
+            const name = String($('#nafcorp-vc-name').val() || '').trim();
+            const email = String($('#nafcorp-vc-email').val() || '').trim();
+            const phone = String($('#nafcorp-vc-phone').val() || '').trim();
+
+            // Very light validation to reduce server round-trips
+            if (!name) {
+                alert('Please enter your name.');
+                $('#nafcorp-vc-name').focus().css('border-color', '#ff3366');
+                return;
+            }
+            if (!email || !email.includes('@')) {
+                alert('Please enter a valid email.');
+                $('#nafcorp-vc-email').focus().css('border-color', '#ff3366');
+                return;
+            }
+            const digits = phone.replace(/\D/g, '');
+            if (!phone || digits.length < 7) {
+                alert('Please enter a valid phone number.');
+                $('#nafcorp-vc-phone').focus().css('border-color', '#ff3366');
+                return;
+            }
+
+            // Lock UI while submitting
+            visitorCaptureModal.find('button').prop('disabled', true);
+
+            $.post(ajaxUrl, {
+                action: 'nafcorp_visitor_capture_submit',
+                nonce: chatNonce,
+                name: name,
+                email: email,
+                phone: phone
+            })
+            .done(function(resp) {
+                visitorCaptureModal.find('button').prop('disabled', false);
+                if (resp && resp.success) {
+                    hideVisitorCaptureModal();
+                    // Friendly confirmation, then user can start messaging.
+                    addMessage("Perfect — thank you! Please go ahead and let me know how I can help you today.", 'bot');
+                } else {
+                    const err = (resp && resp.data && resp.data.error) ? resp.data.error : 'Could not save your details. Please try again.';
+                    alert(err);
+                    showVisitorCaptureModal();
+                }
+            })
+            .fail(function(xhr) {
+                visitorCaptureModal.find('button').prop('disabled', false);
+
+                let message = 'Connection error. Please try again.';
+
+                if (xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.error) {
+                    message = xhr.responseJSON.data.error;
+                } else if (xhr && xhr.responseText) {
+                    try {
+                        const parsed = JSON.parse(xhr.responseText);
+                        if (parsed && parsed.data && parsed.data.error) {
+                            message = parsed.data.error;
+                        }
+                    } catch (e) {}
+                } else if (xhr && xhr.status === 429) {
+                    message = 'Too many requests. Please wait.';
+                }
+
+                if (window.console && typeof window.console.error === 'function') {
+                    console.error('nafcorp_visitor_capture_submit failed', xhr && xhr.status, xhr && xhr.responseText);
+                }
+
+                alert(message);
+                showVisitorCaptureModal();
+            });
+        });
+    }
+
+    // ============================================
+    // EMAIL MODAL & END CHAT LOGIC
+    // ============================================
+
+    // 1. Create and Append Modal
+    const emailModal = $(`
+        <div class="nafcorp-email-modal">
+            <h4 style="margin:0 0 10px; color:#1DFF85; font-family:'Outfit', sans-serif;">Chat Transcription</h4>
+            <p style="color:#888; font-size:12px; margin-bottom:18px; line-height:1.4;">Enter your email address to receive the full conversation record.</p>
+            
+            <input type="email" id="nafcorp-visitor-email" placeholder="name@example.com" 
+                   style="width:100%; padding:12px; background:#111; border:1px solid #333; border-radius:50px; color:#fff; margin-bottom:20px; text-align:center; outline:none; font-family:'Outfit', sans-serif;">
+            
+            <div style="display:flex; gap:10px; justify-content:center;">
+                <button class="nafcorp-modal-btn confirm" style="padding:10px 20px; background:#1DFF85; border:none; border-radius:50px; color:#000; font-weight:600; cursor:pointer; font-size:13px; transition:all 0.3s;">Send Now</button>
+                <button class="nafcorp-modal-btn cancel" style="padding:10px 20px; background:transparent; border:1px solid #444; border-radius:50px; color:#fff; cursor:pointer; font-size:13px; transition:all 0.3s;">Cancel</button>
+            </div>
+        </div>
+    `);
+    
+    // Mount modal to chat widget
+    $('#nafcorp-chat-widget').append(emailModal);
+
+    // 2. Handle End Chat Click (Delegated Event for Dynamic Elements)
+    $(document).on('click', '#nafcorp-end-chat-btn', function(e) {
+        e.preventDefault();
+        emailModal.addClass('active');
+    });
+
+    // 3. Modal Actions
+    // Close Modal
+    emailModal.find('.cancel').on('click', function() {
+        emailModal.removeClass('active');
+    });
+
+    // Send Email & Reset
+    emailModal.find('.confirm').on('click', function() {
+        const userEmail = $('#nafcorp-visitor-email').val().trim();
+        
+        // Simple validation
+        if (userEmail === "" || !userEmail.includes('@')) {
+            alert("Please enter a valid email address.");
+            $('#nafcorp-visitor-email').focus().css('border-color', '#ff3366');
+            return;
+        }
+        
+        // Hide modal immediately
+        emailModal.removeClass('active');
+        
+        // Show processing message
+        addMessage("Ending chat and sending transcript to " + userEmail + "...", "system");
+        
+        // Send AJAX Request
+        $.post(ajaxUrl, {
+            action: 'nafcorp_ai_reset_chat',
+            nonce: chatNonce,
+            visitor_email: userEmail
+        }).done(function(response) {
+            if (response.success) {
+                setTimeout(function() {
+                    location.reload(); // Reload after 1.5 seconds
+                }, 1500);
+            }
+        }).fail(function() {
+            addMessage("Error sending email. Please try again.", "system");
+        });
+    });
+    
+    // ============================================
+    // INITIALIZATION COMPLETE
+    // ============================================
+    
+    nafcorpLog('WPAssistant NT v2.3 initialized with TTS support');
+});
