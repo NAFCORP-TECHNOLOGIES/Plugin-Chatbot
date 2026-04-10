@@ -1,6 +1,7 @@
 
 # Plug ChatBot
 Site: https://nafcorp.com.au/plugchatbot/
+
 Wordpress Download: https://wordpress.org/plugins/plug-chatbot/
 
 Free AI chatbot for WordPress powered by OpenAI.
