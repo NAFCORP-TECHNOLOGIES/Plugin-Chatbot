@@ -248,6 +248,22 @@ jQuery(document).ready(function($) {
         return deferred.promise();
     }
 
+    // Count one widget load per browser session for the dashboard funnel.
+    // Only a counter is stored; no page address or visitor data is sent.
+    (function countWidgetLoad() {
+        let alreadyCounted = false;
+        try {
+            alreadyCounted = window.sessionStorage.getItem('nafcorp_widget_load') === '1';
+            window.sessionStorage.setItem('nafcorp_widget_load', '1');
+        } catch (e) {
+            alreadyCounted = !!window.__nafcorpWidgetLoad;
+        }
+        window.__nafcorpWidgetLoad = true;
+        if (!alreadyCounted) {
+            postChatAjax({ action: 'nafcorp_log_frontend_event', event_name: 'widget_load' });
+        }
+    })();
+
     const t = (key, fallback) => {
         if (config && config.strings && Object.prototype.hasOwnProperty.call(config.strings, key)) {
             return String(config.strings[key]);
@@ -499,8 +515,7 @@ jQuery(document).ready(function($) {
                     window.__nafcorpChatOpened = true;
                     postChatAjax({
                         action: 'nafcorp_log_frontend_event',
-                        event_name: 'chat_opened',
-                        event_data: { page: window.location.href }
+                        event_name: 'chat_opened'
                     });
                 }
 

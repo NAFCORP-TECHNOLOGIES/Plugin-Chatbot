@@ -637,8 +637,8 @@ if ( ! function_exists( 'nafcorp_admin_render_chat_logs' ) ) {
                 <input type="hidden" name="chatlogs_tab" value="logs">
                 <?php wp_nonce_field( 'nafcorp_save_settings', 'nafcorp_settings_nonce' ); ?>
                 <div>
-                    <div class="nafcorp-setting-title"><?php esc_html_e( 'Save completed conversations', 'plug-chatbot' ); ?><?php nafcorp_admin_info_tip( __( 'Store conversations in WordPress so your team can review customer questions, identify gaps in your website information, and improve future replies. Only completed or reset chats are saved.', 'plug-chatbot' ) ); ?></div>
-                    <p><?php esc_html_e( 'Keep this off when your privacy policy or business process does not require local conversation records.', 'plug-chatbot' ); ?></p>
+                    <div class="nafcorp-setting-title"><?php esc_html_e( 'Save conversations and leads', 'plug-chatbot' ); ?><?php nafcorp_admin_info_tip( __( 'Store each chat message and the details visitors share in this WordPress site, so the Dashboard, Conversations and Leads pages can show them. Nothing is sent to Plug ChatBot or any other service.', 'plug-chatbot' ) ); ?></div>
+                    <p><?php esc_html_e( 'Turn this off if your privacy policy does not allow keeping chat records. Daily counts are still kept, without any personal details.', 'plug-chatbot' ); ?></p>
                 </div>
                 <label class="nafcorp-switch"><input type="checkbox" name="enable_wp_chat_history" value="1" <?php checked( ! empty( $settings['enable_wp_chat_history'] ) ); ?>><span aria-hidden="true"></span><em><?php esc_html_e( 'Enable', 'plug-chatbot' ); ?></em></label>
                 <label for="nafcorp-log-retention"><?php esc_html_e( 'Delete saved chats after (days, 0 = keep)', 'plug-chatbot' ); ?></label>

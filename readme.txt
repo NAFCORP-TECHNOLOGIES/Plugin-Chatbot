@@ -4,7 +4,7 @@ Tags: chatbot, ai, openai, grok, xai
 Requires at least: 6.2
 Requires PHP: 7.4
 Tested up to: 7.1
-Stable tag: 2.1.6
+Stable tag: 2.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,11 +19,12 @@ The administrator can connect OpenAI, Grok, or both, then choose which service p
 Current capabilities include:
 
 * OpenAI and xAI Grok customer chat integrations
-* Business-friendly dashboard and guided setup experience
+* Dashboard with conversations, visitors, leads, conversion funnel and top questions
+* Conversations inbox and Leads list (with status and CSV download), all stored in your own WordPress database
 * Provider-specific business knowledge files
 * Custom AI identity, welcome message, conversation shortcuts, and business guidelines
 * Optional visitor name and email capture with an optional phone number
-* Optional conversation history stored in WordPress
+* Conversation history stored in WordPress (can be turned off)
 * Team email copies of completed conversations
 * Optional OpenAI voice replies with an AI-generated voice disclosure
 * OpenAI-only extra content safety when OpenAI is the active provider
@@ -71,11 +72,11 @@ Service information:
 
 = Email =
 
-When a visitor ends a chat, the transcript is emailed with your site's own email system (`wp_mail`) to the team addresses you set on the Conversation History page. If the visitor gave an email address, they get a copy too. Resetting a chat never sends email. Visitor copies are limited to 3 per visitor IP and 50 per site each day.
+When a visitor ends a chat, the transcript is emailed with your site's own email system (`wp_mail`) to the team addresses you set on the Email & logs page. If the visitor gave an email address, they get a copy too. Resetting a chat never sends email. Visitor copies are limited to 3 per visitor IP and 50 per site each day.
 
 = Data stored in WordPress =
 
-If local conversation history is enabled, the plugin may store visitor email addresses, chat transcripts, and IP addresses in the WordPress database. A short-lived, HTTP-only browser cookie and WordPress transients maintain chatbot state for logged-out visitors. The plugin does not start PHP sessions on frontend page loads. Saved conversations are deleted automatically after the number of days set on the Conversation History page (180 by default).
+When "Save conversations and leads" is on (the default for new installs), the plugin stores each chat message, the page the chat started on, and any name, email address and phone number the visitor shares, in this site's own database. Nothing is sent to Plug ChatBot or NAFCORP. Older chat transcripts saved by earlier versions may also include the visitor's IP address. Daily counts (chat button shown, chat opened, conversations, leads) are kept without any personal details, for up to two years. A short-lived, HTTP-only browser cookie and WordPress transients maintain chatbot state for logged-out visitors, and the widget remembers in the browser session that it was already counted. The plugin does not start PHP sessions on frontend page loads. Saved conversations are deleted automatically after the number of days set on the Email & logs page (180 by default). Leads stay until you delete them or erase them with the WordPress personal data tools (Tools > Erase Personal Data), which also remove the visitor's conversations.
 
 == Features ==
 
@@ -151,9 +152,20 @@ Yes. Messages and configured instructions are sent to the active AI provider. Bu
 
 = Can I store conversations in WordPress? =
 
-Yes. Conversation history is optional and can be enabled from the Conversation History page.
+Yes. New installs save conversations and leads in WordPress so the Dashboard, Conversations and Leads pages work. You can turn this off on the Email & logs page.
 
 == Changelog ==
+
+= 2.2.0 =
+
+* New Plug ChatBot admin design with Dashboard, Conversations, Leads, Chatbot, Knowledge and Email & logs tabs.
+* New: every chat message is saved as it arrives, in new conversation, message and lead tables in your WordPress database.
+* New Dashboard: conversations, visitors who chatted (new and returning), leads, resolved by AI, conversion funnel, top questions and recent leads for the last 7, 30 or 90 days.
+* New Conversations page: read every chat, filter open or closed, search, and delete.
+* New Leads page: search, filter by status, mark Qualified or Not qualified, and download a CSV.
+* Chats saved by earlier versions are copied into the new pages automatically.
+* The privacy exporter and eraser, retention clean-up and uninstall cover the new tables.
+* Removed the hover quick-jump menu from the admin sidebar.
 
 = 2.1.6 =
 

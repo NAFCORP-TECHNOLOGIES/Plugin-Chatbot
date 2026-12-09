@@ -1,0 +1,922 @@
+/* Plug ChatBot admin pages. Everything is scoped to .nafcorp-ui-wrap so no
+   other admin screen is touched. Colours follow the PluginChatBot app design. */
+.nafcorp-ui-wrap {
+	--nafcorp-ui-red: #d92f24;
+	--nafcorp-ui-red-dark: #b8241b;
+	--nafcorp-ui-red-soft: #fcebea;
+	--nafcorp-ui-ink: #17171a;
+	--nafcorp-ui-muted: #6b6a72;
+	--nafcorp-ui-line: #ebe7e6;
+	--nafcorp-ui-card: #ffffff;
+	--nafcorp-ui-ground: #f7f5f4;
+	--nafcorp-ui-green: #1e9e5a;
+	--nafcorp-ui-radius: 14px;
+	max-width: none;
+	margin-right: 20px;
+	color: var(--nafcorp-ui-ink);
+}
+
+.nafcorp-ui-wrap *,
+.nafcorp-ui-wrap *::before,
+.nafcorp-ui-wrap *::after {
+	box-sizing: border-box;
+}
+
+/* Header */
+.nafcorp-ui-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 16px;
+	margin: 14px 0 18px;
+	padding: 18px 22px;
+	border-radius: var(--nafcorp-ui-radius);
+	background: linear-gradient(135deg, #17171a 0%, #2a1412 100%);
+	color: #fff;
+}
+
+.nafcorp-ui-header img {
+	width: 52px;
+	height: 52px;
+	border-radius: 12px;
+	flex: none;
+}
+
+.nafcorp-ui-header-text {
+	flex: 1 1 220px;
+	min-width: 0;
+}
+
+.nafcorp-ui-header h1.nafcorp-ui-title {
+	margin: 0;
+	padding: 0;
+	color: #fff;
+	font-size: 22px;
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+.nafcorp-ui-header-text p {
+	margin: 3px 0 0;
+	color: rgba(255, 255, 255, 0.72);
+	font-size: 13px;
+}
+
+.nafcorp-ui-header-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+/* Buttons */
+.nafcorp-ui-wrap .nafcorp-ui-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-height: 36px;
+	padding: 0 15px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 9px;
+	background: var(--nafcorp-ui-card);
+	color: var(--nafcorp-ui-ink);
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-btn:hover {
+	border-color: #d6d0ce;
+	color: var(--nafcorp-ui-ink);
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-btn:focus-visible {
+	outline: 2px solid var(--nafcorp-ui-red);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-btn-primary {
+	border-color: var(--nafcorp-ui-red);
+	background: var(--nafcorp-ui-red);
+	color: #fff;
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-btn-primary:hover {
+	border-color: var(--nafcorp-ui-red-dark);
+	background: var(--nafcorp-ui-red-dark);
+	color: #fff;
+}
+
+.nafcorp-ui-header .nafcorp-ui-btn {
+	border-color: rgba(255, 255, 255, 0.22);
+	background: rgba(255, 255, 255, 0.08);
+	color: #fff;
+}
+
+.nafcorp-ui-header .nafcorp-ui-btn:hover {
+	border-color: rgba(255, 255, 255, 0.4);
+	color: #fff;
+}
+
+.nafcorp-ui-header .nafcorp-ui-btn-primary {
+	border-color: var(--nafcorp-ui-red);
+	background: var(--nafcorp-ui-red);
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-btn-lg {
+	min-height: 44px;
+	padding: 0 22px;
+	font-size: 14px;
+}
+
+/* Toolbar: range tabs + refresh */
+.nafcorp-ui-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin-bottom: 16px;
+}
+
+.nafcorp-ui-tabs {
+	display: inline-flex;
+	padding: 3px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 10px;
+	background: var(--nafcorp-ui-card);
+}
+
+.nafcorp-ui-tabs a {
+	padding: 7px 14px;
+	border-radius: 7px;
+	color: var(--nafcorp-ui-muted);
+	font-size: 13px;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.nafcorp-ui-tabs a.is-current {
+	background: var(--nafcorp-ui-red-soft);
+	color: var(--nafcorp-ui-red);
+}
+
+.nafcorp-ui-updated {
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+}
+
+.nafcorp-ui-updated a {
+	color: var(--nafcorp-ui-red);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+/* Cards */
+.nafcorp-ui-card {
+	padding: 20px 22px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: var(--nafcorp-ui-radius);
+	background: var(--nafcorp-ui-card);
+	box-shadow: 0 1px 2px rgba(23, 23, 26, 0.04);
+}
+
+.nafcorp-ui-card-head {
+	display: flex;
+	align-items: center;
+	gap: 11px;
+	margin-bottom: 16px;
+}
+
+.nafcorp-ui-card-icon {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	border-radius: 9px;
+	background: var(--nafcorp-ui-red-soft);
+	color: var(--nafcorp-ui-red);
+}
+
+.nafcorp-ui-card-icon svg {
+	display: block;
+}
+
+.nafcorp-ui-card-head h2 {
+	margin: 0;
+	padding: 0;
+	font-size: 15px;
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+.nafcorp-ui-card-head p {
+	margin: 1px 0 0;
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+}
+
+.nafcorp-ui-card-head .nafcorp-ui-card-link {
+	margin-left: auto;
+	color: var(--nafcorp-ui-red);
+	font-size: 13px;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+/* Stat row */
+.nafcorp-ui-stats {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 14px;
+	margin-bottom: 16px;
+}
+
+/* Same icon-chip / label / value layout as the app's summary cards
+   (ui_kits/app/leads.css .leads-stat*), with the same tones. */
+.nafcorp-ui-stat {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	padding: 16px 18px;
+}
+
+.nafcorp-ui-stat-icon {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	border-radius: 10px;
+	background: rgba(217, 47, 36, 0.1);
+	color: var(--nafcorp-ui-red);
+}
+
+.nafcorp-ui-stat-icon svg {
+	display: block;
+}
+
+.nafcorp-ui-stat-icon.is-new {
+	background: rgba(37, 99, 235, 0.1);
+	color: #2563eb;
+}
+
+.nafcorp-ui-stat-icon.is-qualified {
+	background: rgba(124, 58, 237, 0.1);
+	color: #7c3aed;
+}
+
+.nafcorp-ui-stat-icon.is-success {
+	background: rgba(22, 128, 60, 0.1);
+	color: #16803c;
+}
+
+.nafcorp-ui-stat-icon.is-warning {
+	background: rgba(217, 119, 6, 0.12);
+	color: #b45309;
+}
+
+.nafcorp-ui-stat-body {
+	min-width: 0;
+}
+
+.nafcorp-ui-stat-label {
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.nafcorp-ui-stat-value {
+	margin-top: 4px;
+	font-size: 26px;
+	font-weight: 700;
+	line-height: 1.1;
+	font-variant-numeric: tabular-nums;
+}
+
+.nafcorp-ui-delta {
+	display: inline-block;
+	margin-top: 6px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: #f1efee;
+	color: var(--nafcorp-ui-muted);
+	font-size: 11px;
+	font-weight: 700;
+}
+
+.nafcorp-ui-delta.is-up {
+	background: rgba(30, 158, 90, 0.12);
+	color: var(--nafcorp-ui-green);
+}
+
+.nafcorp-ui-delta.is-down {
+	background: var(--nafcorp-ui-red-soft);
+	color: var(--nafcorp-ui-red);
+}
+
+/* Two-column row */
+.nafcorp-ui-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+	gap: 14px;
+	margin-bottom: 16px;
+}
+
+/* Funnel */
+.nafcorp-ui-funnel {
+	display: grid;
+	gap: 14px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.nafcorp-ui-funnel li {
+	--nafcorp-ui-step: var(--nafcorp-ui-red);
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 6px 10px;
+	margin: 0;
+}
+
+.nafcorp-ui-funnel li:nth-child(2) { --nafcorp-ui-step: #f0642f; }
+.nafcorp-ui-funnel li:nth-child(3) { --nafcorp-ui-step: #e29a12; }
+.nafcorp-ui-funnel li:nth-child(4) { --nafcorp-ui-step: #3b7bea; }
+.nafcorp-ui-funnel li:nth-child(5) { --nafcorp-ui-step: #1e9e5a; }
+
+.nafcorp-ui-funnel-label {
+	font-size: 13px;
+}
+
+.nafcorp-ui-funnel-value {
+	font-size: 13px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.nafcorp-ui-funnel-rate {
+	margin-left: 6px;
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--nafcorp-ui-step) 13%, transparent);
+	color: var(--nafcorp-ui-step);
+	font-size: 11px;
+}
+
+.nafcorp-ui-funnel-bar {
+	grid-column: 1 / -1;
+	height: 9px;
+	overflow: hidden;
+	border-radius: 999px;
+	background: #f1efee;
+}
+
+.nafcorp-ui-funnel-bar span {
+	display: block;
+	height: 100%;
+	border-radius: 999px;
+	background: var(--nafcorp-ui-step);
+}
+
+/* Questions */
+.nafcorp-ui-questions {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.nafcorp-ui-questions li {
+	display: flex;
+	align-items: baseline;
+	gap: 12px;
+	margin: 0;
+	padding: 10px 0;
+	border-bottom: 1px solid var(--nafcorp-ui-line);
+	font-size: 13px;
+}
+
+.nafcorp-ui-questions li:last-child {
+	border-bottom: 0;
+}
+
+.nafcorp-ui-questions li span:first-child {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.nafcorp-ui-count {
+	flex: none;
+	padding: 2px 9px;
+	border-radius: 999px;
+	background: var(--nafcorp-ui-red-soft);
+	color: var(--nafcorp-ui-red);
+	font-size: 12px;
+	font-weight: 700;
+}
+
+/* Leads table */
+.nafcorp-ui-table-scroll {
+	overflow-x: auto;
+}
+
+.nafcorp-ui-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 13px;
+}
+
+.nafcorp-ui-table th {
+	padding: 0 12px 10px 0;
+	color: var(--nafcorp-ui-muted);
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-align: left;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.nafcorp-ui-table td {
+	padding: 11px 12px 11px 0;
+	border-top: 1px solid var(--nafcorp-ui-line);
+	vertical-align: top;
+	overflow-wrap: anywhere;
+}
+
+.nafcorp-ui-table td.nafcorp-ui-nowrap {
+	white-space: nowrap;
+}
+
+/* Empty and error states */
+.nafcorp-ui-empty {
+	padding: 26px 10px;
+	color: var(--nafcorp-ui-muted);
+	font-size: 13px;
+	text-align: center;
+}
+
+.nafcorp-ui-empty strong {
+	display: block;
+	margin-bottom: 4px;
+	color: var(--nafcorp-ui-ink);
+	font-size: 14px;
+}
+
+.nafcorp-ui-error {
+	margin-bottom: 16px;
+	border-left: 4px solid var(--nafcorp-ui-red);
+}
+
+/* Footer */
+.nafcorp-ui-footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+}
+
+.nafcorp-ui-footer form {
+	margin: 0;
+}
+
+/* Page tabs under the header */
+.nafcorp-ui-nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin: 0 0 18px;
+	border-bottom: 1px solid var(--nafcorp-ui-line);
+}
+
+.nafcorp-ui-nav a {
+	margin-bottom: -1px;
+	padding: 10px 14px;
+	border-bottom: 2px solid transparent;
+	color: var(--nafcorp-ui-muted);
+	font-size: 14px;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.nafcorp-ui-nav a:hover {
+	color: var(--nafcorp-ui-ink);
+}
+
+.nafcorp-ui-nav a.is-current {
+	border-bottom-color: var(--nafcorp-ui-red);
+	color: var(--nafcorp-ui-red);
+}
+
+.nafcorp-ui-nav a:focus-visible,
+.nafcorp-ui-tabs a:focus-visible,
+.nafcorp-ui-conv-list a:focus-visible {
+	outline: 2px solid var(--nafcorp-ui-red);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+.nafcorp-ui-tab-count {
+	margin-left: 4px;
+	padding: 1px 7px;
+	border-radius: 999px;
+	background: rgba(23, 23, 26, 0.06);
+	font-size: 11px;
+}
+
+.nafcorp-ui-toolbar-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.nafcorp-ui-search {
+	display: flex;
+	gap: 6px;
+	margin: 0;
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-search input[type="search"] {
+	min-width: 220px;
+	min-height: 36px;
+	padding: 0 12px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 9px;
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-btn svg {
+	width: 16px;
+	height: 16px;
+	font-size: 16px;
+}
+
+/* Pills */
+.nafcorp-ui-pill {
+	display: inline-block;
+	padding: 2px 9px;
+	border-radius: 999px;
+	background: #f1efee;
+	color: var(--nafcorp-ui-muted);
+	font-size: 11px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.nafcorp-ui-pill.is-good {
+	background: rgba(30, 158, 90, 0.12);
+	color: var(--nafcorp-ui-green);
+}
+
+.nafcorp-ui-pill.is-bad {
+	background: var(--nafcorp-ui-red-soft);
+	color: var(--nafcorp-ui-red);
+}
+
+.nafcorp-ui-inline-form {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-inline-form select {
+	min-height: 30px;
+	font-size: 12px;
+}
+
+.nafcorp-ui-pagination {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	padding-top: 14px;
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+}
+
+.nafcorp-ui-note-line {
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+}
+
+/* Conversations */
+.nafcorp-ui-inbox {
+	display: grid;
+	grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.6fr);
+	gap: 14px;
+	align-items: start;
+	margin-bottom: 16px;
+}
+
+.nafcorp-ui-inbox-list .nafcorp-ui-search {
+	margin-bottom: 12px;
+}
+
+.nafcorp-ui-inbox-list .nafcorp-ui-search input[type="search"] {
+	flex: 1;
+	min-width: 0;
+}
+
+.nafcorp-ui-conv-list {
+	margin: 0 -10px;
+	padding: 0;
+	list-style: none;
+}
+
+.nafcorp-ui-conv-list li {
+	margin: 0;
+}
+
+.nafcorp-ui-conv-list a {
+	display: grid;
+	gap: 4px;
+	padding: 11px 10px;
+	border-radius: 10px;
+	color: var(--nafcorp-ui-ink);
+	text-decoration: none;
+}
+
+.nafcorp-ui-conv-list a:hover {
+	background: var(--nafcorp-ui-ground);
+}
+
+.nafcorp-ui-conv-list li.is-current a {
+	background: var(--nafcorp-ui-red-soft);
+}
+
+.nafcorp-ui-conv-top {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 13px;
+}
+
+.nafcorp-ui-conv-top strong {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.nafcorp-ui-conv-time {
+	flex: none;
+	color: var(--nafcorp-ui-muted);
+	font-size: 11px;
+}
+
+.nafcorp-ui-conv-preview {
+	overflow: hidden;
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.nafcorp-ui-conv-list .nafcorp-ui-pill {
+	justify-self: start;
+}
+
+.nafcorp-ui-thread-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+	padding-bottom: 14px;
+	border-bottom: 1px solid var(--nafcorp-ui-line);
+}
+
+.nafcorp-ui-thread-head h2 {
+	margin: 0;
+	padding: 0;
+	font-size: 16px;
+}
+
+.nafcorp-ui-thread-head p {
+	margin: 3px 0 0;
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+}
+
+.nafcorp-ui-thread {
+	display: grid;
+	gap: 12px;
+	max-height: 620px;
+	margin: 0;
+	padding: 16px 2px 2px;
+	overflow-y: auto;
+	list-style: none;
+}
+
+.nafcorp-ui-msg {
+	display: grid;
+	gap: 4px;
+	max-width: 78%;
+	margin: 0;
+}
+
+.nafcorp-ui-msg.is-visitor {
+	justify-self: end;
+	text-align: right;
+}
+
+.nafcorp-ui-msg-who {
+	color: var(--nafcorp-ui-muted);
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.nafcorp-ui-msg-who time {
+	margin-left: 6px;
+	font-weight: 400;
+}
+
+.nafcorp-ui-msg-body {
+	padding: 10px 14px;
+	border-radius: 14px;
+	background: var(--nafcorp-ui-ground);
+	font-size: 13px;
+	line-height: 1.55;
+	text-align: left;
+	overflow-wrap: anywhere;
+}
+
+.nafcorp-ui-msg.is-visitor .nafcorp-ui-msg-body {
+	background: var(--nafcorp-ui-red);
+	color: #fff;
+}
+
+.nafcorp-ui-msg.is-agent .nafcorp-ui-msg-body {
+	background: rgba(59, 123, 234, 0.1);
+}
+
+.nafcorp-ui-msg.is-system {
+	justify-self: center;
+	text-align: center;
+}
+
+/* Chatbot settings */
+.nafcorp-ui-settings {
+	display: grid;
+	gap: 14px;
+	margin-bottom: 16px;
+}
+
+.nafcorp-ui-fields {
+	display: grid;
+	gap: 16px;
+}
+
+.nafcorp-ui-fields-row {
+	grid-template-columns: repeat(2, minmax(0, 260px));
+}
+
+.nafcorp-ui-field {
+	display: grid;
+	gap: 6px;
+	margin: 0;
+}
+
+.nafcorp-ui-field label {
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-field input[type="text"],
+.nafcorp-ui-wrap .nafcorp-ui-field textarea,
+.nafcorp-ui-wrap .nafcorp-ui-field select {
+	width: 100%;
+	max-width: none;
+	padding: 8px 12px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 9px;
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-field input[type="color"] {
+	width: 72px;
+	height: 38px;
+	padding: 3px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 9px;
+	background: #fff;
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-field input:focus,
+.nafcorp-ui-wrap .nafcorp-ui-field textarea:focus,
+.nafcorp-ui-wrap .nafcorp-ui-field select:focus,
+.nafcorp-ui-wrap .nafcorp-ui-search input:focus {
+	border-color: var(--nafcorp-ui-red);
+	outline: 0;
+	box-shadow: 0 0 0 3px rgba(217, 47, 36, 0.14);
+}
+
+.nafcorp-ui-help {
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+.nafcorp-ui-help a {
+	color: var(--nafcorp-ui-red);
+}
+
+.nafcorp-ui-help-error {
+	color: #b32d2e;
+}
+
+.nafcorp-ui-form-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 18px;
+}
+
+.nafcorp-ui-form-actions a {
+	color: var(--nafcorp-ui-red);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.nafcorp-ui-progress {
+	display: block;
+	max-width: 420px;
+	height: 8px;
+	overflow: hidden;
+	border-radius: 999px;
+	background: #e7e3e2;
+}
+
+.nafcorp-ui-progress span {
+	display: block;
+	height: 100%;
+	border-radius: 999px;
+	background: var(--nafcorp-ui-red);
+}
+
+@media (max-width: 1100px) {
+	.nafcorp-ui-stats {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.nafcorp-ui-row,
+	.nafcorp-ui-inbox,
+	.nafcorp-ui-fields-row {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 600px) {
+	.nafcorp-ui-stats {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.nafcorp-ui-header {
+		padding: 16px;
+	}
+
+	.nafcorp-ui-card {
+		padding: 16px;
+	}
+}
+
+/* Plug ChatBot additions */
+.nafcorp-ui-gap {
+	margin-bottom: 16px;
+}
+
+.nafcorp-ui-setup {
+	margin-bottom: 16px;
+	border-color: #f3c9c5;
+	background: var(--nafcorp-ui-red-soft);
+}
+
+.nafcorp-ui-setup .nafcorp-ui-card-head {
+	margin-bottom: 0;
+}
+
+/* Header and tabs above the existing settings screens. */
+.nafcorp-ui-shell {
+	margin: 0 20px 0 0;
+}
+
+.nafcorp-ui-shell + .wrap {
+	margin-top: 0;
+}
+
+.nafcorp-ui-thread-head form {
+	margin: 0;
+}

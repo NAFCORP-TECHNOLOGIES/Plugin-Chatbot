@@ -20,15 +20,18 @@ if ( ! function_exists( 'nafcorp_uninstall_site' ) ) {
             'nafcorp_xai_management_api_key',
             'nafcorp_ai_intake_version',
             'nafcorp_db_version',
+            'nafcorp_legacy_logs_migrated',
+            'nafcorp_legacy_logs_last_id',
+            'nafcorp_legacy_logs_max_id',
         );
 
         foreach ( $options as $option ) {
             delete_option( $option );
         }
 
-        // Chat logs table.
-        $table = preg_replace( '/[^A-Za-z0-9_]/', '', (string) $wpdb->prefix . 'nafcorp_chat_logs' );
-        if ( '' !== $table ) {
+        // Plugin tables.
+        foreach ( array( 'chat_logs', 'conversations', 'messages', 'leads', 'daily_stats' ) as $name ) {
+            $table = preg_replace( '/[^A-Za-z0-9_]/', '', (string) $wpdb->prefix . 'nafcorp_' . $name );
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.SchemaChange
             $wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table ) );
         }
