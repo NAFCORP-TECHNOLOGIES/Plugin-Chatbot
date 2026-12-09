@@ -1317,3 +1317,504 @@
 	position: relative; /* keeps screen-reader text inside the scroll box */
 	max-width: 100%;
 }
+
+/* ---------------------------------------------------------------- Dashboard look */
+
+/* Hero: greeting, one-line story, quick figures, period picker. */
+.nafcorp-ui-hero {
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 18px 24px;
+	margin: 6px 0 18px;
+	padding: 26px 28px;
+	overflow: hidden;
+	border: 1px solid #f3dcd9;
+	border-radius: 18px;
+	background:
+		radial-gradient(circle at 100% 0%, rgba(217, 47, 36, 0.13) 0, rgba(217, 47, 36, 0) 42%),
+		radial-gradient(circle at 78% 120%, rgba(124, 58, 237, 0.1) 0, rgba(124, 58, 237, 0) 40%),
+		linear-gradient(120deg, #ffffff 0%, #fff8f6 60%, #fff1ee 100%);
+	box-shadow: 0 1px 2px rgba(23, 23, 26, 0.04), 0 8px 24px -18px rgba(217, 47, 36, 0.35);
+}
+
+.nafcorp-ui-hero::after {
+	position: absolute;
+	top: -60px;
+	right: -40px;
+	width: 220px;
+	height: 220px;
+	border: 28px solid rgba(217, 47, 36, 0.06);
+	border-radius: 50%;
+	content: "";
+	pointer-events: none;
+}
+
+.nafcorp-ui-hero > * {
+	position: relative;
+	z-index: 1;
+}
+
+.nafcorp-ui-hero-main {
+	flex: 1 1 420px;
+	min-width: 0;
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-hero-hello {
+	margin: 0 0 4px;
+	color: var(--nafcorp-ui-red);
+	font-size: 13px;
+	font-weight: 700;
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-hero-title {
+	max-width: 760px;
+	margin: 0 0 6px;
+	padding: 0;
+	font-size: 24px;
+	font-weight: 700;
+	line-height: 1.3;
+	letter-spacing: -0.01em;
+}
+
+.nafcorp-ui-hero .nafcorp-ui-subtitle {
+	margin: 0 0 14px;
+}
+
+.nafcorp-ui-hero-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.nafcorp-ui-hero-chips li {
+	--nafcorp-chip: #16803c;
+	margin: 0;
+	padding: 6px 12px;
+	border: 1px solid color-mix(in srgb, var(--nafcorp-chip) 22%, transparent);
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.85);
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+}
+
+.nafcorp-ui-hero-chips strong {
+	color: var(--nafcorp-chip);
+	font-size: 13px;
+}
+
+.nafcorp-ui-hero-chips .is-blue { --nafcorp-chip: #2563eb; }
+.nafcorp-ui-hero-chips .is-violet { --nafcorp-chip: #7c3aed; }
+
+.nafcorp-ui-hero-tools {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 10px;
+}
+
+.nafcorp-ui-hero-actions {
+	position: relative;
+	display: flex;
+	gap: 8px;
+}
+
+/* Period picker as one segmented control. */
+.nafcorp-ui-segment {
+	display: inline-flex;
+	padding: 4px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 12px;
+	background: rgba(255, 255, 255, 0.9);
+}
+
+.nafcorp-ui-segment a {
+	padding: 7px 13px;
+	border-radius: 9px;
+	color: var(--nafcorp-ui-muted);
+	font-size: 13px;
+	font-weight: 600;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.nafcorp-ui-segment a:hover {
+	color: var(--nafcorp-ui-ink);
+}
+
+.nafcorp-ui-segment a.is-on {
+	background: var(--nafcorp-ui-red);
+	box-shadow: 0 2px 6px -2px rgba(217, 47, 36, 0.6);
+	color: #fff;
+}
+
+.nafcorp-ui-segment a:focus-visible {
+	outline: 2px solid var(--nafcorp-ui-red);
+	outline-offset: 1px;
+}
+
+.nafcorp-ui-custom-range summary {
+	list-style: none;
+	cursor: pointer;
+}
+
+.nafcorp-ui-custom-range summary::-webkit-details-marker {
+	display: none;
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-custom-range summary.is-on {
+	border-color: var(--nafcorp-ui-red);
+	color: var(--nafcorp-ui-red);
+}
+
+.nafcorp-ui-custom-range .nafcorp-ui-custom {
+	position: absolute;
+	top: calc(100% + 8px);
+	right: 0;
+	z-index: 5;
+	display: flex;
+	width: 300px;
+	padding: 14px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 12px;
+	background: #fff;
+	box-shadow: 0 12px 32px -12px rgba(23, 23, 26, 0.25);
+}
+
+.nafcorp-ui-custom-range .nafcorp-ui-custom label {
+	width: 40px;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.nafcorp-ui-custom-range .nafcorp-ui-custom input[type="date"] {
+	flex: 1 1 200px;
+	min-height: 34px;
+	border-color: var(--nafcorp-ui-line);
+	border-radius: 8px;
+}
+
+.nafcorp-ui-custom-range .nafcorp-ui-custom button {
+	width: 100%;
+	margin-top: 4px;
+}
+
+/* Section headings between groups of cards. */
+.nafcorp-ui-section {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 4px 12px;
+	margin: 26px 0 12px;
+}
+
+.nafcorp-ui-section::after {
+	flex: 1 1 40px;
+	align-self: center;
+	height: 1px;
+	background: linear-gradient(90deg, #e6dfdd, rgba(230, 223, 221, 0));
+	content: "";
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-section h2 {
+	margin: 0;
+	padding: 0;
+	font-size: 17px;
+	font-weight: 700;
+}
+
+.nafcorp-ui-section p {
+	margin: 0;
+	color: var(--nafcorp-ui-muted);
+	font-size: 13px;
+}
+
+.nafcorp-ui-section + .nafcorp-ui-gap,
+.nafcorp-ui-section + .nafcorp-ui-row,
+.nafcorp-ui-section + .nafcorp-ui-stats {
+	margin-top: 0;
+}
+
+/* Cards lift a little on hover. */
+.nafcorp-ui-wrap .nafcorp-ui-card {
+	transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-card:hover {
+	box-shadow: 0 1px 2px rgba(23, 23, 26, 0.04), 0 10px 28px -18px rgba(23, 23, 26, 0.3);
+}
+
+/* Icon colours for card headings. */
+.nafcorp-ui-card-icon.is-blue { background: rgba(37, 99, 235, 0.1); color: #2563eb; }
+.nafcorp-ui-card-icon.is-violet { background: rgba(124, 58, 237, 0.1); color: #7c3aed; }
+.nafcorp-ui-card-icon.is-amber { background: rgba(217, 119, 6, 0.12); color: #b45309; }
+.nafcorp-ui-card-icon.is-green { background: rgba(22, 128, 60, 0.1); color: #16803c; }
+.nafcorp-ui-card-icon.is-teal { background: rgba(13, 148, 136, 0.11); color: #0f766e; }
+.nafcorp-ui-card-icon.is-pink { background: rgba(219, 39, 119, 0.1); color: #be185d; }
+
+/* Stat cards: coloured top edge, a small chart on the right. */
+.nafcorp-ui-stat {
+	--nafcorp-tone: var(--nafcorp-ui-red);
+	position: relative;
+	overflow: hidden;
+}
+
+.nafcorp-ui-stat::before {
+	position: absolute;
+	top: 0;
+	right: 0;
+	left: 0;
+	height: 3px;
+	background: linear-gradient(90deg, var(--nafcorp-tone), color-mix(in srgb, var(--nafcorp-tone) 25%, transparent));
+	content: "";
+}
+
+.nafcorp-ui-stat.is-new { --nafcorp-tone: #2563eb; }
+.nafcorp-ui-stat.is-qualified { --nafcorp-tone: #7c3aed; }
+.nafcorp-ui-stat.is-success { --nafcorp-tone: #16803c; }
+.nafcorp-ui-stat.is-warning { --nafcorp-tone: #d97706; }
+
+.nafcorp-ui-stat .nafcorp-ui-stat-value {
+	font-size: 30px;
+	letter-spacing: -0.02em;
+}
+
+.nafcorp-ui-stat.has-visual .nafcorp-ui-stat-body {
+	flex: 1;
+}
+
+.nafcorp-ui-stat-visual {
+	flex: none;
+	align-self: center;
+	margin-left: auto;
+}
+
+.nafcorp-ui-spark {
+	display: block;
+	width: 120px;
+	height: 44px;
+}
+
+.nafcorp-ui-ring {
+	display: block;
+}
+
+/* Insight cards. */
+.nafcorp-ui-row.is-even .nafcorp-ui-insight:nth-child(2) {
+	border-left-color: #7c3aed;
+	background: linear-gradient(90deg, rgba(124, 58, 237, 0.08) 0%, #fff 70%);
+}
+
+.nafcorp-ui-row.is-even .nafcorp-ui-insight:nth-child(2) .nafcorp-ui-insight-icon {
+	background: rgba(124, 58, 237, 0.12);
+	color: #7c3aed;
+}
+
+.nafcorp-ui-row.is-even .nafcorp-ui-insight:nth-child(2) .nafcorp-ui-eyebrow {
+	color: #7c3aed;
+}
+
+/* Smooth chart lines. */
+.nafcorp-ui-chart .line {
+	stroke-width: 2.5;
+	stroke-linecap: round;
+}
+
+.nafcorp-ui-chart .area.is-new,
+.nafcorp-ui-chart .area.is-returning {
+	stroke: none;
+}
+
+.nafcorp-ui-chart .grid {
+	stroke-dasharray: 3 4;
+}
+
+/* New visitors donut. */
+.nafcorp-ui-donut {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 150px;
+	height: 150px;
+	margin: 8px auto 18px;
+}
+
+.nafcorp-ui-donut .nafcorp-ui-ring {
+	position: absolute;
+	inset: 0;
+}
+
+.nafcorp-ui-donut-label {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	line-height: 1.1;
+}
+
+.nafcorp-ui-donut-label strong {
+	font-size: 30px;
+	font-weight: 700;
+}
+
+.nafcorp-ui-donut-label span {
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+}
+
+.nafcorp-ui-split-legend {
+	justify-content: center;
+	gap: 18px;
+}
+
+/* Funnel as a real funnel: bars get narrower, centred. */
+.nafcorp-ui-funnel.is-taper {
+	gap: 0;
+}
+
+.nafcorp-ui-funnel.is-taper .nafcorp-ui-funnel-step {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 5px;
+}
+
+.nafcorp-ui-funnel.is-taper .nafcorp-ui-funnel-bar {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 34px;
+	overflow: visible;
+	border-radius: 10px;
+	background: linear-gradient(90deg, var(--nafcorp-ui-step), color-mix(in srgb, var(--nafcorp-ui-step) 72%, #fff));
+	box-shadow: 0 6px 14px -10px var(--nafcorp-ui-step);
+	color: #fff;
+	font-size: 14px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.nafcorp-ui-funnel.is-taper .nafcorp-ui-funnel-label {
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+}
+
+.nafcorp-ui-funnel.is-taper .nafcorp-ui-funnel-label em {
+	margin-left: 4px;
+	color: var(--nafcorp-ui-ink);
+	font-style: normal;
+	font-weight: 700;
+}
+
+.nafcorp-ui-funnel.is-taper li:nth-child(3) { --nafcorp-ui-step: #f0642f; }
+.nafcorp-ui-funnel.is-taper li:nth-child(5) { --nafcorp-ui-step: #e29a12; }
+.nafcorp-ui-funnel.is-taper li:nth-child(7) { --nafcorp-ui-step: #3b7bea; }
+.nafcorp-ui-funnel.is-taper li:nth-child(9) { --nafcorp-ui-step: #1e9e5a; }
+
+.nafcorp-ui-funnel.is-taper .nafcorp-ui-funnel-drop {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	margin: 4px 0;
+	color: var(--nafcorp-ui-muted);
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.nafcorp-ui-funnel.is-taper .nafcorp-ui-funnel-drop::before {
+	color: #c9c2c0;
+	font-size: 13px;
+	content: "\2193";
+}
+
+/* Ranked top questions. */
+.nafcorp-ui-questions.is-ranked li {
+	align-items: center;
+}
+
+.nafcorp-ui-questions.is-ranked li .nafcorp-ui-rank {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	border-radius: 7px;
+	background: #f4f1f0;
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+	font-weight: 700;
+}
+
+.nafcorp-ui-questions.is-ranked li:nth-child(1) .nafcorp-ui-rank { background: #fde7c2; color: #a16207; }
+.nafcorp-ui-questions.is-ranked li:nth-child(2) .nafcorp-ui-rank { background: #e7e9ee; color: #475569; }
+.nafcorp-ui-questions.is-ranked li:nth-child(3) .nafcorp-ui-rank { background: #f6dfcf; color: #9a3412; }
+
+.nafcorp-ui-questions.is-ranked li span:nth-child(2) {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+/* Heatmap cells: rounded, softer. */
+.nafcorp-ui-heat td {
+	border-radius: 5px;
+}
+
+@media (max-width: 900px) {
+	.nafcorp-ui-hero-tools {
+		align-items: flex-start;
+		width: 100%;
+	}
+}
+
+@media (max-width: 600px) {
+	.nafcorp-ui-hero {
+		padding: 20px 18px;
+	}
+
+	.nafcorp-ui-wrap .nafcorp-ui-hero-title {
+		font-size: 19px;
+	}
+
+	.nafcorp-ui-segment {
+		max-width: 100%;
+		overflow-x: auto;
+	}
+
+	.nafcorp-ui-segment a {
+		padding: 7px 10px;
+	}
+
+	.nafcorp-ui-custom-range .nafcorp-ui-custom {
+		right: auto;
+		left: 0;
+		width: min(300px, calc(100vw - 60px));
+	}
+
+	.nafcorp-ui-spark {
+		width: 84px;
+	}
+}
+
+/* Bars take the colour of their card's icon. */
+.nafcorp-ui-card { --nafcorp-bar: var(--nafcorp-ui-red); }
+.nafcorp-ui-card:has(> .nafcorp-ui-card-head .is-blue) { --nafcorp-bar: #2563eb; }
+.nafcorp-ui-card:has(> .nafcorp-ui-card-head .is-violet) { --nafcorp-bar: #7c3aed; }
+.nafcorp-ui-card:has(> .nafcorp-ui-card-head .is-amber) { --nafcorp-bar: #d97706; }
+.nafcorp-ui-card:has(> .nafcorp-ui-card-head .is-teal) { --nafcorp-bar: #0d9488; }
+.nafcorp-ui-card:has(> .nafcorp-ui-card-head .is-pink) { --nafcorp-bar: #db2777; }
+
+.nafcorp-ui-wrap .nafcorp-ui-card .nafcorp-ui-bar-track span {
+	background: linear-gradient(90deg, var(--nafcorp-bar), color-mix(in srgb, var(--nafcorp-bar) 65%, #fff));
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-card .nafcorp-ui-count {
+	background: color-mix(in srgb, var(--nafcorp-bar) 11%, #fff);
+	color: var(--nafcorp-bar);
+}

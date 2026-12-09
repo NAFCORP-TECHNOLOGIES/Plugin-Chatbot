@@ -204,10 +204,10 @@ if ( ! function_exists( 'nafcorp_app_icon' ) ) {
 }
 
 if ( ! function_exists( 'nafcorp_app_card_head' ) ) {
-    function nafcorp_app_card_head( $icon, $title, $subtitle = '', $link = '', $link_label = '' ) {
+    function nafcorp_app_card_head( $icon, $title, $subtitle = '', $link = '', $link_label = '', $tone = '' ) {
         ?>
         <div class="nafcorp-ui-card-head">
-            <span class="nafcorp-ui-card-icon" aria-hidden="true"><?php echo nafcorp_app_icon( $icon, 16 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?></span>
+            <span class="nafcorp-ui-card-icon<?php echo $tone ? ' is-' . esc_attr( $tone ) : ''; ?>" aria-hidden="true"><?php echo nafcorp_app_icon( $icon, 16 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?></span>
             <div>
                 <h2><?php echo esc_html( $title ); ?></h2>
                 <?php if ( $subtitle ) : ?>
@@ -225,17 +225,21 @@ if ( ! function_exists( 'nafcorp_app_card_head' ) ) {
 if ( ! function_exists( 'nafcorp_app_stat_card' ) ) {
     /**
      * @param string $value Escaped value markup.
-     * @param string $note  Escaped note markup.
+     * @param string $note   Escaped note markup.
+     * @param string $visual Small chart markup (numbers only) shown on the right.
      */
-    function nafcorp_app_stat_card( $icon, $tone, $label, $value, $note = '' ) {
+    function nafcorp_app_stat_card( $icon, $tone, $label, $value, $note = '', $visual = '' ) {
         ?>
-        <div class="nafcorp-ui-card nafcorp-ui-stat">
+        <div class="nafcorp-ui-card nafcorp-ui-stat <?php echo esc_attr( $tone ); ?><?php echo $visual ? ' has-visual' : ''; ?>">
             <span class="nafcorp-ui-stat-icon <?php echo esc_attr( $tone ); ?>"><?php echo nafcorp_app_icon( $icon, 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?></span>
             <div class="nafcorp-ui-stat-body">
                 <div class="nafcorp-ui-stat-label"><?php echo esc_html( $label ); ?></div>
                 <div class="nafcorp-ui-stat-value"><?php echo $value; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by the caller. ?></div>
                 <?php echo $note; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by the caller. ?>
             </div>
+            <?php if ( $visual ) : ?>
+                <div class="nafcorp-ui-stat-visual" aria-hidden="true"><?php echo $visual; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numbers only, built by the caller. ?></div>
+            <?php endif; ?>
         </div>
         <?php
     }
