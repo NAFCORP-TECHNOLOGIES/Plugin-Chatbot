@@ -158,7 +158,8 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 
 = 2.2.0 =
 
-* New Plug ChatBot menu: Dashboard, Conversations, Leads, Chatbot, Knowledge and Email & logs, in the standard WordPress admin style.
+* New Plug ChatBot menu: Dashboard, Conversations, Leads, Templates, Chatbot, Knowledge and Email & logs, in the standard WordPress admin style.
+* New Templates page: save several chatbots (name, model, instructions, look, lead capture), edit one without changing your live chatbot, set any of them as active, rename, and delete with 30 days to restore. API keys, knowledge, limits and email settings are shared by all templates.
 * New: every chat message is saved as it arrives, in new conversation, message and lead tables in your WordPress database.
 * New Dashboard for the last 7, 30, 90 or 180 days or your own dates: conversations, leads, team reply time, resolved by AI, helpful replies, time saved by AI, trends, a daily chart of new and returning visitors, conversion funnel, top questions, questions the chatbot could not answer, chats passed to your team, topics, busiest hours, where leads came from, starter questions, campaigns (utm_campaign), visitor languages and countries, and recent leads. Export it as CSV.
 * New Conversations page: read every chat, filter open or closed, search, and delete.

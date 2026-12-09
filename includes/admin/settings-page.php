@@ -329,6 +329,9 @@ if ( ! function_exists( 'nafcorp_admin_render_settings_form' ) ) {
             <form class="nafcorp-settings-form" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post" novalidate>
                 <input type="hidden" name="action" value="nafcorp_save_settings">
                 <input type="hidden" name="settings_context" value="settings">
+                <?php if ( function_exists( 'nafcorp_template_editing_id' ) && '' !== nafcorp_template_editing_id() ) : ?>
+                    <input type="hidden" name="nafcorp_template" value="<?php echo esc_attr( nafcorp_template_editing_id() ); ?>">
+                <?php endif; ?>
                 <input type="hidden" name="nafcorp_last_tab" id="nafcorp-last-tab" value="<?php echo esc_attr( $active_tab ); ?>">
                 <?php wp_nonce_field( 'nafcorp_save_settings', 'nafcorp_settings_nonce' ); ?>
 
@@ -574,7 +577,7 @@ if ( ! function_exists( 'nafcorp_admin_render_settings_form' ) ) {
                 </section>
 
                 <div class="nafcorp-save-bar">
-                    <div><strong><?php esc_html_e( 'Ready to publish your changes?', 'plug-chatbot' ); ?></strong><span><?php esc_html_e( 'Saved settings are applied to the website widget immediately.', 'plug-chatbot' ); ?></span></div>
+                    <div><strong><?php esc_html_e( 'Ready to publish your changes?', 'plug-chatbot' ); ?></strong><span><?php echo function_exists( 'nafcorp_template_editing_id' ) && '' !== nafcorp_template_editing_id() ? esc_html__( 'Changes are saved to this template. Your site keeps the live template until you set this one as active.', 'plug-chatbot' ) : esc_html__( 'Saved settings are applied to the website widget immediately.', 'plug-chatbot' ); ?></span></div>
                     <button type="submit" class="button button-primary nafcorp-primary-button"><span class="dashicons dashicons-saved" aria-hidden="true"></span><?php esc_html_e( 'Save changes', 'plug-chatbot' ); ?></button>
                 </div>
             </form>
@@ -849,6 +852,9 @@ if ( ! function_exists( 'nafcorp_ai_render_settings_page' ) ) {
             } elseif ( 'nafcorp-ai-intake-knowledge' === $page ) {
                 nafcorp_admin_render_knowledge( $settings );
             } else {
+                if ( function_exists( 'nafcorp_template_settings_notice' ) ) {
+                    nafcorp_template_settings_notice();
+                }
                 nafcorp_admin_render_settings_form( $settings, $active_tab );
             }
             ?>

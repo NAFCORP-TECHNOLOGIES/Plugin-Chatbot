@@ -37,6 +37,10 @@ if ( ! function_exists( 'nafcorp_app_pages' ) ) {
                 'title'  => __( 'Leads', 'plug-chatbot' ),
                 'render' => 'nafcorp_app_render_leads',
             ),
+            'nafcorp-ai-intake-templates'     => array(
+                'title'  => __( 'Templates', 'plug-chatbot' ),
+                'render' => 'nafcorp_app_render_templates',
+            ),
             'nafcorp-ai-intake-settings'      => array(
                 'title'  => __( 'Chatbot', 'plug-chatbot' ),
                 'render' => 'nafcorp_app_render_chatbot',
@@ -177,6 +181,7 @@ if ( ! function_exists( 'nafcorp_app_icon' ) ) {
      */
     function nafcorp_app_icon( $name, $size = 18 ) {
         $paths = array(
+            'trash'         => '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
             'messageCircle' => '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
             'users'         => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
             'userPlus'      => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>',
@@ -371,6 +376,7 @@ if ( ! function_exists( 'nafcorp_app_render_email_logs' ) ) {
 /* ------------------------------------------------------------------ dashboard */
 
 require_once __DIR__ . '/dashboard.php';
+require_once __DIR__ . '/templates.php';
 
 /* ------------------------------------------------------------------ leads */
 

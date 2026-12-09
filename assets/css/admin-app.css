@@ -1832,3 +1832,312 @@
 .nafcorp-ui-info svg {
 	color: #2563eb;
 }
+
+/* ---------------------------------------------------------------- Templates */
+.nafcorp-ui-templates {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+	align-items: start;
+	gap: 16px;
+}
+
+.nafcorp-ui-template-new {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	border-style: dashed;
+	border-width: 2px;
+}
+
+.nafcorp-ui-template-plus {
+	display: grid;
+	place-items: center;
+	width: 48px;
+	height: 48px;
+	margin: 4px 0 10px;
+	border-radius: 12px;
+	background: var(--nafcorp-ui-red);
+	box-shadow: 0 6px 16px -8px rgba(217, 47, 36, 0.8);
+	color: #fff;
+	font-size: 28px;
+	font-weight: 400;
+	line-height: 1;
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-template-new h2 {
+	margin: 0 0 4px;
+	padding: 0;
+	font-size: 16px;
+}
+
+.nafcorp-ui-template-new > p {
+	max-width: 360px;
+	margin: 0 0 14px;
+	color: var(--nafcorp-ui-muted);
+	font-size: 13px;
+}
+
+.nafcorp-ui-template-form {
+	display: grid;
+	gap: 6px;
+	width: 100%;
+	max-width: 360px;
+	text-align: left;
+}
+
+.nafcorp-ui-template-form label,
+.nafcorp-ui-template-rename label {
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.nafcorp-ui-template-form input,
+.nafcorp-ui-template-form select {
+	width: 100%;
+	max-width: none;
+	min-height: 36px;
+	margin-bottom: 6px;
+	border-color: var(--nafcorp-ui-line);
+	border-radius: 8px;
+}
+
+.nafcorp-ui-template.is-active {
+	border-color: rgba(22, 128, 60, 0.35);
+	box-shadow: 0 0 0 3px rgba(22, 128, 60, 0.08);
+}
+
+.nafcorp-ui-template.is-highlight {
+	animation: nafcorp-ui-flash 1.6s ease-out 1;
+}
+
+@keyframes nafcorp-ui-flash {
+	0% { box-shadow: 0 0 0 4px rgba(217, 47, 36, 0.35); }
+	100% { box-shadow: 0 0 0 0 rgba(217, 47, 36, 0); }
+}
+
+.nafcorp-ui-template-head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 16px;
+}
+
+.nafcorp-ui-template-head > div {
+	flex: 1;
+	min-width: 0;
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-template-head h2 {
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	font-size: 16px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.nafcorp-ui-template-head code {
+	padding: 0;
+	background: none;
+	color: var(--nafcorp-ui-muted);
+	font-size: 11px;
+}
+
+.nafcorp-ui-template-swatch {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 11px;
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+	color: #fff;
+}
+
+.nafcorp-ui-template-swatch svg {
+	filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+
+.nafcorp-ui-pill.is-live {
+	background: rgba(22, 128, 60, 0.12);
+	color: #16803c;
+}
+
+.nafcorp-ui-pill.is-live::before {
+	display: inline-block;
+	width: 7px;
+	height: 7px;
+	margin-right: 5px;
+	border-radius: 50%;
+	background: #16a34a;
+	vertical-align: 1px;
+	content: "";
+}
+
+.nafcorp-ui-template-facts {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px;
+	margin: 0 0 12px;
+}
+
+.nafcorp-ui-template-facts > div {
+	min-width: 0;
+	padding: 10px 12px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 10px;
+}
+
+.nafcorp-ui-template-facts dt {
+	color: var(--nafcorp-ui-muted);
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.nafcorp-ui-template-facts dd {
+	margin: 3px 0 0;
+	overflow: hidden;
+	font-size: 13px;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.nafcorp-ui-template-details {
+	margin-bottom: 14px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 10px;
+	background: var(--nafcorp-ui-ground);
+}
+
+.nafcorp-ui-template-details summary {
+	padding: 10px 12px;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.nafcorp-ui-template-details dl {
+	display: grid;
+	grid-template-columns: 130px minmax(0, 1fr);
+	gap: 6px 12px;
+	margin: 0;
+	padding: 2px 12px 10px;
+	font-size: 13px;
+}
+
+.nafcorp-ui-template-details dt {
+	color: var(--nafcorp-ui-muted);
+}
+
+.nafcorp-ui-template-details dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.nafcorp-ui-template-dot {
+	display: inline-block;
+	width: 12px;
+	height: 12px;
+	margin-right: 4px;
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+	vertical-align: -1px;
+}
+
+.nafcorp-ui-template-rename {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	padding: 10px 12px 12px;
+	border-top: 1px solid var(--nafcorp-ui-line);
+}
+
+.nafcorp-ui-template-rename label {
+	flex-basis: 100%;
+}
+
+.nafcorp-ui-template-rename input {
+	flex: 1 1 200px;
+	min-height: 34px;
+	border-color: var(--nafcorp-ui-line);
+	border-radius: 8px;
+}
+
+.nafcorp-ui-template-actions,
+.nafcorp-ui-template-bar-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.nafcorp-ui-template-actions form,
+.nafcorp-ui-template-bar-actions form,
+.nafcorp-ui-list-actions form {
+	margin: 0;
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-btn.is-danger,
+.nafcorp-admin-page .nafcorp-ui-btn.is-danger {
+	border-color: #f3c9c5;
+	color: var(--nafcorp-ui-red);
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-btn.is-danger:hover {
+	background: var(--nafcorp-ui-red-soft);
+}
+
+/* Bar above Chatbot settings: which template is open. */
+.nafcorp-ui-template-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin: 10px 0 16px;
+	padding: 10px 14px;
+	border: 1px solid #dcdcde;
+	border-left: 4px solid #16a34a;
+	border-radius: 8px;
+	background: #fff;
+	font-size: 13px;
+}
+
+.nafcorp-ui-template-bar.is-draft {
+	border-left-color: #d97706;
+}
+
+.nafcorp-ui-template-bar .nafcorp-ui-btn {
+	display: inline-flex;
+	align-items: center;
+	min-height: 32px;
+	padding: 0 12px;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+	background: #fff;
+	color: #1d2327;
+	font-size: 13px;
+	font-weight: 600;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.nafcorp-ui-template-bar .nafcorp-ui-btn-primary {
+	border-color: #d92f24;
+	background: #d92f24;
+	color: #fff;
+}
+
+@media (max-width: 600px) {
+	.nafcorp-ui-template-facts {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.nafcorp-ui-template-details dl {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

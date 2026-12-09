@@ -3681,13 +3681,20 @@ if ( ! $nafcorp_pro_is_active ) :
         $last_tab     = nafcorp_sanitize_allowed_key( $last_tab_raw, array( 'general', 'persona', 'interface' ), 'general' );
         $settings['last_tab'] = $last_tab;
 
-        update_option( 'nafcorp_ai_intake_settings', $settings );
+        // Saves to the template being edited, or to the live chatbot.
+        $template_id = function_exists( 'nafcorp_template_store_settings' ) ? nafcorp_template_store_settings( $settings ) : '';
+        if ( ! function_exists( 'nafcorp_template_store_settings' ) ) {
+            update_option( 'nafcorp_ai_intake_settings', $settings );
+        }
 
         $redirect = add_query_arg(
-            array(
-                'page'           => 'nafcorp-ai-intake-settings',
-                'nafcorp_tab'    => $last_tab,
-                'nafcorp_notice' => 'saved',
+            array_filter(
+                array(
+                    'page'             => 'nafcorp-ai-intake-settings',
+                    'nafcorp_tab'      => $last_tab,
+                    'nafcorp_notice'   => 'saved',
+                    'nafcorp_template' => $template_id,
+                )
             ),
             admin_url( 'admin.php' )
         );
