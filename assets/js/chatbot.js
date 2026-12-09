@@ -376,6 +376,48 @@ jQuery(document).ready(function($) {
     // Append to body
     $('body').append(bubbleButton, chatWidget);
 
+    // AI Builder: chat size on computers (phones use the full-width CSS).
+    if (config.widgetWidth && config.widgetHeight) {
+        chatWidget[0].style.setProperty('--nafcorp-widget-w', parseInt(config.widgetWidth, 10) + 'px');
+        chatWidget[0].style.setProperty('--nafcorp-widget-h', parseInt(config.widgetHeight, 10) + 'px');
+    }
+
+    // AI Builder: profile image in the header.
+    if (config.avatarUrl && /^https?:\/\//i.test(config.avatarUrl)) {
+        chatWidget.find('.nafcorp-header-avatar')
+            .addClass('nafcorp-has-image')
+            .css('background-image', 'url("' + String(config.avatarUrl).replace(/["\\]/g, '') + '")');
+    }
+
+    // AI Builder: greeting for this page, next to the closed chat button.
+    // Closing it keeps it closed for this visit.
+    const greetingKey = 'nafcorpGreetingClosed';
+    let pageGreeting = null;
+    (function renderPageGreeting() {
+        let closed = false;
+        try { closed = window.sessionStorage.getItem(greetingKey) === '1'; } catch (e) {}
+        if (!config.pageGreeting || closed) return;
+
+        const pos = ['right', 'left', 'top_right', 'top_left'].indexOf(config.position) >= 0 ? config.position : 'right';
+        pageGreeting = $('<div id="nafcorp-page-greeting" role="status"></div>').addClass('nafcorp-greet-' + pos);
+        const text = $('<button type="button" class="nafcorp-greeting-text"></button>')
+            .text(String(config.pageGreeting))
+            .attr('aria-label', t('open_chat', 'Open chat') + ': ' + String(config.pageGreeting));
+        const close = $('<button type="button" class="nafcorp-greeting-close">&times;</button>')
+            .attr('aria-label', t('dismiss', 'Dismiss'));
+        pageGreeting.append(text, close);
+        $('body').append(pageGreeting);
+
+        text.on('click', function() {
+            if (!isChatOpen) toggleChat();
+        });
+        close.on('click', function() {
+            pageGreeting.remove();
+            pageGreeting = null;
+            try { window.sessionStorage.setItem(greetingKey, '1'); } catch (e) {}
+        });
+    })();
+
     // Fullscreen overlay (once)
     if (!$('#nafcorp-chat-overlay').length) {
         $('body').append('<div id="nafcorp-chat-overlay" class="nafcorp-chat-overlay" aria-hidden="true"></div>');
@@ -494,6 +536,10 @@ jQuery(document).ready(function($) {
         if (isChatOpen) {
             chatWidget.removeClass('nafcorp-chat-closed').addClass('nafcorp-chat-open');
             bubbleButton.addClass('nafcorp-bubble-hidden');
+            if (pageGreeting) {
+                pageGreeting.remove();
+                pageGreeting = null;
+            }
             
             // Focus input with delay for animation
             setTimeout(() => {

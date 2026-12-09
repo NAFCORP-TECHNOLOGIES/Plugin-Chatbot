@@ -241,6 +241,14 @@ if ( ! function_exists( 'nafcorp_reply_is_unanswered' ) ) {
      * @return bool
      */
     function nafcorp_reply_is_unanswered( $reply ) {
+        // The AI Builder fallback message always means "could not answer".
+        if ( function_exists( 'nafcorp_fallback_message' ) ) {
+            $fallback = trim( nafcorp_fallback_message( get_option( 'nafcorp_ai_intake_settings', array() ) ) );
+            if ( '' !== $fallback && false !== stripos( (string) $reply, $fallback ) ) {
+                return true;
+            }
+        }
+
         $patterns = apply_filters(
             'nafcorp_unanswered_patterns',
             array(
@@ -468,6 +476,13 @@ if ( ! function_exists( 'nafcorp_close_current_conversation' ) ) {
                 array( '%s', '%s' ),
                 array( '%d' )
             );
+
+            // The whole chat is known now, so update its lead's score.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            $lead_id = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT lead_id FROM %i WHERE id = %d', nafcorp_table( 'conversations' ), $conversation_id ) );
+            if ( $lead_id > 0 && function_exists( 'nafcorp_update_lead_score' ) ) {
+                nafcorp_update_lead_score( $lead_id );
+            }
         }
 
         nafcorp_state_delete_keys( array( 'nafcorp_conversation_id' ) );
@@ -551,6 +566,10 @@ if ( ! function_exists( 'nafcorp_record_lead' ) ) {
                 array( '%d', '%s', '%s', '%s' ),
                 array( '%d' )
             );
+        }
+
+        if ( $lead_id > 0 && function_exists( 'nafcorp_update_lead_score' ) ) {
+            nafcorp_update_lead_score( $lead_id );
         }
     }
 }

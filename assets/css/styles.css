@@ -134,8 +134,10 @@
     position: fixed;
     bottom: 100px;
     right: 24px;
-    width: var(--nafcorp-widget-width);
-    height: var(--nafcorp-widget-height);
+    /* --nafcorp-widget-w/h come from the AI Builder size (desktop only;
+       phones use the full-width rules below). */
+    width: var(--nafcorp-widget-w, var(--nafcorp-widget-width));
+    height: var(--nafcorp-widget-h, var(--nafcorp-widget-height));
     /* Fit short laptop screens: keep the header on screen. */
     max-height: calc(100vh - 120px);
     background: var(--nafcorp-bg-pure-black);
@@ -1241,4 +1243,89 @@ body.nafcorp-chat-fullscreen .nafcorp-footer-controls {
 .nafcorp-audio-play-btn:disabled {
     opacity: 0.7;
     cursor: default;
+}
+/* ============================================
+   AI BUILDER: PROFILE IMAGE AND PAGE GREETING
+   ============================================ */
+
+.nafcorp-header-avatar.nafcorp-has-image {
+    width: 48px;
+    height: 48px;
+    border: 2px solid rgba(255, 255, 255, 0.6);
+    border-radius: 50%;
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+}
+
+.nafcorp-header-avatar.nafcorp-has-image::before,
+.nafcorp-header-avatar.nafcorp-has-image::after {
+    display: none;
+}
+
+#nafcorp-page-greeting {
+    position: fixed;
+    z-index: 9998;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    max-width: min(280px, calc(100vw - 110px));
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #fff;
+    color: #17171a;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    animation: nafcorpGreetIn 0.3s ease-out;
+}
+
+#nafcorp-page-greeting[hidden] {
+    display: none;
+}
+
+#nafcorp-page-greeting .nafcorp-greeting-text {
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+#nafcorp-page-greeting .nafcorp-greeting-close {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #f1f1f1;
+    color: #555;
+    font-size: 15px;
+    line-height: 22px;
+    cursor: pointer;
+}
+
+#nafcorp-page-greeting .nafcorp-greeting-text:focus-visible,
+#nafcorp-page-greeting .nafcorp-greeting-close:focus-visible {
+    outline: 2px solid var(--nafcorp-accent-primary, #1dff85);
+    outline-offset: 2px;
+}
+
+#nafcorp-page-greeting.nafcorp-greet-right { right: 96px; bottom: 30px; }
+#nafcorp-page-greeting.nafcorp-greet-left { left: 96px; bottom: 30px; }
+#nafcorp-page-greeting.nafcorp-greet-top_right { right: 96px; top: 30px; }
+#nafcorp-page-greeting.nafcorp-greet-top_left { left: 96px; top: 30px; }
+
+@keyframes nafcorpGreetIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #nafcorp-page-greeting { animation: none; }
 }

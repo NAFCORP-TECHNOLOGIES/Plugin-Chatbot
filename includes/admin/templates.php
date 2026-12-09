@@ -54,6 +54,23 @@ if ( ! function_exists( 'nafcorp_template_keys' ) ) {
             'openai_enable_code_interpreter',
             'xai_enable_file_search',
             'xai_enable_code_interpreter',
+            'openai_vector_store_id',
+            'xai_collection_id',
+            // AI Builder fields.
+            'avatar_id',
+            'page_greetings',
+            'widget_size',
+            'widget_width',
+            'widget_height',
+            'answer_mode',
+            'tone',
+            'fallback_message',
+            'business_profile',
+            'lead_score_enabled',
+            'qualifying_questions',
+            'skills',
+            'install_mode',
+            'install_paths',
         );
     }
 }
@@ -72,7 +89,7 @@ if ( ! function_exists( 'nafcorp_template_defaults' ) ) {
      * Starting values for a new, empty template.
      */
     function nafcorp_template_defaults() {
-        return array(
+        return nafcorp_builder_defaults() + array(
             'ai_provider'             => 'openai',
             'openai_model'            => '',
             'xai_model'               => '',
@@ -218,7 +235,7 @@ if ( ! function_exists( 'nafcorp_template_filter_settings' ) ) {
         $action = isset( $_POST['action'] ) ? sanitize_key( wp_unslash( $_POST['action'] ) ) : '';
         $form   = isset( $_POST['settings_context'] ) ? sanitize_key( wp_unslash( $_POST['settings_context'] ) ) : '';
         // phpcs:enable
-        $saving = 'nafcorp_save_settings' === $action && 'settings' === $form;
+        $saving = ( 'nafcorp_save_settings' === $action && 'settings' === $form ) || 'nafcorp_builder_save' === $action;
         if ( 'nafcorp-ai-intake-settings' !== $page && ! $saving ) {
             return $value;
         }

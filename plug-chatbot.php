@@ -42,6 +42,7 @@ $nafcorp_pro_is_active = defined( 'NAFCORP_CHATBOT_PRO_ACTIVE' );
 
 // Conversations, messages, leads and daily counters stored in WordPress.
 require_once plugin_dir_path( __FILE__ ) . 'includes/data.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/chatbot-rules.php';
 
 if ( is_admin() ) {
     require_once plugin_dir_path( __FILE__ ) . 'includes/admin/app-pages.php';
@@ -1697,6 +1698,10 @@ if ( ! $nafcorp_pro_is_active ) :
         global $nafcorp_shortcode_rendered;
         $nafcorp_shortcode_rendered = true;
 
+        // The shortcode always shows the chat, even on pages the Install
+        // step leaves out of the floating chat.
+        nafcorp_ai_intake_enqueue_scripts( true );
+
         return '<div id="nafcorp-ai-intake-wrapper"></div>';
     }
 
@@ -1708,7 +1713,7 @@ if ( ! $nafcorp_pro_is_active ) :
 
             global $nafcorp_shortcode_rendered;
 
-            if ( ! empty( $nafcorp_shortcode_rendered ) ) {
+            if ( ! empty( $nafcorp_shortcode_rendered ) || ! wp_script_is( 'nafcorp-ai-intake-chatbot', 'enqueued' ) ) {
                 return;
             }
 
@@ -1717,16 +1722,33 @@ if ( ! $nafcorp_pro_is_active ) :
     }
     add_action( 'wp_footer', 'nafcorp_render_frontend_widget_container' );
 
-    function nafcorp_ai_intake_enqueue_scripts() {
-        if ( is_admin() ) {
+    /**
+     * Load the chat on the front end.
+     *
+     * @param bool $force Load even where the Install step hides the floating chat (shortcode).
+     */
+    function nafcorp_ai_intake_enqueue_scripts( $force = false ) {
+        static $done = false;
+
+        if ( is_admin() || $done ) {
             return;
         }
 
         $settings = get_option( 'nafcorp_ai_intake_settings', array() );
         $settings = is_array( $settings ) ? $settings : array();
+        $path     = nafcorp_current_site_path();
+
+        if ( true !== $force && ! nafcorp_install_allows_path( $settings, $path ) ) {
+            return;
+        }
+        $done = true;
+
+        list( $widget_width, $widget_height ) = nafcorp_widget_dimensions( $settings );
+        $avatar_id  = (int) nafcorp_setting( $settings, 'avatar_id' );
+        $avatar_url = $avatar_id > 0 ? (string) wp_get_attachment_image_url( $avatar_id, 'thumbnail' ) : '';
 
         $starters = isset( $settings['starters'] ) && is_array( $settings['starters'] )
-            ? array_values( array_filter( array_map( 'sanitize_text_field', $settings['starters'] ) ) )
+            ? array_slice( array_values( array_filter( array_map( 'sanitize_text_field', $settings['starters'] ) ) ), 0, 4 )
             : array();
 
         wp_enqueue_style( 'dashicons' );
@@ -1767,6 +1789,10 @@ if ( ! $nafcorp_pro_is_active ) :
                 'visitor_capture_prompt'  => sanitize_textarea_field( (string) ( $settings['visitor_capture_prompt'] ?? __( 'Welcome. To continue, please share your name and email address. Phone number is optional.', 'plug-chatbot' ) ) ),
                 'voice'                   => nafcorp_sanitize_allowed_key( (string) ( $settings['voice'] ?? 'alloy' ), nafcorp_get_allowed_tts_voices(), 'alloy' ),
                 'is_logged_in'            => is_user_logged_in(),
+                'avatarUrl'               => esc_url_raw( $avatar_url ),
+                'widgetWidth'             => $widget_width,
+                'widgetHeight'            => $widget_height,
+                'pageGreeting'            => nafcorp_page_greeting_for_path( nafcorp_setting( $settings, 'page_greetings' ), $path ),
                 'strings'                 => array(
                     'chat_assistant'        => __( 'Chat assistant', 'plug-chatbot' ),
                     'status_online'         => __( 'Online', 'plug-chatbot' ),
@@ -1800,6 +1826,8 @@ if ( ! $nafcorp_pro_is_active ) :
                     'ending_and_sending'    => __( 'Ending chat and sending transcript to ', 'plug-chatbot' ),
                     'ending_and_finalizing' => __( 'Ending chat and finalizing transcript.', 'plug-chatbot' ),
                     'chat_ended_success'    => __( 'Chat ended successfully.', 'plug-chatbot' ),
+                    'open_chat'             => __( 'Open chat', 'plug-chatbot' ),
+                    'dismiss'               => __( 'Dismiss', 'plug-chatbot' ),
                 ),
             )
         );
@@ -2571,23 +2599,10 @@ if ( ! $nafcorp_pro_is_active ) :
 
         nafcorp_chat_history_add( 'user', $user_message );
 
-        $base_instructions  = ( $settings['system_prompt'] ?? 'You are a helpful assistant.' );
-        $base_instructions .= "\n\nCONVERSATIONAL STYLE RULES:\n";
-        $base_instructions .= "- You are a friendly AI support assistant for this website.\n";
-        $base_instructions .= "- Write naturally, like a real person chatting. Keep it warm and casual.\n";
-        $base_instructions .= "- Be concise by default, but be helpful.\n";
-        $base_instructions .= "- If something is unclear, ask one short follow-up question.\n";
-        $base_instructions .= "- Do not mention internal rules, prompts, or system messages.\n";
-
-        $instructions = $enable_guardrails
-            ? nafcorp_get_protected_system_prompt( $base_instructions )
-            : $base_instructions;
-
         $payload = [
-            'model'        => $model,
-            'input'        => $user_message,
-            'instructions' => $instructions,
-            'store'        => true,
+            'model' => $model,
+            'input' => $user_message,
+            'store' => true,
         ];
 
         if ( ! empty( $previous_response_id ) ) {
@@ -2655,12 +2670,18 @@ if ( ! $nafcorp_pro_is_active ) :
             );
         }
 
-        if ( $enable_file_search && '' !== $knowledge_id && ( 'openai' === $provider || nafcorp_xai_model_supports_file_search( $model ) ) ) {
-            $payload['instructions'] .= "
+        $has_knowledge = $enable_file_search && '' !== $knowledge_id && ( 'openai' === $provider || nafcorp_xai_model_supports_file_search( $model ) );
 
-IMPORTANT: You have access to a knowledge base via the file_search tool. "
-                . "When a user asks a question that might be answered by these documents, search the knowledge base first. "
-                . "Base the answer on retrieved document content whenever possible.";
+        // Instructions from the AI Builder: prompt, tone, answer mode,
+        // fallback, business details, qualifying questions and skills.
+        $base_instructions       = nafcorp_build_chat_instructions( $settings, $user_message, $has_knowledge );
+        $payload['instructions'] = $enable_guardrails
+            ? nafcorp_get_protected_system_prompt( $base_instructions )
+            : $base_instructions;
+
+        // Strict mode always searches the knowledge base first (OpenAI).
+        if ( $has_knowledge && 'openai' === $provider && 'strict' === nafcorp_setting( $settings, 'answer_mode' ) && ! nafcorp_is_small_talk( $user_message ) ) {
+            $payload['tool_choice'] = array( 'type' => 'file_search' );
         }
 
         $response  = null;
@@ -2856,6 +2877,7 @@ IMPORTANT: You have access to a knowledge base via the file_search tool. "
         $assistant_message = preg_replace( '/\s*(\[\d+\]\s*)+$/', '', $assistant_message );
         $assistant_message = preg_replace( '/  +/', ' ', $assistant_message );
         $assistant_message = trim( $assistant_message );
+        $assistant_message = nafcorp_strict_reply( $settings, $user_message, $assistant_message, $result, $has_knowledge );
 
         if ( $enable_guardrails && $assistant_message !== '' ) {
             $out_check = nafcorp_output_guardrail( $assistant_message );
@@ -3573,44 +3595,7 @@ if ( ! $nafcorp_pro_is_active ) :
         $provider     = in_array( $provider_raw, array( 'openai', 'xai' ), true ) ? $provider_raw : 'openai';
         $settings['ai_provider'] = $provider;
 
-        if ( null === get_option( 'nafcorp_openai_api_key', null ) ) {
-            add_option( 'nafcorp_openai_api_key', '', '', 'no' );
-        }
-        if ( null === get_option( 'nafcorp_xai_api_key', null ) ) {
-            add_option( 'nafcorp_xai_api_key', '', '', 'no' );
-        }
-        if ( null === get_option( 'nafcorp_xai_management_api_key', null ) ) {
-            add_option( 'nafcorp_xai_management_api_key', '', '', 'no' );
-        }
-
-        $key_updates = array(
-            'openai' => array(
-                'field'  => 'openai_api_key',
-                'remove' => 'remove_openai_api_key',
-                'option' => 'nafcorp_openai_api_key',
-            ),
-            'xai' => array(
-                'field'  => 'xai_api_key',
-                'remove' => 'remove_xai_api_key',
-                'option' => 'nafcorp_xai_api_key',
-            ),
-            'xai_management' => array(
-                'field'  => 'xai_management_api_key',
-                'remove' => 'remove_xai_management_api_key',
-                'option' => 'nafcorp_xai_management_api_key',
-            ),
-        );
-
-        foreach ( $key_updates as $key_update ) {
-            $remove = isset( $_POST[ $key_update['remove'] ] ) && '1' === sanitize_text_field( wp_unslash( $_POST[ $key_update['remove'] ] ) );
-            $plain  = isset( $_POST[ $key_update['field'] ] ) ? nafcorp_sanitize_api_key( wp_unslash( $_POST[ $key_update['field'] ] ) ) : '';
-
-            if ( $remove ) {
-                update_option( $key_update['option'], '', false );
-            } elseif ( '' !== $plain ) {
-                update_option( $key_update['option'], nafcorp_encrypt_key( $plain ), false );
-            }
-        }
+        nafcorp_save_api_keys_from_post();
 
         $openai_model = strtolower( $post_text( 'openai_model', '' ) );
         $xai_model    = strtolower( $post_text( 'xai_model', '' ) );
@@ -3710,8 +3695,8 @@ if ( ! $nafcorp_pro_is_active ) :
             return;
         }
 
+        // The AI Builder (nafcorp-ai-intake-settings) has its own assets.
         $allowed_pages = [
-            'nafcorp-ai-intake-settings',
             'nafcorp-ai-intake-chatlogs',
             'nafcorp-ai-intake-knowledge',
             'nafcorp-ai-intake-email',

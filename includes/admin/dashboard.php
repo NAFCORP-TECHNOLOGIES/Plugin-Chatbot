@@ -215,41 +215,7 @@ if ( ! function_exists( 'nafcorp_dash_office_hours' ) ) {
     }
 }
 
-if ( ! function_exists( 'nafcorp_dash_topics' ) ) {
-    /**
-     * Topics a chat's first question is grouped into, checked in this order.
-     *
-     * @return array<string, array{label: string, words: string}>
-     */
-    function nafcorp_dash_topics() {
-        return (array) apply_filters(
-            'nafcorp_dashboard_topics',
-            array(
-                'person'   => array( 'label' => __( 'Asking for a person', 'plug-chatbot' ), 'words' => 'human|real person|a person|agent|someone|representative|talk to|speak to|speak with|call me|call back|live chat' ),
-                'refunds'  => array( 'label' => __( 'Returns, refunds and cancellations', 'plug-chatbot' ), 'words' => 'refund|return|cancel|money back|exchange|warranty' ),
-                'prices'   => array( 'label' => __( 'Prices and costs', 'plug-chatbot' ), 'words' => 'price|pricing|cost|how much|fee|cheap|expensive|plan|quote|discount|offer|\$' ),
-                'bookings' => array( 'label' => __( 'Bookings and appointments', 'plug-chatbot' ), 'words' => 'book|booking|appointment|schedule|reserv|availab|meeting|slot' ),
-                'orders'   => array( 'label' => __( 'Orders and accounts', 'plug-chatbot' ), 'words' => 'order|shipping|ship|deliver|track|account|login|log in|password|invoice|payment' ),
-                'products' => array( 'label' => __( 'Products and services', 'plug-chatbot' ), 'words' => 'product|service|do you|can you|feature|sell|provide|build|make|support|work with' ),
-            )
-        );
-    }
-}
-
-if ( ! function_exists( 'nafcorp_dash_topic_of' ) ) {
-    /**
-     * The topic key for a question, or "other".
-     */
-    function nafcorp_dash_topic_of( $question ) {
-        $question = strtolower( (string) $question );
-        foreach ( nafcorp_dash_topics() as $key => $topic ) {
-            if ( preg_match( '/(?:' . $topic['words'] . ')/u', $question ) ) {
-                return $key;
-            }
-        }
-        return 'other';
-    }
-}
+// Topics (nafcorp_dash_topics, nafcorp_dash_topic_of) live in includes/chatbot-rules.php.
 
 /* ------------------------------------------------------------------ data */
 
@@ -959,7 +925,7 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
 
         <?php if ( ! $provider_ready ) : ?>
             <section class="nafcorp-ui-card nafcorp-ui-setup">
-                <?php nafcorp_app_card_head( 'alertCircle', __( 'Finish setting up your chatbot', 'plug-chatbot' ), __( 'Add your OpenAI or xAI key and choose a model so the chatbot can answer visitors.', 'plug-chatbot' ), nafcorp_app_url( 'nafcorp-ai-intake-settings' ), __( 'Open Chatbot settings', 'plug-chatbot' ) ); ?>
+                <?php nafcorp_app_card_head( 'alertCircle', __( 'Finish setting up your chatbot', 'plug-chatbot' ), __( 'Add your OpenAI or xAI key and choose a model so the chatbot can answer visitors.', 'plug-chatbot' ), nafcorp_app_url( 'nafcorp-ai-intake-site-settings' ), __( 'Open Settings', 'plug-chatbot' ) ); ?>
             </section>
         <?php endif; ?>
 
@@ -1361,7 +1327,7 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
         </section>
 
         <section class="nafcorp-ui-card nafcorp-ui-gap">
-            <?php nafcorp_app_card_head( 'messageCircle', __( 'Starter questions and lead form', 'plug-chatbot' ), $label, nafcorp_app_url( 'nafcorp-ai-intake-settings', array( 'nafcorp_tab' => 'persona' ) ), __( 'Change them', 'plug-chatbot' ), 'amber' ); ?>
+            <?php nafcorp_app_card_head( 'messageCircle', __( 'Starter questions and lead form', 'plug-chatbot' ), $label, nafcorp_app_url( 'nafcorp-ai-intake-settings', array( 'step' => 'basics' ) ), __( 'Change them', 'plug-chatbot' ), 'amber' ); ?>
             <div class="nafcorp-ui-columns">
                 <div>
                     <span class="nafcorp-ui-muted"><?php esc_html_e( 'Starter questions', 'plug-chatbot' ); ?></span>

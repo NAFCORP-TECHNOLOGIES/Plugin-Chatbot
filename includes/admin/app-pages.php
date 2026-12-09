@@ -42,12 +42,16 @@ if ( ! function_exists( 'nafcorp_app_pages' ) ) {
                 'render' => 'nafcorp_app_render_templates',
             ),
             'nafcorp-ai-intake-settings'      => array(
-                'title'  => __( 'Chatbot', 'plug-chatbot' ),
-                'render' => 'nafcorp_app_render_chatbot',
+                'title'  => __( 'AI Builder', 'plug-chatbot' ),
+                'render' => 'nafcorp_app_render_builder',
             ),
             'nafcorp-ai-intake-knowledge'     => array(
                 'title'  => __( 'Knowledge', 'plug-chatbot' ),
                 'render' => 'nafcorp_app_render_knowledge',
+            ),
+            'nafcorp-ai-intake-site-settings' => array(
+                'title'  => __( 'Settings', 'plug-chatbot' ),
+                'render' => 'nafcorp_app_render_site_settings',
             ),
             'nafcorp-ai-intake-chatlogs'      => array(
                 'title'  => __( 'Email & logs', 'plug-chatbot' ),
@@ -355,12 +359,6 @@ if ( ! function_exists( 'nafcorp_app_render_settings_in_shell' ) ) {
     }
 }
 
-if ( ! function_exists( 'nafcorp_app_render_chatbot' ) ) {
-    function nafcorp_app_render_chatbot() {
-        nafcorp_app_render_settings_in_shell( 'nafcorp-ai-intake-settings', 'nafcorp_ai_intake_settings_page' );
-    }
-}
-
 if ( ! function_exists( 'nafcorp_app_render_knowledge' ) ) {
     function nafcorp_app_render_knowledge() {
         nafcorp_app_render_settings_in_shell( 'nafcorp-ai-intake-knowledge', 'nafcorp_ai_intake_knowledge_page' );
@@ -377,6 +375,7 @@ if ( ! function_exists( 'nafcorp_app_render_email_logs' ) ) {
 
 require_once __DIR__ . '/dashboard.php';
 require_once __DIR__ . '/templates.php';
+require_once __DIR__ . '/builder.php';
 
 /* ------------------------------------------------------------------ leads */
 
@@ -410,6 +409,7 @@ if ( ! function_exists( 'nafcorp_app_leads_table' ) ) {
                     <th scope="col"><?php esc_html_e( 'Page', 'plug-chatbot' ); ?></th>
                     <th scope="col"><?php esc_html_e( 'Captured', 'plug-chatbot' ); ?></th>
                     <?php if ( $editable ) : ?>
+                        <th scope="col"><?php esc_html_e( 'Score', 'plug-chatbot' ); ?></th>
                         <th scope="col"><?php esc_html_e( 'Status', 'plug-chatbot' ); ?></th>
                     <?php endif; ?>
                 </tr></thead>
@@ -428,6 +428,17 @@ if ( ! function_exists( 'nafcorp_app_leads_table' ) ) {
                             <td><?php echo esc_html( nafcorp_app_path( $lead['source_url'] ) ); ?></td>
                             <td class="nafcorp-ui-nowrap"><?php echo esc_html( nafcorp_app_when( $lead['created_at'] ) ); ?></td>
                             <?php if ( $editable ) : ?>
+                                <td class="nafcorp-ui-nowrap">
+                                    <?php
+                                    $band   = nafcorp_lead_band( (int) ( $lead['score'] ?? 0 ), (string) $lead['status'] );
+                                    $bands  = array(
+                                        'hot'  => __( 'Hot', 'plug-chatbot' ),
+                                        'warm' => __( 'Warm', 'plug-chatbot' ),
+                                        'cold' => __( 'Cold', 'plug-chatbot' ),
+                                    );
+                                    ?>
+                                    <span class="nafcorp-ui-score is-<?php echo esc_attr( $band ); ?>"><?php echo esc_html( $bands[ $band ] ); ?> <b><?php echo esc_html( number_format_i18n( (int) ( $lead['score'] ?? 0 ) ) ); ?></b></span>
+                                </td>
                                 <td>
                                     <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="nafcorp-ui-inline-form">
                                         <input type="hidden" name="action" value="nafcorp_app_lead_status">
