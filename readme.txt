@@ -158,7 +158,7 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 
 = 2.2.0 =
 
-* New Plug ChatBot admin design with Dashboard, Conversations, Leads, Chatbot, Knowledge and Email & logs tabs.
+* New Plug ChatBot menu: Dashboard, Conversations, Leads, Chatbot, Knowledge and Email & logs, in the standard WordPress admin style.
 * New: every chat message is saved as it arrives, in new conversation, message and lead tables in your WordPress database.
 * New Dashboard: conversations, visitors who chatted (new and returning), leads, resolved by AI, conversion funnel, top questions and recent leads for the last 7, 30 or 90 days.
 * New Conversations page: read every chat, filter open or closed, search, and delete.

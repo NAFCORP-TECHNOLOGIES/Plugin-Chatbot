@@ -22,53 +22,6 @@
 	box-sizing: border-box;
 }
 
-/* Header */
-.nafcorp-ui-header {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 16px;
-	margin: 14px 0 18px;
-	padding: 18px 22px;
-	border-radius: var(--nafcorp-ui-radius);
-	background: linear-gradient(135deg, #17171a 0%, #2a1412 100%);
-	color: #fff;
-}
-
-.nafcorp-ui-header img {
-	width: 52px;
-	height: 52px;
-	border-radius: 12px;
-	flex: none;
-}
-
-.nafcorp-ui-header-text {
-	flex: 1 1 220px;
-	min-width: 0;
-}
-
-.nafcorp-ui-header h1.nafcorp-ui-title {
-	margin: 0;
-	padding: 0;
-	color: #fff;
-	font-size: 22px;
-	font-weight: 700;
-	line-height: 1.25;
-}
-
-.nafcorp-ui-header-text p {
-	margin: 3px 0 0;
-	color: rgba(255, 255, 255, 0.72);
-	font-size: 13px;
-}
-
-.nafcorp-ui-header-actions {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 8px;
-}
-
 /* Buttons */
 .nafcorp-ui-wrap .nafcorp-ui-btn {
 	display: inline-flex;
@@ -109,22 +62,6 @@
 	border-color: var(--nafcorp-ui-red-dark);
 	background: var(--nafcorp-ui-red-dark);
 	color: #fff;
-}
-
-.nafcorp-ui-header .nafcorp-ui-btn {
-	border-color: rgba(255, 255, 255, 0.22);
-	background: rgba(255, 255, 255, 0.08);
-	color: #fff;
-}
-
-.nafcorp-ui-header .nafcorp-ui-btn:hover {
-	border-color: rgba(255, 255, 255, 0.4);
-	color: #fff;
-}
-
-.nafcorp-ui-header .nafcorp-ui-btn-primary {
-	border-color: var(--nafcorp-ui-red);
-	background: var(--nafcorp-ui-red);
 }
 
 .nafcorp-ui-wrap .nafcorp-ui-btn-lg {
@@ -490,42 +427,6 @@
 	margin: 0;
 }
 
-/* Page tabs under the header */
-.nafcorp-ui-nav {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 4px;
-	margin: 0 0 18px;
-	border-bottom: 1px solid var(--nafcorp-ui-line);
-}
-
-.nafcorp-ui-nav a {
-	margin-bottom: -1px;
-	padding: 10px 14px;
-	border-bottom: 2px solid transparent;
-	color: var(--nafcorp-ui-muted);
-	font-size: 14px;
-	font-weight: 600;
-	text-decoration: none;
-}
-
-.nafcorp-ui-nav a:hover {
-	color: var(--nafcorp-ui-ink);
-}
-
-.nafcorp-ui-nav a.is-current {
-	border-bottom-color: var(--nafcorp-ui-red);
-	color: var(--nafcorp-ui-red);
-}
-
-.nafcorp-ui-nav a:focus-visible,
-.nafcorp-ui-tabs a:focus-visible,
-.nafcorp-ui-conv-list a:focus-visible {
-	outline: 2px solid var(--nafcorp-ui-red);
-	outline-offset: 2px;
-	box-shadow: none;
-}
-
 .nafcorp-ui-tab-count {
 	margin-left: 4px;
 	padding: 1px 7px;
@@ -884,10 +785,6 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 
-	.nafcorp-ui-header {
-		padding: 16px;
-	}
-
 	.nafcorp-ui-card {
 		padding: 16px;
 	}
@@ -906,15 +803,6 @@
 
 .nafcorp-ui-setup .nafcorp-ui-card-head {
 	margin-bottom: 0;
-}
-
-/* Header and tabs above the existing settings screens. */
-.nafcorp-ui-shell {
-	margin: 0 20px 0 0;
-}
-
-.nafcorp-ui-shell + .wrap {
-	margin-top: 0;
 }
 
 .nafcorp-ui-thread-head form {

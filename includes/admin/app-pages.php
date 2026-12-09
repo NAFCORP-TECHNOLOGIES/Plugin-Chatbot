@@ -260,46 +260,23 @@ if ( ! function_exists( 'nafcorp_app_pagination' ) ) {
 
 if ( ! function_exists( 'nafcorp_app_header' ) ) {
     /**
-     * The branded header and the page tabs.
+     * The page title, in the standard WordPress style.
      *
      * @param string $current This page's slug.
      */
     function nafcorp_app_header( $current ) {
-        $settings = get_option( 'nafcorp_ai_intake_settings', array() );
-        $bot_name = is_array( $settings ) && ! empty( $settings['bot_name'] ) ? sanitize_text_field( (string) $settings['bot_name'] ) : '';
+        $pages = nafcorp_app_pages();
+        $title = isset( $pages[ $current ] ) ? $pages[ $current ]['title'] : __( 'Plug ChatBot', 'plug-chatbot' );
         ?>
-        <header class="nafcorp-ui-header">
-            <img src="<?php echo esc_url( NAFCORP_AI_INTAKE_URL . 'assets/images/plug-chatbot-logo.png' ); ?>" alt="">
-            <div class="nafcorp-ui-header-text">
-                <h1 class="nafcorp-ui-title"><?php esc_html_e( 'Plug ChatBot', 'plug-chatbot' ); ?></h1>
-                <p>
-                    <?php
-                    if ( '' !== $bot_name ) {
-                        /* translators: %s: chatbot name. */
-                        echo esc_html( sprintf( __( 'Chatbot: %s', 'plug-chatbot' ), $bot_name ) );
-                    } else {
-                        esc_html_e( 'AI chatbot for your website', 'plug-chatbot' );
-                    }
-                    ?>
-                </p>
-            </div>
-            <div class="nafcorp-ui-header-actions">
-                <a class="nafcorp-ui-btn" href="<?php echo esc_url( home_url( '/' ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'View site', 'plug-chatbot' ); ?></a>
-            </div>
-        </header>
+        <h1 class="wp-heading-inline"><?php echo esc_html( $title ); ?></h1>
         <hr class="wp-header-end">
-        <nav class="nafcorp-ui-nav" aria-label="<?php esc_attr_e( 'Plug ChatBot pages', 'plug-chatbot' ); ?>">
-            <?php foreach ( nafcorp_app_pages() as $slug => $page ) : ?>
-                <a href="<?php echo esc_url( nafcorp_app_url( $slug ) ); ?>" class="<?php echo esc_attr( $slug === $current ? 'is-current' : '' ); ?>" <?php echo $slug === $current ? 'aria-current="page"' : ''; ?>><?php echo esc_html( $page['title'] ); ?></a>
-            <?php endforeach; ?>
-        </nav>
         <?php
     }
 }
 
 if ( ! function_exists( 'nafcorp_app_open_page' ) ) {
     /**
-     * Start a Plug ChatBot page: wrapper, header, tabs and notice.
+     * Start a Plug ChatBot page: wrapper, title and notice.
      *
      * @param string $current  This page's slug.
      * @param array  $messages Notices this page understands, keyed by nafcorp_notice.
@@ -347,15 +324,13 @@ if ( ! function_exists( 'nafcorp_app_require_admin' ) ) {
 
 if ( ! function_exists( 'nafcorp_app_render_settings_in_shell' ) ) {
     /**
-     * Existing settings screens, shown under the Plug ChatBot header and tabs.
+     * Existing settings screens (they have their own heading).
      */
     function nafcorp_app_render_settings_in_shell( $slug, $callback ) {
         if ( ! current_user_can( 'manage_options' ) ) {
             return;
         }
-        echo '<div class="nafcorp-ui-wrap nafcorp-ui-shell">';
-        nafcorp_app_header( $slug );
-        echo '</div>';
+        unset( $slug );
         if ( function_exists( $callback ) ) {
             call_user_func( $callback );
         }
