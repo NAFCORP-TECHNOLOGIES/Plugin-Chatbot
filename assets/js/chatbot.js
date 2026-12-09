@@ -1,7 +1,5 @@
 /**
- * WPAssistant NT - Futuristic Chatbot Interface
- * High-fidelity UI with bioluminescent effects
- * @version 2.3 - With Dynamic Settings, Conversation Starters & Full TTS Support
+ * Plug ChatBot - front-end chat widget.
  */
 
 function escapeHtml(text) {
@@ -51,31 +49,46 @@ function formatAssistantMessage(raw) {
     // ---- C) Markdown bold **text** ----
     s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 
-    // ---- D) Convert Markdown links to anchors ----
-    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, function(_, label, url) {
-        const safe = safeUrl(url, '#');
-        return `<a href="${safe}" target="_blank" rel="noopener noreferrer">${label}</a>`;
-    });
+    // ---- D) Links: Markdown links and raw URLs in ONE pass ----
+    // A single pass means a link we create is never scanned again, so URL
+    // text can never end up inside an attribute (the old two-pass version
+    // could be tricked with a newline in the label).
+    // `s` is already escaped, so URLs contain entities such as &amp;.
+    // Each href is decoded, checked with safeUrl() and escaped again.
+    function decodeEntities(str) {
+        const ta = document.createElement('textarea');
+        ta.innerHTML = str;
+        return ta.value;
+    }
 
-    // ---- E) Protect existing anchors, then auto-link raw URLs safely ----
-    const anchors = [];
-    s = s.replace(/<a\b[^>]*>.*?<\/a>/gi, function(m) {
-        anchors.push(m);
-        return `__ANCHOR_${anchors.length - 1}__`;
-    });
+    function linkHtml(rawUrl, labelHtml) {
+        const href = safeUrl(decodeEntities(rawUrl), '');
+        if (!href) {
+            return labelHtml;
+        }
+        // escapeHtml() does not escape quotes, so do it here for the attribute.
+        const attr = escapeHtml(href).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        return '<a href="' + attr + '" target="_blank" rel="noopener noreferrer">' + labelHtml + '</a>';
+    }
 
-    // raw urls -> clickable (now it won't touch href="..." parts)
-    s = s.replace(/(https?:\/\/[^\s<]+)/g, function(url) {
-        // trim trailing punctuation/quotes that often break URLs
-        const trimmed = url.replace(/[)"'.]+$/g, '');
-        const safe = safeUrl(trimmed, '#');
-        return `<a href="${safe}" target="_blank" rel="noopener noreferrer">${trimmed}</a>`;
-    });
+    s = s.replace(
+        /\[([^\]\n]{1,300})\]\((https?:\/\/[^\s)<]+)\)|(https?:\/\/[^\s<]+)/g,
+        function(match, label, mdUrl, rawUrl) {
+            if (mdUrl) {
+                return linkHtml(mdUrl, label);
+            }
 
-    // restore anchors
-    s = s.replace(/__ANCHOR_(\d+)__/g, function(_, i) {
-        return anchors[Number(i)] || '';
-    });
+            // Trim trailing punctuation and quotes (escaped as entities).
+            let url = rawUrl;
+            let tail = '';
+            const trailing = url.match(/(?:[).,!?;:]|&quot;|&#0?39;)+$/);
+            if (trailing) {
+                tail = trailing[0];
+                url = url.slice(0, -tail.length);
+            }
+            return url ? linkHtml(url, url) + tail : match;
+        }
+    );
 
     // ---- F) Build lists WITHOUT injecting <br> between tags ----
     const lines = s.split('\n');
@@ -252,8 +265,8 @@ jQuery(document).ready(function($) {
     
     // Apply Dynamic CSS Variables (Brand Color, Position)
     if (config.primaryColor) {
-        document.documentElement.style.setProperty('--accent-primary', config.primaryColor);
-        document.documentElement.style.setProperty('--accent-glow', config.primaryColor + '99');
+        document.documentElement.style.setProperty('--nafcorp-accent-primary', config.primaryColor);
+        document.documentElement.style.setProperty('--nafcorp-accent-glow', config.primaryColor + '99');
     }
     
     // ============================================
@@ -428,8 +441,10 @@ jQuery(document).ready(function($) {
         config.starters.forEach(text => {
             if (!text || text.trim() === '') return;
             
-            const btn = $('<button class="starter-btn"></button>').text(text.trim());
+            const btn = $('<button class="nafcorp-starter-btn"></button>').text(text.trim());
             btn.on('click', function() {
+                if (isSending) return;
+                starterContainer.find('.nafcorp-starter-btn').prop('disabled', true);
                 sendMessage(text.trim());
                 starterContainer.fadeOut(300, function() {
                     $(this).remove();
@@ -726,11 +741,17 @@ function showTypingIndicator() {
     
     // ============================================
 
+    let isSending = false;
+
     function sendMessage(text) {
 
     if (!text || !text.trim()) return;
 
+    // One message at a time: starter buttons and Enter can't double-send.
+    if (isSending) return;
+
     text = text.trim();
+    isSending = true;
 
     addMessage(text, 'user');
     inputBox.val('');
@@ -747,6 +768,7 @@ function showTypingIndicator() {
 
     typingIndicator.remove();
     setLoadingState(false);
+    isSending = false;
 
     if (response.success) {
 
@@ -798,6 +820,7 @@ function showTypingIndicator() {
 
         typingIndicator.remove();
         setLoadingState(false);
+        isSending = false;
 
         let message = 'An error occurred. Please try again later.';
 
@@ -1114,13 +1137,14 @@ function showTypingIndicator() {
         }
 
         postChatAjax({
-            action: 'nafcorp_ai_reset_chat',
+            action: 'nafcorp_ai_end_chat',
             visitor_email: userEmail
         }).done(function(response) {
             if (response && response.success && response.data) {
-                addMessage(response.data.message || 'Chat ended successfully.', 'system');
-
+                // Clear first, then confirm, so the confirmation stays visible.
                 chatBox.empty();
+
+                addMessage(response.data.message || 'Chat ended successfully.', 'system');
 
                 if (response.data.opening) {
                     setTimeout(function() {
@@ -1144,5 +1168,5 @@ function showTypingIndicator() {
     // INITIALIZATION COMPLETE
     // ============================================
     
-    nafcorpLog('WPAssistant NT v2.3 initialized with TTS support');
+    nafcorpLog('Plug ChatBot widget initialized');
 });

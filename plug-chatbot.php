@@ -7,7 +7,7 @@
 Plugin Name: Plug ChatBot
 Plugin URI: https://pluginchatbot.com/
 Description: Multi-provider AI chatbot for WordPress with OpenAI and Grok responses, visitor capture, transcripts, voice, and provider-specific knowledge bases.
- Version: 2.1.5
+ Version: 2.1.6
 Requires at least: 6.2
 Requires PHP: 7.4
 Author: NAFCORP TECHNOLOGIES
@@ -27,7 +27,7 @@ if ( ! defined( 'NAFCORP_DEBUG' ) ) {
 }
 
 if ( ! defined( 'NAFCORP_AI_INTAKE_VERSION' ) ) {
-    define( 'NAFCORP_AI_INTAKE_VERSION', '2.1.5' );
+    define( 'NAFCORP_AI_INTAKE_VERSION', '2.1.6' );
 }
 
 if ( ! defined( 'NAFCORP_AI_INTAKE_URL' ) ) {
@@ -785,8 +785,9 @@ if ( ! function_exists( 'nafcorp_ai_responses_request' ) ) {
                     'Content-Type'  => 'application/json',
                 ),
                 'body'               => wp_json_encode( $payload ),
-                'timeout'            => 90,
-                'connect_timeout'    => 20,
+                // Kept under common PHP time limits (60s); retries stop after 20s.
+                'timeout'            => (int) apply_filters( 'nafcorp_ai_request_timeout', 45 ),
+                'connect_timeout'    => 10,
                 'redirection'        => 3,
                 'httpversion'        => '1.1',
                 'sslverify'          => true,
@@ -1320,7 +1321,7 @@ if ( ! function_exists( 'nafcorp_input_guardrail' ) ) {
         $message_lower = strtolower( $message_trim );
 
         if ( $message_trim === '' )           return [ 'allowed' => false, 'reason' => 'empty',    'filtered_message' => '' ];
-        if ( strlen( $message_trim ) > 5000 ) return [ 'allowed' => false, 'reason' => 'too_long', 'filtered_message' => '' ];
+        if ( nafcorp_message_length( $message_trim ) > 5000 ) return [ 'allowed' => false, 'reason' => 'too_long', 'filtered_message' => '' ];
 
         $injection_patterns = [
             '/\b(ignore|disregard|forget)\b.*\b(previous|above|prior|system|developer)\b.*\b(instruction|rule|prompt|message)s?\b/i',
@@ -1343,11 +1344,10 @@ if ( ! function_exists( 'nafcorp_input_guardrail' ) ) {
                 return [ 'allowed' => false, 'reason' => 'extraction_attempt', 'filtered_message' => '' ];
         }
 
-        $toxic_keywords = [ 'fuck', 'shit', 'bitch', 'asshole', 'hate you' ];
-        foreach ( $toxic_keywords as $word ) {
-            if ( $word !== '' && strpos( $message_lower, $word ) !== false )
-                return [ 'allowed' => false, 'reason' => 'toxic_content', 'filtered_message' => '' ];
-        }
+        // Whole words only, so normal words such as "shitake" are not blocked.
+        $toxic_pattern = '/\b(fuck\w*|shit|shits|shitty|bitch\w*|asshole\w*|hate\s+you)\b/i';
+        if ( preg_match( $toxic_pattern, $message_lower ) )
+            return [ 'allowed' => false, 'reason' => 'toxic_content', 'filtered_message' => '' ];
 
         return [ 'allowed' => true, 'reason' => '', 'filtered_message' => $message_trim ];
     }
@@ -1355,13 +1355,13 @@ if ( ! function_exists( 'nafcorp_input_guardrail' ) ) {
 
 if ( ! function_exists( 'nafcorp_output_guardrail' ) ) {
     function nafcorp_output_guardrail( $response ) {
-        $response_lower = strtolower( (string) $response );
-
+        // Only clear leaks of the hidden prompt are blocked. Ordinary answers
+        // that mention words like "guidelines" or "illegal" are allowed.
         $leak_patterns = [
-            '/\b(system\s+prompt|developer\s+message|hidden\s+instructions)\b/i',
-            '/\bmy\s+instructions\s+(are|were)\b/i',
-            '/\bi\s+was\s+told\s+to\b/i',
-            '/\bmy\s+guidelines\b/i',
+            '/\b(my|the)\s+(system\s+prompt|developer\s+message|hidden\s+instructions)\s+(is|are|says?|reads?)\b/i',
+            '/\bmy\s+(system\s+)?instructions\s+(are|were|say)\s*:/i',
+            '/\bCRITICAL SAFETY RULES\b/',
+            '/\bADMIN GUARDRAILS\b/',
         ];
         foreach ( $leak_patterns as $pattern ) {
             if ( preg_match( $pattern, (string) $response ) )
@@ -1369,12 +1369,10 @@ if ( ! function_exists( 'nafcorp_output_guardrail' ) ) {
                     'filtered_response' => "I can help with your business questions, services, and project requirements — what would you like to do next?" ];
         }
 
-        $harmful_keywords = [ 'how to hack', 'make a bomb', 'bypass security', 'steal', 'illegal' ];
-        foreach ( $harmful_keywords as $kw ) {
-            if ( $kw !== '' && strpos( $response_lower, $kw ) !== false )
-                return [ 'allowed' => false, 'reason' => 'harmful_content',
-                    'filtered_response' => "I can't help with that. If you share what you're trying to achieve for your project, I can suggest a safe approach." ];
-        }
+        $harmful_pattern = '/\b(step[-\s]by[-\s]step\s+(guide\s+)?to\s+(hack|make\s+a\s+bomb|build\s+a\s+bomb)|how\s+to\s+make\s+a\s+bomb|here\s+is\s+how\s+to\s+(hack|bypass\s+security))\b/i';
+        if ( preg_match( $harmful_pattern, (string) $response ) )
+            return [ 'allowed' => false, 'reason' => 'harmful_content',
+                'filtered_response' => "I can't help with that. If you share what you're trying to achieve for your project, I can suggest a safe approach." ];
 
         return [ 'allowed' => true, 'reason' => '', 'filtered_response' => $response ];
     }
@@ -1445,17 +1443,122 @@ if ( ! function_exists( 'nafcorp_get_rate_limit_per_minute' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_get_rate_limit_ip' ) ) {
+    /**
+     * IP bucket used for rate limiting. IPv6 addresses are grouped by /64 so
+     * one machine cannot bypass the limit by rotating addresses.
+     * Sites behind a trusted proxy can supply the real IP with the
+     * `nafcorp_client_ip` filter.
+     *
+     * @return string
+     */
+    function nafcorp_get_rate_limit_ip() {
+        $ip = (string) apply_filters( 'nafcorp_client_ip', nafcorp_get_valid_remote_ip() );
+
+        if ( '' === $ip || ! filter_var( $ip, FILTER_VALIDATE_IP ) ) {
+            return 'unknown';
+        }
+
+        if ( filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) ) {
+            $packed = inet_pton( $ip );
+
+            if ( false !== $packed ) {
+                return bin2hex( substr( $packed, 0, 8 ) ) . '/64';
+            }
+        }
+
+        return $ip;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_get_existing_client_state_id' ) ) {
+    /**
+     * The visitor's state cookie, only when the browser already has a valid one.
+     * Never creates a new cookie, so it cannot be used to mint fresh identities.
+     *
+     * @return string
+     */
+    function nafcorp_get_existing_client_state_id() {
+        $cookie_name = nafcorp_state_cookie_name();
+        $existing    = isset( $_COOKIE[ $cookie_name ] ) ? sanitize_key( wp_unslash( $_COOKIE[ $cookie_name ] ) ) : '';
+
+        return ( '' !== $existing && preg_match( '/^[a-f0-9]{32}$/', $existing ) ) ? $existing : '';
+    }
+}
+
 if ( ! function_exists( 'nafcorp_get_rate_limit_identity' ) ) {
+    /**
+     * Per-visitor identity. Returns '' for visitors without a cookie: they are
+     * limited by IP only, so dropping the cookie never resets the limit.
+     *
+     * @return string
+     */
     function nafcorp_get_rate_limit_identity() {
         if ( is_user_logged_in() ) {
             return 'user_' . get_current_user_id();
         }
 
-        return 'anon_' . nafcorp_get_client_state_id();
+        $state_id = nafcorp_get_existing_client_state_id();
+
+        return '' !== $state_id ? 'anon_' . $state_id : '';
+    }
+}
+
+if ( ! function_exists( 'nafcorp_rate_counter_key' ) ) {
+    /**
+     * Fixed-window counter key. The window number is part of the key, so the
+     * count resets when the window ends instead of sliding on every hit.
+     */
+    function nafcorp_rate_counter_key( $bucket, $window ) {
+        $window = max( 1, (int) $window );
+        return 'nafcorp_rate_' . md5( (string) $bucket . '|' . $window . '|' . (int) floor( time() / $window ) );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_rate_counters_allow' ) ) {
+    /**
+     * Check several counters at once and count the hit only if all allow it.
+     *
+     * @param array $counters List of array( bucket, limit ).
+     * @param int   $window   Window in seconds.
+     * @return bool
+     */
+    function nafcorp_rate_counters_allow( array $counters, $window ) {
+        $window = max( 1, (int) $window );
+        $keys   = array();
+
+        foreach ( $counters as $counter ) {
+            list( $bucket, $limit ) = $counter;
+            $limit = (int) $limit;
+
+            if ( $limit <= 0 ) {
+                continue;
+            }
+
+            $key   = nafcorp_rate_counter_key( $bucket, $window );
+            $count = (int) get_transient( $key );
+
+            if ( $count >= $limit ) {
+                return false;
+            }
+
+            $keys[ $key ] = $count;
+        }
+
+        foreach ( $keys as $key => $count ) {
+            set_transient( $key, $count + 1, $window );
+        }
+
+        return true;
     }
 }
 
 if ( ! function_exists( 'nafcorp_rate_limit_check' ) ) {
+    /**
+     * Per-visitor rate limit. Every request is counted by IP (checked first,
+     * so cookie-less floods never create per-visitor rows) and, when the
+     * visitor has a cookie or is logged in, by that identity too.
+     */
     function nafcorp_rate_limit_check( $action, $limit = null, $window = 60 ) {
         $action = sanitize_key( (string) $action );
         $window = max( 1, intval( $window ) );
@@ -1470,16 +1573,42 @@ if ( ! function_exists( 'nafcorp_rate_limit_check' ) ) {
             return true;
         }
 
-        $identity = nafcorp_get_rate_limit_identity();
-        $key      = 'nafcorp_rate_' . md5( $action . '|' . $identity );
-        $count    = (int) get_transient( $key );
+        // Several visitors can share one IP (offices, mobile networks).
+        $ip_multiplier = max( 1, (int) apply_filters( 'nafcorp_rate_limit_ip_multiplier', 3, $action ) );
+        $counters      = array(
+            array( $action . '|ip|' . nafcorp_get_rate_limit_ip(), $limit * $ip_multiplier ),
+        );
 
-        if ( $count >= $limit ) {
+        $identity = nafcorp_get_rate_limit_identity();
+        if ( '' !== $identity ) {
+            $counters[] = array( $action . '|id|' . $identity, $limit );
+        }
+
+        return nafcorp_rate_counters_allow( $counters, $window );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_site_ai_usage_allow' ) ) {
+    /**
+     * Site-wide cap on paid AI requests from the front end, whoever sends
+     * them. Protects the owner's API credit even if many IPs are used.
+     * Settings: site_rate_limit_per_minute (default 60) and
+     * daily_message_cap (default 1000). 0 means no cap.
+     *
+     * @return bool
+     */
+    function nafcorp_site_ai_usage_allow( $kind = 'ai' ) {
+        $kind       = sanitize_key( (string) $kind );
+        $settings   = get_option( 'nafcorp_ai_intake_settings', array() );
+        $settings   = is_array( $settings ) ? $settings : array();
+        $per_minute = isset( $settings['site_rate_limit_per_minute'] ) ? max( 0, (int) $settings['site_rate_limit_per_minute'] ) : 60;
+        $per_day    = isset( $settings['daily_message_cap'] ) ? max( 0, (int) $settings['daily_message_cap'] ) : 1000;
+
+        if ( ! nafcorp_rate_counters_allow( array( array( 'site_' . $kind . '_minute', $per_minute ) ), MINUTE_IN_SECONDS ) ) {
             return false;
         }
 
-        set_transient( $key, $count + 1, $window );
-        return true;
+        return nafcorp_rate_counters_allow( array( array( 'site_' . $kind . '_day', $per_day ) ), DAY_IN_SECONDS );
     }
 }
 
@@ -1488,10 +1617,34 @@ if ( ! function_exists( 'nafcorp_chat_history_add' ) ) {
         $history   = nafcorp_get_session_chat_history();
         $history[] = array(
             'role'    => sanitize_key( (string) $role ),
-            'content' => wp_kses_post( (string) $content ),
+            'content' => wp_kses_post( nafcorp_truncate_text( (string) $content, 20000 ) ),
         );
 
+        // Keep the stored history bounded.
+        $max_messages = max( 10, (int) apply_filters( 'nafcorp_max_history_messages', 100 ) );
+        if ( count( $history ) > $max_messages ) {
+            $history = array_slice( $history, -$max_messages );
+        }
+
         nafcorp_set_session_chat_history( $history );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_truncate_text' ) ) {
+    function nafcorp_truncate_text( $text, $max_chars ) {
+        $text = (string) $text;
+
+        if ( function_exists( 'mb_strlen' ) && function_exists( 'mb_substr' ) ) {
+            return mb_strlen( $text ) > $max_chars ? mb_substr( $text, 0, $max_chars ) : $text;
+        }
+
+        return strlen( $text ) > $max_chars ? substr( $text, 0, $max_chars ) : $text;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_message_length' ) ) {
+    function nafcorp_message_length( $text ) {
+        return function_exists( 'mb_strlen' ) ? mb_strlen( (string) $text ) : strlen( (string) $text );
     }
 }
 
@@ -1880,6 +2033,14 @@ if ( ! function_exists( 'nafcorp_build_tts_audio_url' ) ) {
             $voice = 'alloy';
         }
 
+        // Voice replies are paid too: same site-wide cap, counted separately.
+        if ( ! nafcorp_site_ai_usage_allow( 'tts' ) ) {
+            return [
+                'url'   => '',
+                'error' => 'busy',
+            ];
+        }
+
         $tts_result = nafcorp_generate_tts( $text, $voice, $api_key );
 
         if ( is_array( $tts_result ) ) {
@@ -2083,6 +2244,12 @@ if ( ! $nafcorp_pro_is_active ) :
         $tts_api_key  = 'openai' === $provider ? $api_key : '';
         $user_message = isset( $_POST['message'] ) ? sanitize_text_field( wp_unslash( $_POST['message'] ) ) : '';
 
+        // Always enforced, whether guardrails are on or off.
+        if ( nafcorp_message_length( $user_message ) > 5000 ) {
+            wp_send_json_error( array( 'error' => __( 'Your message is too long. Please send a shorter message.', 'plug-chatbot' ) ), 400 );
+            return;
+        }
+
         $voice      = isset( $settings['voice'] ) ? sanitize_key( (string) $settings['voice'] ) : 'alloy';
         $enable_tts = 'openai' === $provider && ! empty( $settings['enable_tts'] );
 
@@ -2263,6 +2430,29 @@ if ( ! $nafcorp_pro_is_active ) :
             }
         }
 
+        // Form mode: the capture form must be completed before chatting.
+        // Enforced here too, so posting to the endpoint directly can't skip it.
+        if ( $visitor_capture_enabled && 'form' === $visitor_capture_mode ) {
+            $form_visitor = nafcorp_get_visitor_profile();
+
+            if ( empty( $form_visitor['email'] ) || ! is_email( $form_visitor['email'] ) ) {
+                wp_send_json_success(
+                    array(
+                        'reply'           => sanitize_textarea_field( (string) ( $settings['visitor_capture_prompt'] ?? __( 'Please share your name and email address to continue.', 'plug-chatbot' ) ) ),
+                        'require_capture' => true,
+                        'capture_step'    => 'form',
+                    )
+                );
+                return;
+            }
+        }
+
+        // Empty messages never reach the paid API.
+        if ( '' === trim( $user_message ) ) {
+            wp_send_json_error( array( 'error' => __( 'Message is required.', 'plug-chatbot' ) ), 400 );
+            return;
+        }
+
         // ==================================================
         // GUARDRAILS
         // ==================================================
@@ -2345,6 +2535,16 @@ if ( ! $nafcorp_pro_is_active ) :
             }
         }
 
+        // Site-wide cap on paid AI requests (protects the owner's API credit).
+        if ( ! nafcorp_site_ai_usage_allow() ) {
+            nafcorp_security_log( 'site_ai_cap_reached', array( 'provider' => $provider ) );
+            wp_send_json_error(
+                array( 'error' => __( 'The assistant is very busy right now. Please try again in a little while.', 'plug-chatbot' ) ),
+                429
+            );
+            return;
+        }
+
         $response_state_key    = nafcorp_get_provider_response_state_key( $provider );
         $previous_response_id = sanitize_text_field( (string) nafcorp_state_get( $response_state_key, '' ) );
 
@@ -2377,12 +2577,30 @@ if ( ! $nafcorp_pro_is_active ) :
             $payload['temperature'] = max( 0, min( 1, (float) $settings['temperature'] ) );
         }
 
-        if ( isset( $settings['max_tokens'] ) ) {
-            $payload['max_output_tokens'] = intval( $settings['max_tokens'] );
+        $max_output_tokens = isset( $settings['max_tokens'] ) ? intval( $settings['max_tokens'] ) : 512;
+
+        // Reasoning models (gpt-5, o-series) spend part of the budget on
+        // hidden reasoning; a small limit returns an empty reply. Give them
+        // room and keep the reasoning short.
+        if ( 'openai' === $provider && ! nafcorp_model_supports_temperature( $model ) ) {
+            $max_output_tokens       = max( $max_output_tokens, 2048 );
+            $payload['reasoning']    = array( 'effort' => 'low' );
+        }
+
+        if ( $max_output_tokens > 0 ) {
+            $payload['max_output_tokens'] = $max_output_tokens;
         }
 
         $enable_file_search = nafcorp_get_provider_tool_setting( $provider, 'file_search', $settings );
         $enable_code_interpreter = nafcorp_get_provider_tool_setting( $provider, 'code_interpreter', $settings );
+
+        // Code interpreter starts paid container sessions. By default only
+        // site administrators (testing their bot) get it; sites that really
+        // want it for visitors can allow it with this filter.
+        if ( $enable_code_interpreter && ! current_user_can( 'manage_options' ) ) {
+            $enable_code_interpreter = (bool) apply_filters( 'nafcorp_allow_public_code_interpreter', false );
+        }
+
         $knowledge_id = nafcorp_get_provider_knowledge_id( $provider, $settings );
 
         $tools = array();
@@ -2430,7 +2648,14 @@ IMPORTANT: You have access to a knowledge base via the file_search tool. "
         $result    = array();
         $err_msg   = '';
 
+        $request_started = microtime( true );
+
         for ( $attempt = 0; $attempt < 3; $attempt++ ) {
+            // Never start a retry that could run past the PHP time limit.
+            if ( $attempt > 0 && ( microtime( true ) - $request_started ) > 20 ) {
+                break;
+            }
+
             $response = nafcorp_ai_responses_request( $provider, $payload, $api_key );
 
             if ( is_wp_error( $response ) ) {
@@ -2459,6 +2684,11 @@ IMPORTANT: You have access to a knowledge base via the file_search tool. "
 
             if ( $temperature_issue ) {
                 unset( $payload['temperature'] );
+                continue;
+            }
+
+            if ( isset( $payload['reasoning'] ) && false !== stripos( $err_msg, 'reasoning' ) ) {
+                unset( $payload['reasoning'] );
                 continue;
             }
 
@@ -2525,15 +2755,18 @@ IMPORTANT: You have access to a knowledge base via the file_search tool. "
                 );
 
             if ( $looks_like_knowledge_issue && '' !== $knowledge_id ) {
-                if ( 'xai' === $provider ) {
-                    $settings['xai_collection_id']      = '';
-                    $settings['xai_enable_file_search'] = false;
-                } else {
-                    $settings['openai_vector_store_id']      = '';
-                    $settings['openai_enable_file_search']   = false;
-                    $settings['enable_file_search']          = false;
-                }
-                update_option( 'nafcorp_ai_intake_settings', $settings );
+                // Never change settings from a visitor's request: a temporary
+                // provider error would switch the knowledge base off for good,
+                // and the stale $settings copy would overwrite admin changes.
+                // Flag it so the admin sees a notice and can reconnect.
+                set_transient(
+                    'nafcorp_kb_connection_error',
+                    array(
+                        'provider' => $provider,
+                        'time'     => time(),
+                    ),
+                    WEEK_IN_SECONDS
+                );
 
                 wp_send_json_error(
                     array(
@@ -2624,6 +2857,49 @@ IMPORTANT: You have access to a knowledge base via the file_search tool. "
     }
 
 endif;
+
+if ( ! function_exists( 'nafcorp_kb_connection_error_notice' ) ) {
+    /**
+     * Shown on Plug ChatBot admin pages when a visitor's chat hit a
+     * knowledge-base connection error. Settings are never changed from the
+     * front end, so the admin decides what to do.
+     */
+    function nafcorp_kb_connection_error_notice() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            return;
+        }
+
+        $page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        if ( 0 !== strpos( $page, 'nafcorp-ai-intake' ) ) {
+            return;
+        }
+
+        $error = get_transient( 'nafcorp_kb_connection_error' );
+        if ( empty( $error ) || ! is_array( $error ) ) {
+            return;
+        }
+
+        printf(
+            '<div class="notice notice-warning"><p>%s</p></div>',
+            esc_html(
+                sprintf(
+                    /* translators: %s: date and time of the error. */
+                    __( 'Plug ChatBot could not reach your Knowledge Base on %s. Please check the Knowledge Base page and reconnect it if needed. This notice clears when you save settings or change the Knowledge Base.', 'plug-chatbot' ),
+                    wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) ( $error['time'] ?? time() ) )
+                )
+            )
+        );
+    }
+}
+add_action( 'admin_notices', 'nafcorp_kb_connection_error_notice' );
+
+if ( ! function_exists( 'nafcorp_clear_kb_connection_error' ) ) {
+    function nafcorp_clear_kb_connection_error() {
+        delete_transient( 'nafcorp_kb_connection_error' );
+    }
+}
+// Any admin change to the settings (including Knowledge Base changes) clears it.
+add_action( 'update_option_nafcorp_ai_intake_settings', 'nafcorp_clear_kb_connection_error' );
 
 
 // ============================================
@@ -2790,7 +3066,8 @@ if ( ! function_exists( 'nafcorp_ai_intake_activate' ) ) {
             'xai_model'                       => '',
             'voice'                           => 'alloy',
             'system_prompt'                   => 'You are a helpful and professional AI business assistant. Your goal is to assist users efficiently based on the specific business context provided in these settings. Always be polite, concise, and solution-oriented.',
-            'enable_tts'                      => true,
+            // Voice replies cost extra per message, so they start off.
+            'enable_tts'                      => false,
             'model'                           => '',
             'temperature'                     => 0.7,
             'max_tokens'                      => 500,
@@ -2838,7 +3115,19 @@ if ( ! function_exists( 'nafcorp_ai_intake_activate' ) ) {
             wp_schedule_event( time(), 'daily', 'nafcorp_cleanup_audio_files' );
         }
 
-        // Create Database Table for Chat Logs
+        nafcorp_create_tables();
+    }
+}
+
+if ( ! defined( 'NAFCORP_DB_VERSION' ) ) {
+    define( 'NAFCORP_DB_VERSION', 2 );
+}
+
+if ( ! function_exists( 'nafcorp_create_tables' ) ) {
+    /**
+     * Create or update the plugin tables. Safe to run more than once.
+     */
+    function nafcorp_create_tables() {
         global $wpdb;
         $table_name      = $wpdb->prefix . 'nafcorp_chat_logs';
         $charset_collate = $wpdb->get_charset_collate();
@@ -2850,13 +3139,68 @@ if ( ! function_exists( 'nafcorp_ai_intake_activate' ) ) {
             visitor_email varchar(100) DEFAULT '' NOT NULL,
             transcript longtext NOT NULL,
             ip_address varchar(100) DEFAULT '' NOT NULL,
-            PRIMARY KEY  (id)
+            PRIMARY KEY  (id),
+            KEY created_at (created_at),
+            KEY visitor_email (visitor_email)
         ) {$charset_collate};";
 
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
         dbDelta( $sql );
+
+        update_option( 'nafcorp_db_version', NAFCORP_DB_VERSION, false );
     }
 }
+
+if ( ! function_exists( 'nafcorp_maybe_upgrade_db' ) ) {
+    /**
+     * Plugin updates do not run the activation hook, so table changes are
+     * applied here when the stored DB version is older.
+     */
+    function nafcorp_maybe_upgrade_db() {
+        if ( (int) get_option( 'nafcorp_db_version', 0 ) < NAFCORP_DB_VERSION ) {
+            nafcorp_create_tables();
+        }
+
+        if ( ! wp_next_scheduled( 'nafcorp_cleanup_audio_files' ) ) {
+            wp_schedule_event( time(), 'daily', 'nafcorp_cleanup_audio_files' );
+        }
+    }
+}
+add_action( 'plugins_loaded', 'nafcorp_maybe_upgrade_db' );
+
+if ( ! function_exists( 'nafcorp_cleanup_old_chat_logs' ) ) {
+    /**
+     * Daily: delete saved chat logs older than the retention setting
+     * (chat_log_retention_days, default 180, 0 = keep forever).
+     * Deletes in small batches so it never locks the table for long.
+     */
+    function nafcorp_cleanup_old_chat_logs() {
+        global $wpdb;
+
+        $settings = get_option( 'nafcorp_ai_intake_settings', array() );
+        $days     = isset( $settings['chat_log_retention_days'] ) ? max( 0, (int) $settings['chat_log_retention_days'] ) : 180;
+
+        if ( $days <= 0 ) {
+            return;
+        }
+
+        $table  = preg_replace( '/[^A-Za-z0-9_]/', '', $wpdb->prefix . 'nafcorp_chat_logs' );
+        // created_at is stored in site time (current_time), so compare in site time.
+        $cutoff = wp_date( 'Y-m-d H:i:s', time() - ( $days * DAY_IN_SECONDS ) );
+
+        for ( $batch = 0; $batch < 20; $batch++ ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            $deleted = $wpdb->query(
+                $wpdb->prepare( 'DELETE FROM %i WHERE created_at < %s LIMIT 500', $table, $cutoff )
+            );
+
+            if ( ! $deleted || $deleted < 500 ) {
+                break;
+            }
+        }
+    }
+}
+add_action( 'nafcorp_cleanup_audio_files', 'nafcorp_cleanup_old_chat_logs', 20 );
 
 register_deactivation_hook( __FILE__, 'nafcorp_ai_intake_deactivate' );
 
@@ -3018,7 +3362,9 @@ if ( ! function_exists( 'nafcorp_privacy_eraser' ) ) {
         $nafcorp_table_name  = preg_replace( '/[^A-Za-z0-9_]/', '', (string) $nafcorp_table_name );
         $nafcorp_number      = 100;
         $page                = max( 1, (int) $page );
-        $nafcorp_offset      = ( $page - 1 ) * $nafcorp_number;
+        // Rows are deleted as we go, so every page starts from the beginning.
+        // (Moving the OFFSET forward would skip rows that are still there.)
+        $nafcorp_offset      = 0;
         $nafcorp_items_removed = false;
 
         $user    = get_user_by( 'email', $email_address );
@@ -3073,7 +3419,9 @@ if ( ! function_exists( 'nafcorp_privacy_eraser' ) ) {
             'items_removed'  => $nafcorp_items_removed,
             'items_retained' => false,
             'messages'       => array(),
-            'done'           => count( $nafcorp_ids ) < $nafcorp_number,
+            // Also stop if nothing could be deleted, so a failing delete
+            // can't make WordPress ask for the same rows forever.
+            'done'           => count( $nafcorp_ids ) < $nafcorp_number || ! $nafcorp_items_removed,
         );
     }
 }
@@ -3137,8 +3485,22 @@ if ( ! $nafcorp_pro_is_active ) :
         };
 
         if ( 'chatlogs' === $context ) {
-            $settings['enable_wp_chat_history'] = isset( $_POST['enable_wp_chat_history'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['enable_wp_chat_history'] ) );
+            $subtab_raw = isset( $_POST['chatlogs_tab'] ) ? sanitize_key( wp_unslash( $_POST['chatlogs_tab'] ) ) : 'logs';
+            $subtab     = in_array( $subtab_raw, array( 'logs', 'email' ), true ) ? $subtab_raw : 'logs';
 
+            // Each tab only saves its own fields, so saving one tab never
+            // clears the other (before, saving emails turned logging off).
+            if ( 'logs' === $subtab ) {
+                $settings['enable_wp_chat_history'] = isset( $_POST['enable_wp_chat_history'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['enable_wp_chat_history'] ) );
+
+                $retention_raw = $post_text( 'chat_log_retention_days', '180' );
+                $settings['chat_log_retention_days'] = ctype_digit( $retention_raw ) ? min( 3650, absint( $retention_raw ) ) : 180;
+
+                update_option( 'nafcorp_ai_intake_settings', $settings );
+            }
+        }
+
+        if ( 'chatlogs' === $context && 'email' === $subtab ) {
             $emails_raw = isset( $_POST['admin_emails'] ) ? sanitize_textarea_field( wp_unslash( $_POST['admin_emails'] ) ) : '';
             $emails_raw = str_replace( array( ';', "\r", "\n" ), ',', $emails_raw );
             $emails     = array_filter( array_map( 'trim', explode( ',', $emails_raw ) ) );
@@ -3154,9 +3516,9 @@ if ( ! $nafcorp_pro_is_active ) :
             );
             $settings['admin_emails'] = $emails;
             update_option( 'nafcorp_ai_intake_settings', $settings );
+        }
 
-            $subtab_raw = isset( $_POST['chatlogs_tab'] ) ? sanitize_key( wp_unslash( $_POST['chatlogs_tab'] ) ) : 'logs';
-            $subtab     = in_array( $subtab_raw, array( 'logs', 'email' ), true ) ? $subtab_raw : 'logs';
+        if ( 'chatlogs' === $context ) {
             $redirect   = add_query_arg(
                 array(
                     'page'          => 'nafcorp-ai-intake-chatlogs',
@@ -3230,6 +3592,12 @@ if ( ! $nafcorp_pro_is_active ) :
         $rate_raw = $post_text( 'rate_limit_per_minute', '20' );
         $rate     = ctype_digit( $rate_raw ) ? absint( $rate_raw ) : 20;
         $settings['rate_limit_per_minute'] = max( 0, min( 60, $rate ) );
+
+        $site_rate_raw = $post_text( 'site_rate_limit_per_minute', '60' );
+        $settings['site_rate_limit_per_minute'] = ctype_digit( $site_rate_raw ) ? min( 1000, absint( $site_rate_raw ) ) : 60;
+
+        $daily_cap_raw = $post_text( 'daily_message_cap', '1000' );
+        $settings['daily_message_cap'] = ctype_digit( $daily_cap_raw ) ? min( 100000, absint( $daily_cap_raw ) ) : 1000;
 
         $position_raw = $post_text( 'position', 'right' );
         $settings['position'] = nafcorp_sanitize_allowed_key( $position_raw, array( 'right', 'left', 'top_right', 'top_left' ), 'right' );
@@ -3681,11 +4049,24 @@ if ( ! $nafcorp_pro_is_active ) :
             return;
         }
 
+        // "Reset" only clears the chat. Transcripts are emailed on "End chat" only.
+        $action      = isset( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : '';
+        $is_end_chat = in_array( $action, array( 'nafcorp_ai_end_chat', 'nafcorp_end_chat' ), true );
+
         $history       = nafcorp_get_session_chat_history();
         $mail_failures = array();
         $settings      = get_option( 'nafcorp_ai_intake_settings', array() );
 
-        if ( ! empty( $history ) ) {
+        // A transcript needs at least one visitor message.
+        $has_visitor_message = false;
+        foreach ( $history as $history_msg ) {
+            if ( 'user' === ( $history_msg['role'] ?? '' ) ) {
+                $has_visitor_message = true;
+                break;
+            }
+        }
+
+        if ( $has_visitor_message ) {
             $lines = array();
 
             foreach ( $history as $msg ) {
@@ -3702,9 +4083,11 @@ if ( ! $nafcorp_pro_is_active ) :
             }
 
             $full_chat = implode( '', $lines );
-            $subject   = 'Chat Transcript from Plug ChatBot';
-            $headers   = array( 'Content-Type: text/html; charset=UTF-8' );
-            $body      = '<h3>Full Conversation Log:</h3>' . $full_chat;
+            $site_name = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+            /* translators: %s: site name. */
+            $subject   = sprintf( __( 'Chat transcript from %s', 'plug-chatbot' ), $site_name );
+            $headers   = array( 'Content-Type: text/html; charset=UTF-8', 'Auto-Submitted: auto-generated' );
+            $body      = '<h3>' . esc_html__( 'Full conversation log', 'plug-chatbot' ) . '</h3>' . $full_chat;
 
             $admin_emails_raw = $settings['admin_emails'] ?? array();
 
@@ -3723,27 +4106,50 @@ if ( ! $nafcorp_pro_is_active ) :
                 );
             }
 
-            $visitor_email = isset( $_POST['visitor_email'] )
-                ? sanitize_email( wp_unslash( $_POST['visitor_email'] ) )
-                : '';
+            $recipients = array();
 
-            if ( '' === $visitor_email ) {
+            if ( $is_end_chat ) {
+                $recipients = $admin_emails;
+
+                // The visitor copy goes to the email the visitor gave in the
+                // capture step. If there is none, the address typed in the End
+                // chat box is used, but strictly limited (per IP and per site)
+                // so the site can't be used to send email to strangers.
                 $profile       = nafcorp_get_visitor_profile();
                 $visitor_email = sanitize_email( $profile['email'] ?? '' );
+
+                if ( '' === $visitor_email && isset( $_POST['visitor_email'] ) ) {
+                    $typed_email = sanitize_email( wp_unslash( $_POST['visitor_email'] ) );
+
+                    if ( '' !== $typed_email && is_email( $typed_email ) ) {
+                        $daily_copies = max( 0, (int) apply_filters( 'nafcorp_visitor_transcript_daily_cap', 50 ) );
+                        $copy_allowed = nafcorp_rate_counters_allow(
+                            array(
+                                array( 'visitor_copy|ip|' . nafcorp_get_rate_limit_ip(), 3 ),
+                                array( 'visitor_copy|site', $daily_copies ),
+                            ),
+                            DAY_IN_SECONDS
+                        );
+
+                        if ( $copy_allowed ) {
+                            $visitor_email = $typed_email;
+                        } else {
+                            nafcorp_security_log( 'visitor_transcript_cap_reached', array() );
+                        }
+                    }
+                }
+
+                if ( '' !== $visitor_email && is_email( $visitor_email ) ) {
+                    $recipients[] = $visitor_email;
+                }
+
+                $recipients = array_values(
+                    array_filter(
+                        array_unique( $recipients ),
+                        'is_email'
+                    )
+                );
             }
-
-            $recipients = $admin_emails;
-
-            if ( '' !== $visitor_email && is_email( $visitor_email ) ) {
-                $recipients[] = $visitor_email;
-            }
-
-            $recipients = array_values(
-                array_filter(
-                    array_unique( $recipients ),
-                    'is_email'
-                )
-            );
 
             foreach ( $recipients as $recipient_email ) {
                 if ( ! wp_mail( $recipient_email, $subject, $body, $headers ) ) {
@@ -3785,7 +4191,8 @@ if ( ! $nafcorp_pro_is_active ) :
             wp_send_json_success(
                 array(
                     'message'       => 'Chat finalized, but some transcript emails could not be sent.',
-                    'mail_failures' => $mail_failures,
+                    // Count only: never send the admin addresses to the visitor.
+                    'mail_failures' => count( $mail_failures ),
                     'reset'         => true,
                     'opening'       => $opening,
                 )

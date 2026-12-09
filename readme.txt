@@ -4,7 +4,7 @@ Tags: chatbot, ai, openai, grok, xai
 Requires at least: 6.2
 Requires PHP: 7.4
 Tested up to: 7.1
-Stable tag: 2.1.5
+Stable tag: 2.1.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -44,6 +44,8 @@ OpenAI may receive:
 * Optional content-safety requests when OpenAI is active
 * Optional text sent for voice generation when OpenAI is active
 
+Chat requests are sent with OpenAI's `store` option turned on, so OpenAI keeps the conversation on its side to continue it on the next message (OpenAI's own data-retention rules apply).
+
 Service information:
 
 * API documentation: https://platform.openai.com/docs/api-reference
@@ -67,7 +69,13 @@ Service information:
 * Privacy policy: https://x.ai/legal/privacy-policy
 * Terms of service: https://x.ai/legal/terms-of-service
 
-If local conversation history is enabled, the plugin may store visitor email addresses, chat transcripts, and IP addresses in the WordPress database. A short-lived, HTTP-only browser cookie and WordPress transients maintain chatbot state for logged-out visitors. The plugin does not start PHP sessions on frontend page loads.
+= Email =
+
+When a visitor ends a chat, the transcript is emailed with your site's own email system (`wp_mail`) to the team addresses you set on the Conversation History page. If the visitor gave an email address, they get a copy too. Resetting a chat never sends email. Visitor copies are limited to 3 per visitor IP and 50 per site each day.
+
+= Data stored in WordPress =
+
+If local conversation history is enabled, the plugin may store visitor email addresses, chat transcripts, and IP addresses in the WordPress database. A short-lived, HTTP-only browser cookie and WordPress transients maintain chatbot state for logged-out visitors. The plugin does not start PHP sessions on frontend page loads. Saved conversations are deleted automatically after the number of days set on the Conversation History page (180 by default).
 
 == Features ==
 
@@ -113,7 +121,7 @@ If local conversation history is enabled, the plugin may store visitor email add
 1. Plug Chatbot Customizes AI for your WordPress website.
 2. Plug Chatbot Conversation History & Email Notifications for your WordPress site.
 3. Plug Chatbot Capture Leads and all conversation with WordPress plugin
-4. Plug Chatbot performance analytics for WordPress plugin
+4. Plug Chatbot dashboard for WordPress plugin
 
 == Frequently Asked Questions ==
 
@@ -146,6 +154,27 @@ Yes. Messages and configured instructions are sent to the active AI provider. Bu
 Yes. Conversation history is optional and can be enabled from the Conversation History page.
 
 == Changelog ==
+
+= 2.1.6 =
+
+* Security: rate limits now count by visitor IP as well as the browser cookie, so clearing cookies no longer bypasses them.
+* Security: new site-wide limits for AI replies per minute and per day, to protect your API credit.
+* Security: the transcript email can no longer be used to send email to any address. Reset no longer sends email.
+* Security: fixed a link-formatting issue in the chat window that could let unsafe HTML through.
+* Security: message length is always limited, even when guardrails are off; empty messages never reach the AI.
+* Security: form-mode visitor details are now required on the server too.
+* Privacy: removed Google Fonts. The widget uses the visitor's system fonts and makes no third-party font requests.
+* Privacy: the privacy eraser now removes every matching conversation.
+* Privacy: saved conversations are deleted after a set number of days (180 by default).
+* Code interpreter runs only for site administrators unless a developer allows it for visitors.
+* Voice replies are off by default on new installs.
+* Fixed empty replies on gpt-5 and o-series models.
+* Fixed guardrails blocking normal words and answers.
+* A visitor's request can no longer switch off the Knowledge Base; admins see a notice instead.
+* Fixed saving one Conversation History tab clearing the other tab's settings.
+* The widget fits small laptop and phone screens, cannot double-send, and is hidden from the keyboard when closed.
+* Widget styles are prefixed so they no longer affect your theme.
+* Uninstall now removes all plugin data, including on multisite.
 
 = 2.1.5 =
 

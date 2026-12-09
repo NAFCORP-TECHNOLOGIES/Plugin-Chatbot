@@ -453,6 +453,14 @@ if ( ! function_exists( 'nafcorp_admin_render_settings_form' ) ) {
                                 <?php nafcorp_admin_field_label( 'nafcorp-rate-limit', __( 'Messages allowed per minute', 'plug-chatbot' ), __( 'Limits unusually fast repeat messages from the same visitor to reduce spam and protect your AI usage allowance. Enter 0 to disable this protection.', 'plug-chatbot' ) ); ?>
                                 <input id="nafcorp-rate-limit" type="number" name="rate_limit_per_minute" min="0" max="60" step="1" value="<?php echo esc_attr( (string) ( $settings['rate_limit_per_minute'] ?? 20 ) ); ?>">
                             </div>
+                            <div class="nafcorp-field-group">
+                                <?php nafcorp_admin_field_label( 'nafcorp-site-rate-limit', __( 'AI replies per minute (whole site)', 'plug-chatbot' ), __( 'The most AI replies the whole site can send in one minute, from all visitors together. Protects your API credit if many visitors or bots send messages at once. Enter 0 for no limit.', 'plug-chatbot' ) ); ?>
+                                <input id="nafcorp-site-rate-limit" type="number" name="site_rate_limit_per_minute" min="0" max="1000" step="1" value="<?php echo esc_attr( (string) ( $settings['site_rate_limit_per_minute'] ?? 60 ) ); ?>">
+                            </div>
+                            <div class="nafcorp-field-group">
+                                <?php nafcorp_admin_field_label( 'nafcorp-daily-cap', __( 'AI replies per day (whole site)', 'plug-chatbot' ), __( 'The most AI replies the whole site can send in one day. When it is reached, visitors are asked to try again later. Enter 0 for no limit.', 'plug-chatbot' ) ); ?>
+                                <input id="nafcorp-daily-cap" type="number" name="daily_message_cap" min="0" max="100000" step="1" value="<?php echo esc_attr( (string) ( $settings['daily_message_cap'] ?? 1000 ) ); ?>">
+                            </div>
                         </article>
 
                         <article class="nafcorp-settings-card nafcorp-openai-only" data-openai-only<?php echo 'openai' !== $provider ? ' hidden' : ''; ?>>
@@ -633,6 +641,8 @@ if ( ! function_exists( 'nafcorp_admin_render_chat_logs' ) ) {
                     <p><?php esc_html_e( 'Keep this off when your privacy policy or business process does not require local conversation records.', 'plug-chatbot' ); ?></p>
                 </div>
                 <label class="nafcorp-switch"><input type="checkbox" name="enable_wp_chat_history" value="1" <?php checked( ! empty( $settings['enable_wp_chat_history'] ) ); ?>><span aria-hidden="true"></span><em><?php esc_html_e( 'Enable', 'plug-chatbot' ); ?></em></label>
+                <label for="nafcorp-log-retention"><?php esc_html_e( 'Delete saved chats after (days, 0 = keep)', 'plug-chatbot' ); ?></label>
+                <input id="nafcorp-log-retention" type="number" name="chat_log_retention_days" min="0" max="3650" step="1" value="<?php echo esc_attr( (string) ( $settings['chat_log_retention_days'] ?? 180 ) ); ?>">
                 <button type="submit" class="button"><?php esc_html_e( 'Save', 'plug-chatbot' ); ?></button>
             </form>
 
