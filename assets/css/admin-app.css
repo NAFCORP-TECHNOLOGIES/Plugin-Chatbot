@@ -795,10 +795,34 @@
 	margin-bottom: 16px;
 }
 
-.nafcorp-ui-setup {
+/* Same idea as a WordPress admin notice: white box, coloured edge on the left. */
+.nafcorp-ui-wrap .nafcorp-ui-setup {
 	margin-bottom: 16px;
-	border-color: #f3c9c5;
-	background: var(--nafcorp-ui-red-soft);
+	padding: 16px 20px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-left: 4px solid var(--nafcorp-ui-red);
+	border-radius: 10px;
+	background: #fff;
+}
+
+.nafcorp-ui-setup .nafcorp-ui-card-head p {
+	font-size: 13px;
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-setup .nafcorp-ui-card-link {
+	display: inline-flex;
+	align-items: center;
+	min-height: 34px;
+	padding: 0 14px;
+	border-radius: 8px;
+	background: var(--nafcorp-ui-red);
+	color: #fff;
+	white-space: nowrap;
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-setup .nafcorp-ui-card-link:hover {
+	background: var(--nafcorp-ui-red-dark);
+	color: #fff;
 }
 
 .nafcorp-ui-setup .nafcorp-ui-card-head {
@@ -853,8 +877,9 @@
 	margin-bottom: 14px;
 	padding: 10px 14px;
 	border: 1px solid var(--nafcorp-ui-line);
+	border-left: 4px solid #2563eb;
 	border-radius: 10px;
-	background: var(--nafcorp-ui-ground);
+	background: #fff;
 	color: var(--nafcorp-ui-muted);
 	font-size: 13px;
 }
@@ -1802,4 +1827,8 @@
 .nafcorp-ui-wrap .nafcorp-ui-card .nafcorp-ui-count {
 	background: color-mix(in srgb, var(--nafcorp-bar) 11%, #fff);
 	color: var(--nafcorp-bar);
+}
+
+.nafcorp-ui-info svg {
+	color: #2563eb;
 }
