@@ -144,9 +144,103 @@ jQuery(document).ready(function($) {
     
     // Merge configs (new settings take priority)
     const ajaxUrl = config.ajax_url || legacyConfig.ajax_url;
-    const chatNonce = config.nonce || legacyConfig.nonce;
+    let chatNonce = config.nonce || legacyConfig.nonce || '';
     const legacyNonce = legacyConfig.nonce;
     const enableTts = config.enable_tts !== undefined ? config.enable_tts : (legacyConfig.enable_tts !== undefined ? legacyConfig.enable_tts : true);
+
+    function isNonceFailure(xhr) {
+        if (!xhr || Number(xhr.status) !== 403) {
+            return false;
+        }
+
+        const responseText = String(xhr.responseText || '').trim();
+        if (responseText === '-1') {
+            return true;
+        }
+
+        const responseError = xhr.responseJSON && xhr.responseJSON.data
+            ? String(xhr.responseJSON.data.error || '')
+            : '';
+
+        return /nonce|security check/i.test(responseError);
+    }
+
+    function refreshChatNonce() {
+        const deferred = $.Deferred();
+
+        $.ajax({
+            url: ajaxUrl,
+            method: 'POST',
+            dataType: 'json',
+            cache: false,
+            data: {
+                action: 'nafcorp_get_chat_nonce'
+            }
+        })
+        .done(function(response) {
+            const nonce = response && response.success && response.data
+                ? String(response.data.nonce || '').trim()
+                : '';
+
+            if (!nonce) {
+                deferred.reject();
+                return;
+            }
+
+            chatNonce = nonce;
+            deferred.resolve(nonce);
+        })
+        .fail(function(xhr, textStatus, errorThrown) {
+            deferred.reject(xhr, textStatus, errorThrown);
+        });
+
+        return deferred.promise();
+    }
+
+    function postChatAjax(data, retryNonce) {
+        const deferred = $.Deferred();
+        const canRetry = retryNonce !== false;
+
+        function sendRequest(allowRetry) {
+            const payload = $.extend({}, data, {
+                nonce: chatNonce
+            });
+
+            $.ajax({
+                url: ajaxUrl,
+                method: 'POST',
+                dataType: 'json',
+                data: payload
+            })
+            .done(function(response, textStatus, xhr) {
+                deferred.resolve(response, textStatus, xhr);
+            })
+            .fail(function(xhr, textStatus, errorThrown) {
+                if (allowRetry && isNonceFailure(xhr)) {
+                    refreshChatNonce()
+                        .done(function() {
+                            sendRequest(false);
+                        })
+                        .fail(function() {
+                            deferred.reject(xhr, textStatus, errorThrown);
+                        });
+                    return;
+                }
+
+                deferred.reject(xhr, textStatus, errorThrown);
+            });
+        }
+
+        sendRequest(canRetry);
+        return deferred.promise();
+    }
+
+    const t = (key, fallback) => {
+        if (config && config.strings && Object.prototype.hasOwnProperty.call(config.strings, key)) {
+            return String(config.strings[key]);
+        }
+        return fallback;
+    };
 
     // ============================================
     // VISITOR CAPTURE SETTINGS
@@ -186,18 +280,16 @@ jQuery(document).ready(function($) {
     
     // Main Chat Widget
     const chatWidget = $(`
-        <div id="nafcorp-chat-widget" class="nafcorp-chat-closed" role="dialog" aria-label="Chat assistant">
+        <div id="nafcorp-chat-widget" class="nafcorp-chat-closed" role="dialog" aria-label="${escapeHtml(t('chat_assistant', 'Chat assistant'))}">
             <div class="nafcorp-chat-header">
                 <div class="nafcorp-header-content">
-                    <div class="nafcorp-header-avatar" aria-hidden="true">
-                        <!-- Bioluminescent orb rendered via CSS -->
-                    </div>
+                    <div class="nafcorp-header-avatar" aria-hidden="true"></div>
                     <div class="nafcorp-header-info">
                         <h3>${escapeHtml(botName)}</h3>
-                        <span class="nafcorp-status-text">Online</span>
+                        <span class="nafcorp-status-text">${escapeHtml(t('status_online', 'Online'))}${enableTts ? ' · ' + escapeHtml(t('ai_voice_disclosure', 'AI-generated voice')) : ''}</span>
                     </div>
                 </div>
-                <button class="nafcorp-fullscreen-btn" aria-label="Fullscreen" title="Fullscreen">
+                <button class="nafcorp-fullscreen-btn" aria-label="${escapeHtml(t('fullscreen', 'Fullscreen'))}" title="${escapeHtml(t('fullscreen', 'Fullscreen'))}">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M7 3H3V7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         <path d="M17 3H21V7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -205,48 +297,48 @@ jQuery(document).ready(function($) {
                         <path d="M17 21H21V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                 </button>
-                <button class="nafcorp-close-btn" aria-label="Close chat">
+                <button class="nafcorp-close-btn" aria-label="${escapeHtml(t('close_chat', 'Close chat'))}">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                     </svg>
                 </button>
             </div>
-            
+
             <div id="nafcorp-chatbox" role="log" aria-live="polite" aria-relevant="additions"></div>
-            
+
             <div class="nafcorp-input-area">
-                <input type="text" id="nafcorp-chat-input" placeholder="Type your message..." aria-label="Chat message input" autocomplete="off" />
-                <button id="nafcorp-send-btn" aria-label="Send message">
+                <input type="text" id="nafcorp-chat-input" placeholder="${escapeHtml(t('type_your_message', 'Type your message...'))}" aria-label="${escapeHtml(t('chat_message_input', 'Chat message input'))}" autocomplete="off" />
+                <button id="nafcorp-send-btn" aria-label="${escapeHtml(t('send_message', 'Send message'))}">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M22 2L11 13M22 2L15 22L11 13M22 2L2 9L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                 </button>
             </div>
-            
+
             <div class="nafcorp-footer-controls">
-                <button class="nafcorp-control-btn" id="nafcorp-theme-btn" aria-label="Toggle theme">
+                <button class="nafcorp-control-btn" id="nafcorp-theme-btn" aria-label="${escapeHtml(t('toggle_theme', 'Toggle theme'))}">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M12 3V4M12 20V21M4 12H3M6.31 6.31L5.6 5.6M17.69 6.31L18.4 5.6M6.31 17.69L5.6 18.4M17.69 17.69L18.4 18.4M21 12H20M16 12C16 14.21 14.21 16 12 16C9.79 16 8 14.21 8 12C8 9.79 9.79 8 12 8C14.21 8 16 9.79 16 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                     </svg>
-                    Theme
+                    ${escapeHtml(t('theme', 'Theme'))}
                 </button>
-                <button class="nafcorp-control-btn" id="nafcorp-reset-btn" aria-label="Reset conversation">
+                <button class="nafcorp-control-btn" id="nafcorp-reset-btn" aria-label="${escapeHtml(t('reset_conversation', 'Reset conversation'))}">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M1 4V10H7M23 20V14H17M20.49 9C19.79 6.83 18.29 5.01 16.29 3.93C14.29 2.85 11.95 2.6 9.77 3.22C7.59 3.84 5.73 5.29 4.57 7.27C3.41 9.25 3.04 11.6 3.54 13.85M0.51 15.05C1.03 17.28 2.4 19.22 4.36 20.41C6.32 21.6 8.66 21.95 10.87 21.39C13.08 20.83 14.99 19.41 16.2 17.43C17.41 15.45 17.82 13.08 17.35 10.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
-                    Reset
+                    ${escapeHtml(t('reset', 'Reset'))}
                 </button>
-                <button class="nafcorp-control-btn" id="nafcorp-export-btn" aria-label="Export conversation">
+                <button class="nafcorp-control-btn" id="nafcorp-export-btn" aria-label="${escapeHtml(t('export_conversation', 'Export conversation'))}">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M21 15V19C21 19.53 20.79 20.04 20.41 20.41C20.04 20.79 19.53 21 19 21H5C4.47 21 3.96 20.79 3.59 20.41C3.21 20.04 3 19.53 3 19V15M7 10L12 15M12 15L17 10M12 15V3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
-                    Export
+                    ${escapeHtml(t('export', 'Export'))}
                 </button>
-                <button class="nafcorp-control-btn" id="nafcorp-end-chat-btn" aria-label="End chat">
+                <button class="nafcorp-control-btn" id="nafcorp-end-chat-btn" aria-label="${escapeHtml(t('end_chat', 'End Chat'))}">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M18.36 6.64L5.64 19.36M5.64 6.64L18.36 19.36" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                     </svg>
-                    End Chat
+                    ${escapeHtml(t('end_chat', 'End Chat'))}
                 </button>
             </div>
         </div>
@@ -254,11 +346,6 @@ jQuery(document).ready(function($) {
     
     // Append to body
     $('body').append(bubbleButton, chatWidget);
-
-    // Fullscreen overlay (used when chat expands to centered popup)
-    if (!$('.nafcorp-chat-overlay').length) {
-        $('body').append('<div class="nafcorp-chat-overlay" aria-hidden="true"></div>');
-    }
 
     // Fullscreen overlay (once)
     if (!$('#nafcorp-chat-overlay').length) {
@@ -395,9 +482,8 @@ jQuery(document).ready(function($) {
                 // Note: We guard with a global flag so it fires once per page load.
                 if (!window.__nafcorpChatOpened) {
                     window.__nafcorpChatOpened = true;
-                    $.post((legacyConfig.ajax_url || ajaxUrl), {
+                    postChatAjax({
                         action: 'nafcorp_log_frontend_event',
-                        nonce: (legacyConfig.nonce || chatNonce || ''),
                         event_name: 'chat_opened',
                         event_data: { page: window.location.href }
                     });
@@ -652,9 +738,8 @@ function showTypingIndicator() {
 
     const typingIndicator = showTypingIndicator();
 
-    $.post(ajaxUrl, {
+    postChatAjax({
         action: 'nafcorp_chat_message',
-        nonce: chatNonce,
         message: text
     })
 
@@ -771,9 +856,8 @@ function showTypingIndicator() {
             currentAudio = null;
         }
         
-        $.post(ajaxUrl, {
-            action: 'nafcorp_ai_reset_chat',
-            nonce: chatNonce
+        postChatAjax({
+            action: 'nafcorp_ai_reset_chat'
         })
         .done(function(response) {
             if (response.success) {
@@ -789,9 +873,8 @@ function showTypingIndicator() {
     
     // Export chat
     exportButton.on('click', function() {
-        $.post(ajaxUrl, {
-            action: 'nafcorp_ai_export_chat',
-            nonce: chatNonce
+        postChatAjax({
+            action: 'nafcorp_ai_export_chat'
         })
         .done(function(response) {
             if (response.success) {
@@ -863,9 +946,8 @@ function showTypingIndicator() {
         if (!visitorCaptureEnabled || visitorCaptureMode !== 'form') return;
 
         try {
-            const resp = await $.post(ajaxUrl, {
-                action: 'nafcorp_visitor_capture_status',
-                nonce: chatNonce
+            const resp = await postChatAjax({
+                action: 'nafcorp_visitor_capture_status'
             });
 
             if (resp && resp.success && resp.data && resp.data.identified) {
@@ -890,7 +972,7 @@ function showTypingIndicator() {
                 <input type="email" id="nafcorp-vc-email" placeholder="Email address" 
                        style="width:100%; padding:12px; background:#111; border:1px solid #333; border-radius:50px; color:#fff; margin-bottom:12px; text-align:center; outline:none; font-family:'Outfit', sans-serif;">
 
-                <input type="tel" id="nafcorp-vc-phone" placeholder="Phone number" 
+                <input type="tel" id="nafcorp-vc-phone" placeholder="Phone number (optional)" 
                        style="width:100%; padding:12px; background:#111; border:1px solid #333; border-radius:50px; color:#fff; margin-bottom:18px; text-align:center; outline:none; font-family:'Outfit', sans-serif;">
 
                 <div style="display:flex; gap:10px; justify-content:center;">
@@ -917,8 +999,8 @@ function showTypingIndicator() {
                 return;
             }
             const digits = phone.replace(/\D/g, '');
-            if (!phone || digits.length < 7) {
-                alert('Please enter a valid phone number.');
+            if (phone && digits.length < 7) {
+                alert('Please enter a valid phone number or leave the field blank.');
                 $('#nafcorp-vc-phone').focus().css('border-color', '#ff3366');
                 return;
             }
@@ -926,9 +1008,8 @@ function showTypingIndicator() {
             // Lock UI while submitting
             visitorCaptureModal.find('button').prop('disabled', true);
 
-            $.post(ajaxUrl, {
+            postChatAjax({
                 action: 'nafcorp_visitor_capture_submit',
-                nonce: chatNonce,
                 name: name,
                 email: email,
                 phone: phone
@@ -980,12 +1061,18 @@ function showTypingIndicator() {
     // 1. Create and Append Modal
     const emailModal = $(`
         <div class="nafcorp-email-modal">
-            <h4 style="margin:0 0 10px; color:#1DFF85; font-family:'Outfit', sans-serif;">Chat Transcription</h4>
-            <p style="color:#888; font-size:12px; margin-bottom:18px; line-height:1.4;">Enter your email address to receive the full conversation record.</p>
-            
-            <input type="email" id="nafcorp-visitor-email" placeholder="name@example.com" 
-                   style="width:100%; padding:12px; background:#111; border:1px solid #333; border-radius:50px; color:#fff; margin-bottom:20px; text-align:center; outline:none; font-family:'Outfit', sans-serif;">
-            
+            <h4 style="margin:0 0 10px; color:#1DFF85; font-family:'Outfit', sans-serif;">Chat Transcript</h4>
+            <p style="color:#888; font-size:12px; margin-bottom:18px; line-height:1.4;">
+                Enter your email address if you want a copy of this conversation. A transcript will also be sent to the configured admin email addresses.
+            </p>
+
+            <input
+                type="email"
+                id="nafcorp-visitor-email"
+                placeholder="name@example.com"
+                style="width:100%; padding:12px; background:#111; border:1px solid #333; border-radius:50px; color:#fff; margin-bottom:20px; text-align:center; outline:none; font-family:'Outfit', sans-serif;"
+            />
+
             <div style="display:flex; gap:10px; justify-content:center;">
                 <button class="nafcorp-modal-btn confirm" style="padding:10px 20px; background:#1DFF85; border:none; border-radius:50px; color:#000; font-weight:600; cursor:pointer; font-size:13px; transition:all 0.3s;">Send Now</button>
                 <button class="nafcorp-modal-btn cancel" style="padding:10px 20px; background:transparent; border:1px solid #444; border-radius:50px; color:#fff; cursor:pointer; font-size:13px; transition:all 0.3s;">Cancel</button>
@@ -1011,33 +1098,45 @@ function showTypingIndicator() {
     // Send Email & Reset
     emailModal.find('.confirm').on('click', function() {
         const userEmail = $('#nafcorp-visitor-email').val().trim();
-        
-        // Simple validation
-        if (userEmail === "" || !userEmail.includes('@')) {
-            alert("Please enter a valid email address.");
+
+        if (userEmail !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userEmail)) {
+            alert('Please enter a valid email address or leave the field blank.');
             $('#nafcorp-visitor-email').focus().css('border-color', '#ff3366');
             return;
         }
-        
-        // Hide modal immediately
+
         emailModal.removeClass('active');
-        
-        // Show processing message
-        addMessage("Ending chat and sending transcript to " + userEmail + "...", "system");
-        
-        // Send AJAX Request
-        $.post(ajaxUrl, {
+
+        if (userEmail !== '') {
+            addMessage('Ending chat and sending transcript to ' + userEmail + '.', 'system');
+        } else {
+            addMessage('Ending chat and finalizing transcript.', 'system');
+        }
+
+        postChatAjax({
             action: 'nafcorp_ai_reset_chat',
-            nonce: chatNonce,
             visitor_email: userEmail
         }).done(function(response) {
-            if (response.success) {
-                setTimeout(function() {
-                    location.reload(); // Reload after 1.5 seconds
-                }, 1500);
+            if (response && response.success && response.data) {
+                addMessage(response.data.message || 'Chat ended successfully.', 'system');
+
+                chatBox.empty();
+
+                if (response.data.opening) {
+                    setTimeout(function() {
+                        addMessage(response.data.opening, 'bot');
+                        setTimeout(renderConversationStarters, 300);
+                    }, 250);
+                }
+            } else {
+                addMessage('Chat could not be ended.', 'system');
             }
-        }).fail(function() {
-            addMessage("Error sending email. Please try again.", "system");
+        }).fail(function(xhr) {
+            let message = 'Could not end chat. Please try again.';
+            if (xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.error) {
+                message = xhr.responseJSON.data.error;
+            }
+            addMessage(message, 'system');
         });
     });
     
