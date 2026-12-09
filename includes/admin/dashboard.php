@@ -1,0 +1,1363 @@
+<?php
+/**
+ * Plug ChatBot Dashboard: everything the chatbot did in a period, read from
+ * this site's own tables. Charts are drawn as inline SVG (no chart library,
+ * nothing loaded from another site).
+ *
+ * @package PlugChatBot
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+/* ------------------------------------------------------------------ period */
+
+if ( ! function_exists( 'nafcorp_dash_ranges' ) ) {
+    function nafcorp_dash_ranges() {
+        return array(
+            '7'      => __( 'Last 7 days', 'plug-chatbot' ),
+            '30'     => __( 'Last 30 days', 'plug-chatbot' ),
+            '90'     => __( 'Last 90 days', 'plug-chatbot' ),
+            '180'    => __( 'Last 180 days', 'plug-chatbot' ),
+            'custom' => __( 'Custom dates', 'plug-chatbot' ),
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_dash_period' ) ) {
+    /**
+     * The period to show, in whole days of the site's time zone, and the
+     * period of the same length just before it.
+     *
+     * @param string $range 7 | 30 | 90 | 180 | custom.
+     * @param string $from  Y-m-d, for custom.
+     * @param string $to    Y-m-d, for custom.
+     * @return array
+     */
+    function nafcorp_dash_period( $range = '30', $from = '', $to = '' ) {
+        $tz     = wp_timezone();
+        $utc    = new DateTimeZone( 'UTC' );
+        $today  = new DateTimeImmutable( 'today', $tz );
+        $ranges = nafcorp_dash_ranges();
+        $range  = isset( $ranges[ $range ] ) ? (string) $range : '30';
+
+        $start = null;
+        $last  = $today;
+        if ( 'custom' === $range ) {
+            $f = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) $from, $tz );
+            $t = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) $to, $tz );
+            if ( $f && $t && $f <= $t && $t <= $today ) {
+                $start = $f;
+                $last  = $t;
+                // At most a year at a time.
+                if ( (int) $start->diff( $last )->days > 365 ) {
+                    $start = $last->modify( '-365 days' );
+                }
+            } else {
+                $range = '30';
+            }
+        }
+        if ( null === $start ) {
+            $start = $today->modify( '-' . ( (int) $range - 1 ) . ' days' );
+        }
+
+        $days = (int) $start->diff( $last )->days + 1;
+        $end  = $last->modify( '+1 day' );
+        $prev = $start->modify( '-' . $days . ' days' );
+
+        if ( 'custom' === $range ) {
+            /* translators: 1: first day, 2: last day. */
+            $label = sprintf( __( '%1$s – %2$s', 'plug-chatbot' ), wp_date( get_option( 'date_format' ), $start->getTimestamp() ), wp_date( get_option( 'date_format' ), $last->getTimestamp() ) );
+        } else {
+            $label = $ranges[ $range ];
+        }
+
+        return array(
+            'range'          => $range,
+            'label'          => $label,
+            'days'           => $days,
+            'from'           => $start->format( 'Y-m-d' ),
+            'to'             => $last->format( 'Y-m-d' ),
+            'start'          => $start->setTimezone( $utc )->format( 'Y-m-d H:i:s' ),
+            'end'            => $end->setTimezone( $utc )->format( 'Y-m-d H:i:s' ),
+            'prev_start'     => $prev->setTimezone( $utc )->format( 'Y-m-d H:i:s' ),
+            'prev_from'      => $prev->format( 'Y-m-d' ),
+            'prev_to'        => $start->modify( '-1 day' )->format( 'Y-m-d' ),
+            // Seconds to add to a UTC time to get the site's local time.
+            'offset'         => (int) $tz->getOffset( new DateTimeImmutable( 'now', $tz ) ),
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_dash_period_from_request' ) ) {
+    function nafcorp_dash_period_from_request( $source ) {
+        $range = isset( $source['range'] ) ? sanitize_key( wp_unslash( $source['range'] ) ) : '30';
+        $from  = isset( $source['from'] ) ? sanitize_text_field( wp_unslash( $source['from'] ) ) : '';
+        $to    = isset( $source['to'] ) ? sanitize_text_field( wp_unslash( $source['to'] ) ) : '';
+        return nafcorp_dash_period( $range, $from, $to );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_dash_period_args' ) ) {
+    /**
+     * Query arguments that bring back the same period.
+     */
+    function nafcorp_dash_period_args( $period ) {
+        return 'custom' === $period['range']
+            ? array( 'range' => 'custom', 'from' => $period['from'], 'to' => $period['to'] )
+            : array( 'range' => $period['range'] );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_dash_tz_label' ) ) {
+    /**
+     * The site's time zone name; a plain offset such as +06:00 reads as UTC+6.
+     */
+    function nafcorp_dash_tz_label() {
+        $name = wp_timezone_string();
+        if ( preg_match( '/^([+-])(\d{2}):(\d{2})$/', $name, $m ) ) {
+            return '+00:00' === $name ? 'UTC' : 'UTC' . $m[1] . (int) $m[2] . ( '00' !== $m[3] ? ':' . $m[3] : '' );
+        }
+        return $name;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_dash_language_name' ) ) {
+    function nafcorp_dash_language_name( $code ) {
+        if ( function_exists( 'locale_get_display_language' ) ) {
+            $name = (string) locale_get_display_language( $code, get_user_locale() );
+            if ( '' !== $name && strtolower( $name ) !== strtolower( $code ) ) {
+                return $name;
+            }
+        }
+        $names = array(
+            'en' => __( 'English', 'plug-chatbot' ),
+            'bn' => __( 'Bangla', 'plug-chatbot' ),
+            'hi' => __( 'Hindi', 'plug-chatbot' ),
+            'ur' => __( 'Urdu', 'plug-chatbot' ),
+            'ar' => __( 'Arabic', 'plug-chatbot' ),
+            'es' => __( 'Spanish', 'plug-chatbot' ),
+            'fr' => __( 'French', 'plug-chatbot' ),
+            'de' => __( 'German', 'plug-chatbot' ),
+            'pt' => __( 'Portuguese', 'plug-chatbot' ),
+            'it' => __( 'Italian', 'plug-chatbot' ),
+            'nl' => __( 'Dutch', 'plug-chatbot' ),
+            'ru' => __( 'Russian', 'plug-chatbot' ),
+            'tr' => __( 'Turkish', 'plug-chatbot' ),
+            'zh' => __( 'Chinese', 'plug-chatbot' ),
+            'ja' => __( 'Japanese', 'plug-chatbot' ),
+            'ko' => __( 'Korean', 'plug-chatbot' ),
+            'ms' => __( 'Malay', 'plug-chatbot' ),
+            'id' => __( 'Indonesian', 'plug-chatbot' ),
+        );
+        return $names[ $code ] ?? strtoupper( $code );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_dash_country_name' ) ) {
+    function nafcorp_dash_country_name( $code ) {
+        if ( function_exists( 'locale_get_display_region' ) ) {
+            $name = (string) locale_get_display_region( '-' . $code, get_user_locale() );
+            if ( '' !== $name && $name !== $code ) {
+                return $name;
+            }
+        }
+        $names = array(
+            'BD' => __( 'Bangladesh', 'plug-chatbot' ),
+            'IN' => __( 'India', 'plug-chatbot' ),
+            'PK' => __( 'Pakistan', 'plug-chatbot' ),
+            'AU' => __( 'Australia', 'plug-chatbot' ),
+            'NZ' => __( 'New Zealand', 'plug-chatbot' ),
+            'US' => __( 'United States', 'plug-chatbot' ),
+            'CA' => __( 'Canada', 'plug-chatbot' ),
+            'GB' => __( 'United Kingdom', 'plug-chatbot' ),
+            'IE' => __( 'Ireland', 'plug-chatbot' ),
+            'DE' => __( 'Germany', 'plug-chatbot' ),
+            'FR' => __( 'France', 'plug-chatbot' ),
+            'AE' => __( 'United Arab Emirates', 'plug-chatbot' ),
+            'SA' => __( 'Saudi Arabia', 'plug-chatbot' ),
+            'SG' => __( 'Singapore', 'plug-chatbot' ),
+            'MY' => __( 'Malaysia', 'plug-chatbot' ),
+        );
+        return $names[ $code ] ?? $code;
+    }
+}
+
+/* ------------------------------------------------------------------ settings and rules */
+
+if ( ! function_exists( 'nafcorp_dash_prefs' ) ) {
+    function nafcorp_dash_prefs() {
+        $prefs = get_option( 'nafcorp_dashboard_prefs', array() );
+        $prefs = is_array( $prefs ) ? $prefs : array();
+        return array(
+            'minutes_saved' => isset( $prefs['minutes_saved'] ) ? max( 1, min( 120, (int) $prefs['minutes_saved'] ) ) : 5,
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_dash_office_hours' ) ) {
+    /**
+     * Office hours used for "outside office hours". Monday to Friday,
+     * 9am to 6pm until live chat hours can be set.
+     *
+     * @return array{days: int[], open: int, close: int}  Days use 1 = Monday ... 7 = Sunday.
+     */
+    function nafcorp_dash_office_hours() {
+        return (array) apply_filters(
+            'nafcorp_office_hours',
+            array(
+                'days'  => array( 1, 2, 3, 4, 5 ),
+                'open'  => 9,
+                'close' => 18,
+            )
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_dash_topics' ) ) {
+    /**
+     * Topics a chat's first question is grouped into, checked in this order.
+     *
+     * @return array<string, array{label: string, words: string}>
+     */
+    function nafcorp_dash_topics() {
+        return (array) apply_filters(
+            'nafcorp_dashboard_topics',
+            array(
+                'person'   => array( 'label' => __( 'Asking for a person', 'plug-chatbot' ), 'words' => 'human|real person|a person|agent|someone|representative|talk to|speak to|speak with|call me|call back|live chat' ),
+                'refunds'  => array( 'label' => __( 'Returns, refunds and cancellations', 'plug-chatbot' ), 'words' => 'refund|return|cancel|money back|exchange|warranty' ),
+                'prices'   => array( 'label' => __( 'Prices and costs', 'plug-chatbot' ), 'words' => 'price|pricing|cost|how much|fee|cheap|expensive|plan|quote|discount|offer|\$' ),
+                'bookings' => array( 'label' => __( 'Bookings and appointments', 'plug-chatbot' ), 'words' => 'book|booking|appointment|schedule|reserv|availab|meeting|slot' ),
+                'orders'   => array( 'label' => __( 'Orders and accounts', 'plug-chatbot' ), 'words' => 'order|shipping|ship|deliver|track|account|login|log in|password|invoice|payment' ),
+                'products' => array( 'label' => __( 'Products and services', 'plug-chatbot' ), 'words' => 'product|service|do you|can you|feature|sell|provide|build|make|support|work with' ),
+            )
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_dash_topic_of' ) ) {
+    /**
+     * The topic key for a question, or "other".
+     */
+    function nafcorp_dash_topic_of( $question ) {
+        $question = strtolower( (string) $question );
+        foreach ( nafcorp_dash_topics() as $key => $topic ) {
+            if ( preg_match( '/(?:' . $topic['words'] . ')/u', $question ) ) {
+                return $key;
+            }
+        }
+        return 'other';
+    }
+}
+
+/* ------------------------------------------------------------------ data */
+
+if ( ! function_exists( 'nafcorp_dash_stat_sums' ) ) {
+    /**
+     * Daily counters added up for a range of site dates.
+     *
+     * @return array<string,int>
+     */
+    function nafcorp_dash_stat_sums( $from, $to ) {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $rows = $wpdb->get_results(
+            $wpdb->prepare( 'SELECT metric, SUM(count) AS total FROM %i WHERE stat_date BETWEEN %s AND %s GROUP BY metric', nafcorp_table( 'daily_stats' ), $from, $to ),
+            ARRAY_A
+        );
+
+        $sums = array_fill_keys( nafcorp_stat_metrics(), 0 );
+        foreach ( (array) $rows as $row ) {
+            $sums[ $row['metric'] ] = (int) $row['total'];
+        }
+        return $sums;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_dash_rate' ) ) {
+    /**
+     * Whole-number percentage, or null when there is nothing to divide by.
+     */
+    function nafcorp_dash_rate( $part, $whole ) {
+        return (int) $whole > 0 ? (int) round( (int) $part / (int) $whole * 100 ) : null;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_dash_data' ) ) {
+    /**
+     * Everything the Dashboard shows for a period. All queries use the
+     * created_at indexes and are limited.
+     *
+     * @param array $p A period from nafcorp_dash_period().
+     * @return array
+     */
+    function nafcorp_dash_data( $p ) {
+        global $wpdb;
+
+        $c   = nafcorp_table( 'conversations' );
+        $l   = nafcorp_table( 'leads' );
+        $m   = nafcorp_table( 'messages' );
+        $off = (int) $p['offset'];
+        $d   = array();
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+
+        $totals = static function ( $from, $to ) use ( $wpdb, $c ) {
+            return $wpdb->get_row(
+                $wpdb->prepare(
+                    'SELECT COUNT(*) AS chats,
+                        SUM(visitor_message_count > 0) AS asked,
+                        SUM(visitor_message_count > 0 AND agent_message_count = 0 AND handled_by = %s) AS by_ai,
+                        SUM(agent_message_count > 0 OR handled_by <> %s) AS team,
+                        SUM(is_returning = 0) AS new_visitors,
+                        SUM(is_returning = 1) AS returning_visitors,
+                        SUM(rating = %s) AS helpful,
+                        SUM(rating <> %s) AS rated
+                     FROM %i WHERE created_at >= %s AND created_at < %s',
+                    'ai',
+                    'ai',
+                    'up',
+                    '',
+                    $c,
+                    $from,
+                    $to
+                ),
+                ARRAY_A
+            );
+        };
+
+        $now  = array_map( 'intval', (array) $totals( $p['start'], $p['end'] ) );
+        $prev = array_map( 'intval', (array) $totals( $p['prev_start'], $p['start'] ) );
+
+        $d['chats']           = $now['chats'];
+        $d['chats_prev']      = $prev['chats'];
+        $d['asked']           = $now['asked'];
+        $d['by_ai']           = $now['by_ai'];
+        $d['resolved']        = nafcorp_dash_rate( $now['by_ai'], $now['asked'] );
+        $d['resolved_prev']   = nafcorp_dash_rate( $prev['by_ai'], $prev['asked'] );
+        $d['team']            = $now['team'];
+        $d['visitors_new']    = $now['new_visitors'];
+        $d['visitors_return'] = $now['returning_visitors'];
+        $d['helpful']         = nafcorp_dash_rate( $now['helpful'], $now['rated'] );
+        $d['rated']           = $now['rated'];
+
+        $d['leads']      = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE created_at >= %s AND created_at < %s', $l, $p['start'], $p['end'] ) );
+        $d['leads_prev'] = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE created_at >= %s AND created_at < %s', $l, $p['prev_start'], $p['start'] ) );
+
+        // Team reply time: from the start of a chat to the team's first reply.
+        $reply = $wpdb->get_row(
+            $wpdb->prepare(
+                'SELECT COUNT(*) AS chats, AVG(TIMESTAMPDIFF(SECOND, c.created_at, (SELECT MIN(x.created_at) FROM %i x WHERE x.conversation_id = c.id AND x.sender = %s))) AS seconds
+                 FROM %i c WHERE c.created_at >= %s AND c.created_at < %s AND c.agent_message_count > 0',
+                $m,
+                'agent',
+                $c,
+                $p['start'],
+                $p['end']
+            ),
+            ARRAY_A
+        );
+        $d['reply_chats']   = (int) ( $reply['chats'] ?? 0 );
+        $d['reply_seconds'] = null !== ( $reply['seconds'] ?? null ) ? (int) $reply['seconds'] : null;
+        $d['waiting']       = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE status = %s AND handled_by <> %s AND created_at >= %s AND created_at < %s', $c, 'open', 'ai', $p['start'], $p['end'] ) );
+
+        // Conversations per day, new and returning visitors (site time).
+        $daily = $wpdb->get_results(
+            $wpdb->prepare(
+                'SELECT DATE(DATE_ADD(created_at, INTERVAL %d SECOND)) AS day, SUM(is_returning = 0) AS new_v, SUM(is_returning = 1) AS ret_v
+                 FROM %i WHERE created_at >= %s AND created_at < %s GROUP BY day ORDER BY day',
+                $off,
+                $c,
+                $p['start'],
+                $p['end']
+            ),
+            ARRAY_A
+        );
+        $series = array();
+        $cursor = new DateTimeImmutable( $p['from'] );
+        for ( $i = 0; $i < $p['days']; $i++ ) {
+            $series[ $cursor->format( 'Y-m-d' ) ] = array( 0, 0 );
+            $cursor = $cursor->modify( '+1 day' );
+        }
+        foreach ( (array) $daily as $row ) {
+            if ( isset( $series[ $row['day'] ] ) ) {
+                $series[ $row['day'] ] = array( (int) $row['new_v'], (int) $row['ret_v'] );
+            }
+        }
+        $d['series'] = $series;
+
+        // Funnel.
+        $stats       = nafcorp_dash_stat_sums( $p['from'], $p['to'] );
+        $d['stats']  = $stats;
+        $d['funnel'] = array(
+            array( 'label' => __( 'Chat button shown', 'plug-chatbot' ), 'value' => $stats['widget_load'] ),
+            array( 'label' => __( 'Chat opened', 'plug-chatbot' ), 'value' => $stats['widget_open'] ),
+            array( 'label' => __( 'Conversation started', 'plug-chatbot' ), 'value' => $d['chats'] ),
+            array( 'label' => __( 'Lead captured', 'plug-chatbot' ), 'value' => $d['leads'] ),
+            array( 'label' => __( 'Resolved by AI', 'plug-chatbot' ), 'value' => $d['by_ai'] ),
+        );
+
+        $d['questions'] = (array) $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT MIN(first_question) AS question, COUNT(*) AS total FROM %i WHERE created_at >= %s AND created_at < %s AND first_question <> '' GROUP BY LOWER(TRIM(first_question)) ORDER BY total DESC, MAX(created_at) DESC LIMIT 5",
+                $c,
+                $p['start'],
+                $p['end']
+            ),
+            ARRAY_A
+        );
+
+        $d['unanswered'] = (array) $wpdb->get_results(
+            $wpdb->prepare(
+                'SELECT MIN(body) AS question, COUNT(*) AS total, MAX(conversation_id) AS conversation_id FROM %i WHERE flag = %s AND created_at >= %s AND created_at < %s GROUP BY LOWER(LEFT(body, 191)) ORDER BY total DESC, MAX(created_at) DESC LIMIT 5',
+                $m,
+                'unanswered',
+                $p['start'],
+                $p['end']
+            ),
+            ARRAY_A
+        );
+
+        // Chats the team took over, and why.
+        $d['handoff_reasons'] = (array) $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT IF(handoff_reason = '', %s, handoff_reason) AS reason, COUNT(*) AS total FROM %i WHERE created_at >= %s AND created_at < %s AND (agent_message_count > 0 OR handled_by <> %s) GROUP BY reason ORDER BY total DESC LIMIT 6",
+                'other',
+                $c,
+                $p['start'],
+                $p['end'],
+                'ai'
+            ),
+            ARRAY_A
+        );
+
+        // First questions, for topics and starter questions (newest 5,000).
+        $firsts = (array) $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT first_question, (visitor_message_count > 0 AND agent_message_count = 0 AND handled_by = %s) AS by_ai FROM %i WHERE created_at >= %s AND created_at < %s AND first_question <> '' ORDER BY created_at DESC LIMIT 5000",
+                'ai',
+                $c,
+                $p['start'],
+                $p['end']
+            ),
+            ARRAY_A
+        );
+
+        $topics = array();
+        foreach ( nafcorp_dash_topics() as $key => $topic ) {
+            $topics[ $key ] = array( 'label' => $topic['label'], 'chats' => 0, 'by_ai' => 0 );
+        }
+        $topics['other'] = array( 'label' => __( 'Other questions', 'plug-chatbot' ), 'chats' => 0, 'by_ai' => 0 );
+
+        $settings = get_option( 'nafcorp_ai_intake_settings', array() );
+        $starters = array();
+        foreach ( (array) ( $settings['starters'] ?? array() ) as $starter ) {
+            $starter = trim( sanitize_text_field( (string) $starter ) );
+            if ( '' !== $starter ) {
+                $starters[ strtolower( $starter ) ] = array( 'label' => $starter, 'taps' => 0 );
+            }
+        }
+
+        foreach ( $firsts as $row ) {
+            $key = nafcorp_dash_topic_of( $row['first_question'] );
+            $topics[ $key ]['chats']++;
+            $topics[ $key ]['by_ai'] += (int) $row['by_ai'];
+
+            $q = strtolower( trim( $row['first_question'] ) );
+            if ( isset( $starters[ $q ] ) ) {
+                $starters[ $q ]['taps']++;
+            }
+        }
+        $topics = array_filter( $topics, static function ( $t ) { return $t['chats'] > 0; } );
+        uasort( $topics, static function ( $a, $b ) { return $b['chats'] <=> $a['chats']; } );
+        $d['topics']        = $topics;
+        $d['topics_capped'] = count( $firsts ) >= 5000;
+        uasort( $starters, static function ( $a, $b ) { return $b['taps'] <=> $a['taps']; } );
+        $d['starters']      = $starters;
+
+        // Busiest hours: day of week (1 = Monday) and hour, site time.
+        $heat = (array) $wpdb->get_results(
+            $wpdb->prepare(
+                'SELECT WEEKDAY(DATE_ADD(created_at, INTERVAL %d SECOND)) + 1 AS dow, HOUR(DATE_ADD(created_at, INTERVAL %d SECOND)) AS hr, COUNT(*) AS total FROM %i WHERE created_at >= %s AND created_at < %s GROUP BY dow, hr',
+                $off,
+                $off,
+                $c,
+                $p['start'],
+                $p['end']
+            ),
+            ARRAY_A
+        );
+        $grid    = array();
+        $outside = 0;
+        $busiest = array( 'dow' => 0, 'hr' => 0, 'total' => 0 );
+        $hours   = nafcorp_dash_office_hours();
+        foreach ( $heat as $row ) {
+            $dow   = (int) $row['dow'];
+            $hr    = (int) $row['hr'];
+            $total = (int) $row['total'];
+            $grid[ $dow ][ $hr ] = $total;
+            if ( $total > $busiest['total'] ) {
+                $busiest = array( 'dow' => $dow, 'hr' => $hr, 'total' => $total );
+            }
+            if ( ! in_array( $dow, (array) $hours['days'], true ) || $hr < (int) $hours['open'] || $hr >= (int) $hours['close'] ) {
+                $outside += $total;
+            }
+        }
+        $d['heat']    = $grid;
+        $d['busiest'] = $busiest;
+        $d['outside'] = $outside;
+
+        // Leads.
+        $d['lead_methods'] = (array) $wpdb->get_results(
+            $wpdb->prepare( "SELECT IF(capture_method = '', %s, capture_method) AS method, COUNT(*) AS total FROM %i WHERE created_at >= %s AND created_at < %s GROUP BY method ORDER BY total DESC", 'chat', $l, $p['start'], $p['end'] ),
+            ARRAY_A
+        );
+        $d['leads_qualified'] = (int) $wpdb->get_var(
+            $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE created_at >= %s AND created_at < %s AND (status = %s OR (status <> %s AND name <> '' AND email <> '' AND phone <> ''))", $l, $p['start'], $p['end'], 'qualified', 'not_qualified' )
+        );
+        $lead_pages = (array) $wpdb->get_results(
+            $wpdb->prepare( "SELECT source_url FROM %i WHERE created_at >= %s AND created_at < %s AND source_url <> '' ORDER BY created_at DESC LIMIT 2000", $l, $p['start'], $p['end'] ),
+            ARRAY_A
+        );
+        $pages = array();
+        foreach ( $lead_pages as $row ) {
+            $path           = nafcorp_app_path( $row['source_url'] );
+            $pages[ $path ] = ( $pages[ $path ] ?? 0 ) + 1;
+        }
+        arsort( $pages );
+        $d['lead_pages'] = array_slice( $pages, 0, 5, true );
+
+        // Campaigns: utm_campaign on the page the chat started from.
+        $tagged = (array) $wpdb->get_results(
+            $wpdb->prepare(
+                'SELECT source_url, lead_id FROM %i WHERE created_at >= %s AND created_at < %s AND source_url LIKE %s ORDER BY created_at DESC LIMIT 5000',
+                $c,
+                $p['start'],
+                $p['end'],
+                '%' . $wpdb->esc_like( 'utm_campaign=' ) . '%'
+            ),
+            ARRAY_A
+        );
+        $campaigns = array();
+        foreach ( $tagged as $row ) {
+            $query = (string) wp_parse_url( $row['source_url'], PHP_URL_QUERY );
+            parse_str( $query, $args );
+            $name = isset( $args['utm_campaign'] ) ? substr( sanitize_text_field( (string) $args['utm_campaign'] ), 0, 80 ) : '';
+            if ( '' === $name ) {
+                continue;
+            }
+            if ( ! isset( $campaigns[ $name ] ) ) {
+                $campaigns[ $name ] = array( 'chats' => 0, 'leads' => 0 );
+            }
+            $campaigns[ $name ]['chats']++;
+            $campaigns[ $name ]['leads'] += (int) $row['lead_id'] > 0 ? 1 : 0;
+        }
+        uasort( $campaigns, static function ( $a, $b ) { return $b['chats'] <=> $a['chats']; } );
+        $d['campaigns'] = array_slice( $campaigns, 0, 8, true );
+
+        // Countries (when the host sends them) and languages.
+        $d['countries'] = (array) $wpdb->get_results(
+            $wpdb->prepare( "SELECT country, COUNT(*) AS chats, SUM(lead_id > 0) AS leads FROM %i WHERE created_at >= %s AND created_at < %s AND country <> '' GROUP BY country ORDER BY chats DESC LIMIT 8", $c, $p['start'], $p['end'] ),
+            ARRAY_A
+        );
+        $d['languages'] = (array) $wpdb->get_results(
+            $wpdb->prepare( "SELECT language, COUNT(*) AS chats FROM %i WHERE created_at >= %s AND created_at < %s AND language <> '' GROUP BY language ORDER BY chats DESC LIMIT 6", $c, $p['start'], $p['end'] ),
+            ARRAY_A
+        );
+
+        $d['recent_leads'] = (array) $wpdb->get_results(
+            $wpdb->prepare( 'SELECT id, conversation_id, name, email, phone, source_url, status, created_at FROM %i WHERE created_at >= %s AND created_at < %s ORDER BY created_at DESC LIMIT 5', $l, $p['start'], $p['end'] ),
+            ARRAY_A
+        );
+
+        // When recording of each kind of figure started.
+        $d['counted_from'] = array(
+            'widget'   => (string) $wpdb->get_var( $wpdb->prepare( 'SELECT MIN(stat_date) FROM %i WHERE metric = %s', nafcorp_table( 'daily_stats' ), 'widget_load' ) ),
+            'insights' => (string) get_option( 'nafcorp_insights_since', '' ),
+        );
+
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+
+        return $d;
+    }
+}
+
+/* ------------------------------------------------------------------ small renderers */
+
+if ( ! function_exists( 'nafcorp_dash_duration' ) ) {
+    /**
+     * "2m", "1h 5m", "45s".
+     */
+    function nafcorp_dash_duration( $seconds ) {
+        $seconds = max( 0, (int) $seconds );
+        if ( $seconds < 60 ) {
+            /* translators: %d: seconds. */
+            return sprintf( __( '%ds', 'plug-chatbot' ), $seconds );
+        }
+        $minutes = (int) round( $seconds / 60 );
+        if ( $minutes < 60 ) {
+            /* translators: %d: minutes. */
+            return sprintf( __( '%dm', 'plug-chatbot' ), $minutes );
+        }
+        /* translators: 1: hours, 2: minutes. */
+        return sprintf( __( '%1$dh %2$dm', 'plug-chatbot' ), intdiv( $minutes, 60 ), $minutes % 60 );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_dash_bar' ) ) {
+    /**
+     * One labelled bar row.
+     *
+     * @param string $label Text.
+     * @param string $value Text shown on the right.
+     * @param float  $share 0-100 width.
+     * @param string $tone  Bar colour class.
+     */
+    function nafcorp_dash_bar( $label, $value, $share, $tone = '' ) {
+        $share = max( 0, min( 100, (float) $share ) );
+        ?>
+        <li class="nafcorp-ui-bar <?php echo esc_attr( $tone ); ?>">
+            <span class="nafcorp-ui-bar-label"><?php echo esc_html( $label ); ?></span>
+            <span class="nafcorp-ui-bar-value"><?php echo esc_html( $value ); ?></span>
+            <span class="nafcorp-ui-bar-track" aria-hidden="true"><span style="width: <?php echo esc_attr( round( $share > 0 ? max( 2, $share ) : 0, 1 ) ); ?>%"></span></span>
+        </li>
+        <?php
+    }
+}
+
+if ( ! function_exists( 'nafcorp_dash_line_chart' ) ) {
+    /**
+     * New and returning visitors per day, as an inline SVG area chart.
+     *
+     * @param array $series day => array( new, returning ).
+     * @return string SVG markup built from numbers and escaped labels.
+     */
+    function nafcorp_dash_line_chart( $series ) {
+        $w     = 1000;
+        $h     = 260;
+        $left  = 36;
+        $right = 10;
+        $top   = 12;
+        $base  = 228;
+        $days  = array_keys( $series );
+        $count = count( $days );
+        $max   = 0;
+        foreach ( $series as $v ) {
+            $max = max( $max, $v[0], $v[1] );
+        }
+        $step = max( 1, (int) ceil( $max / 4 ) );
+        $max  = $step * 4;
+
+        $x = static function ( $i ) use ( $count, $w, $left, $right ) {
+            return $count > 1 ? $left + ( $w - $left - $right ) * $i / ( $count - 1 ) : $left + ( $w - $left - $right ) / 2;
+        };
+        $y = static function ( $v ) use ( $max, $top, $base ) {
+            return $base - ( $base - $top ) * $v / $max;
+        };
+
+        $svg = '<svg class="nafcorp-ui-chart" viewBox="0 0 ' . $w . ' ' . $h . '" preserveAspectRatio="none" role="img" aria-label="' . esc_attr__( 'Conversations per day: new and returning visitors', 'plug-chatbot' ) . '">';
+
+        for ( $g = 0; $g <= 4; $g++ ) {
+            $gy   = round( $y( $step * $g ), 1 );
+            $svg .= '<line x1="' . $left . '" x2="' . ( $w - $right ) . '" y1="' . $gy . '" y2="' . $gy . '" class="grid"/>';
+            $svg .= '<text x="' . ( $left - 8 ) . '" y="' . ( $gy + 4 ) . '" text-anchor="end">' . (int) ( $step * $g ) . '</text>';
+        }
+
+        foreach ( array( 0 => 'is-new', 1 => 'is-returning' ) as $k => $class ) {
+            $points = array();
+            $i      = 0;
+            foreach ( $series as $v ) {
+                $points[] = round( $x( $i ), 1 ) . ',' . round( $y( $v[ $k ] ), 1 );
+                $i++;
+            }
+            if ( $count > 0 ) {
+                $area = round( $x( 0 ), 1 ) . ',' . $base . ' ' . implode( ' ', $points ) . ' ' . round( $x( $count - 1 ), 1 ) . ',' . $base;
+                $svg .= '<polygon class="area ' . $class . '" points="' . $area . '"/>';
+                $svg .= '<polyline class="line ' . $class . '" points="' . implode( ' ', $points ) . '"/>';
+            }
+        }
+
+        // About six date labels along the bottom.
+        $every = max( 1, (int) ceil( $count / 6 ) );
+        foreach ( $days as $i => $day ) {
+            if ( 0 !== $i % $every && $i !== $count - 1 ) {
+                continue;
+            }
+            if ( $i === $count - 1 && 0 !== $i % $every && ( $count - 1 ) % $every < $every / 2 ) {
+                continue;
+            }
+            $label = wp_date( 'M j', strtotime( $day . ' 12:00:00' ) );
+            $svg  .= '<text x="' . round( $x( $i ), 1 ) . '" y="' . ( $h - 6 ) . '" text-anchor="middle">' . esc_html( $label ) . '</text>';
+        }
+
+        return $svg . '</svg>';
+    }
+}
+
+if ( ! function_exists( 'nafcorp_dash_weekdays' ) ) {
+    function nafcorp_dash_weekdays() {
+        global $wp_locale;
+        $names = array();
+        // 1 = Monday ... 7 = Sunday.
+        for ( $i = 1; $i <= 7; $i++ ) {
+            $names[ $i ] = $wp_locale ? $wp_locale->get_weekday_abbrev( $wp_locale->get_weekday( $i % 7 ) ) : gmdate( 'D', strtotime( 'Sunday +' . $i . ' days' ) );
+        }
+        return $names;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_dash_hour_label' ) ) {
+    function nafcorp_dash_hour_label( $hour ) {
+        return wp_date( 'ga', mktime( (int) $hour, 0, 0, 1, 1, 2026 ), new DateTimeZone( 'UTC' ) );
+    }
+}
+
+/* ------------------------------------------------------------------ page */
+
+if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
+    function nafcorp_app_render_dashboard() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            return;
+        }
+
+        // Copy a batch of older saved chats into the new tables, if any are left.
+        if ( ! get_option( 'nafcorp_legacy_logs_migrated' ) ) {
+            nafcorp_migrate_legacy_chat_logs();
+        }
+
+        $p     = nafcorp_dash_period_from_request( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display filters.
+        $d     = nafcorp_dash_data( $p );
+        $prefs = nafcorp_dash_prefs();
+        $label = $p['label'];
+        $slug  = NAFCORP_APP_DASHBOARD;
+        $args  = nafcorp_dash_period_args( $p );
+
+        $settings       = get_option( 'nafcorp_ai_intake_settings', array() );
+        $settings       = is_array( $settings ) ? $settings : array();
+        $provider_ready = function_exists( 'nafcorp_get_active_ai_provider' ) && '' !== nafcorp_get_active_ai_provider( $settings );
+        $tz_name        = nafcorp_dash_tz_label();
+
+        nafcorp_app_open_page( $slug, array( 'prefs_saved' => array( 'success', __( 'Saved.', 'plug-chatbot' ) ) ) );
+        ?>
+        <p class="nafcorp-ui-subtitle">
+            <?php
+            /* translators: 1: period, 2: time zone. */
+            echo esc_html( sprintf( __( '%1$s · website chat · %2$s time', 'plug-chatbot' ), $label, $tz_name ) );
+            ?>
+        </p>
+
+        <form method="get" class="nafcorp-ui-filters" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
+            <input type="hidden" name="page" value="<?php echo esc_attr( $slug ); ?>">
+            <label for="nafcorp-dash-range" class="screen-reader-text"><?php esc_html_e( 'Period', 'plug-chatbot' ); ?></label>
+            <select id="nafcorp-dash-range" name="range" onchange="var c=this.value==='custom';this.form.querySelector('.nafcorp-ui-custom').hidden=!c;if(!c){this.form.submit();}">
+                <?php foreach ( nafcorp_dash_ranges() as $key => $name ) : ?>
+                    <option value="<?php echo esc_attr( $key ); ?>" <?php selected( $key, $p['range'] ); ?>><?php echo esc_html( $name ); ?></option>
+                <?php endforeach; ?>
+            </select>
+            <span class="nafcorp-ui-custom" <?php echo 'custom' === $p['range'] ? '' : 'hidden'; ?>>
+                <label for="nafcorp-dash-from"><?php esc_html_e( 'From', 'plug-chatbot' ); ?></label>
+                <input type="date" id="nafcorp-dash-from" name="from" value="<?php echo esc_attr( $p['from'] ); ?>" max="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>">
+                <label for="nafcorp-dash-to"><?php esc_html_e( 'To', 'plug-chatbot' ); ?></label>
+                <input type="date" id="nafcorp-dash-to" name="to" value="<?php echo esc_attr( $p['to'] ); ?>" max="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>">
+                <button type="submit" class="nafcorp-ui-btn"><?php esc_html_e( 'Show', 'plug-chatbot' ); ?></button>
+            </span>
+            <noscript><button type="submit" class="nafcorp-ui-btn"><?php esc_html_e( 'Show', 'plug-chatbot' ); ?></button></noscript>
+            <a class="nafcorp-ui-btn nafcorp-ui-btn-primary" href="<?php echo esc_url( wp_nonce_url( add_query_arg( $args, admin_url( 'admin-post.php?action=nafcorp_app_dashboard_csv' ) ), 'nafcorp_app_dashboard_csv' ) ); ?>"><?php echo nafcorp_app_icon( 'download', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?><?php esc_html_e( 'Export', 'plug-chatbot' ); ?></a>
+        </form>
+
+        <?php
+        // Figures that only started being recorded inside this period.
+        $later = array();
+        if ( '' !== $d['counted_from']['widget'] && $d['counted_from']['widget'] > $p['from'] ) {
+            /* translators: %s: date. */
+            $later[] = sprintf( __( 'chat button views from %s', 'plug-chatbot' ), wp_date( get_option( 'date_format' ), strtotime( $d['counted_from']['widget'] . ' 12:00:00' ) ) );
+        }
+        if ( '' !== $d['counted_from']['insights'] && $d['counted_from']['insights'] > $p['from'] ) {
+            /* translators: %s: date. */
+            $later[] = sprintf( __( 'unanswered questions, languages and countries from %s', 'plug-chatbot' ), wp_date( get_option( 'date_format' ), strtotime( $d['counted_from']['insights'] . ' 12:00:00' ) ) );
+        }
+        ?>
+        <?php if ( $later ) : ?>
+            <div class="nafcorp-ui-info">
+                <?php echo nafcorp_app_icon( 'alertCircle', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
+                <span>
+                    <?php
+                    /* translators: %s: list of figures and the dates they start. */
+                    echo esc_html( sprintf( __( 'Some figures start later than this period: %s. Earlier days show less than really happened.', 'plug-chatbot' ), implode( '; ', $later ) ) );
+                    ?>
+                </span>
+            </div>
+        <?php endif; ?>
+
+        <?php if ( ! $provider_ready ) : ?>
+            <section class="nafcorp-ui-card nafcorp-ui-setup">
+                <?php nafcorp_app_card_head( 'alertCircle', __( 'Finish setting up your chatbot', 'plug-chatbot' ), __( 'Add your OpenAI or xAI key and choose a model so the chatbot can answer visitors.', 'plug-chatbot' ), nafcorp_app_url( 'nafcorp-ai-intake-settings' ), __( 'Open Chatbot settings', 'plug-chatbot' ) ); ?>
+            </section>
+        <?php endif; ?>
+
+        <div class="nafcorp-ui-stats is-3">
+            <?php
+            $lead_share = nafcorp_dash_rate( $d['leads'], $d['chats'] );
+            nafcorp_app_stat_card( 'messageCircle', 'is-total', __( 'Conversations', 'plug-chatbot' ), esc_html( nafcorp_app_number( $d['chats'] ) ), nafcorp_app_delta( $d['chats'], $d['chats_prev'] ) );
+            nafcorp_app_stat_card(
+                'userPlus',
+                'is-qualified',
+                __( 'Leads captured', 'plug-chatbot' ),
+                esc_html( nafcorp_app_number( $d['leads'] ) ),
+                nafcorp_app_delta( $d['leads'], $d['leads_prev'] ) . ( null !== $lead_share ? '<span class="nafcorp-ui-note">' . esc_html(
+                    /* translators: 1: percentage, 2: number of chats. */
+                    sprintf( __( 'From %1$s%% of %2$s chats', 'plug-chatbot' ), $lead_share, nafcorp_app_number( $d['chats'] ) )
+                ) . '</span>' : '' )
+            );
+            nafcorp_app_stat_card(
+                'clock',
+                'is-new',
+                __( 'Team reply time', 'plug-chatbot' ),
+                null === $d['reply_seconds'] ? '&mdash;' : esc_html( nafcorp_dash_duration( $d['reply_seconds'] ) ),
+                '<span class="nafcorp-ui-note">' . esc_html(
+                    null === $d['reply_seconds']
+                        ? __( 'No team replies in this period', 'plug-chatbot' )
+                        /* translators: 1: number of chats, 2: number waiting. */
+                        : sprintf( _n( 'Average of %1$s chat · %2$s waiting', 'Average of %1$s chats · %2$s waiting', $d['reply_chats'], 'plug-chatbot' ), nafcorp_app_number( $d['reply_chats'] ), nafcorp_app_number( $d['waiting'] ) )
+                ) . '</span>'
+            );
+            nafcorp_app_stat_card(
+                'checkCircle',
+                'is-success',
+                __( 'Resolved by AI', 'plug-chatbot' ),
+                null === $d['resolved'] ? '&mdash;' : esc_html( $d['resolved'] . '%' ),
+                ( null === $d['resolved'] || null === $d['resolved_prev'] ? '' : nafcorp_app_delta( $d['resolved'], $d['resolved_prev'] ) ) . '<span class="nafcorp-ui-note">' . esc_html(
+                    /* translators: 1: chats the AI handled alone, 2: chats with a question. */
+                    sprintf( __( '%1$s of %2$s chats', 'plug-chatbot' ), nafcorp_app_number( $d['by_ai'] ), nafcorp_app_number( $d['asked'] ) )
+                ) . '</span>'
+            );
+            nafcorp_app_stat_card(
+                'thumbsUp',
+                'is-warning',
+                __( 'Helpful replies', 'plug-chatbot' ),
+                null === $d['helpful'] ? '&mdash;' : esc_html( $d['helpful'] . '%' ),
+                '<span class="nafcorp-ui-note">' . esc_html(
+                    0 === $d['rated']
+                        ? __( 'No replies rated yet', 'plug-chatbot' )
+                        /* translators: %s: number of rated chats. */
+                        : sprintf( _n( 'From %s rated chat', 'From %s rated chats', $d['rated'], 'plug-chatbot' ), nafcorp_app_number( $d['rated'] ) )
+                ) . '</span>'
+            );
+
+            $saved_minutes = $d['by_ai'] * $prefs['minutes_saved'];
+            ob_start();
+            ?>
+            <span class="nafcorp-ui-note">
+                <?php
+                /* translators: 1: chats, 2: minutes per chat. */
+                echo esc_html( sprintf( __( '%1$s chats × %2$s min', 'plug-chatbot' ), nafcorp_app_number( $d['by_ai'] ), $prefs['minutes_saved'] ) );
+                ?>
+                <details class="nafcorp-ui-inline-edit">
+                    <summary><?php esc_html_e( 'Change', 'plug-chatbot' ); ?></summary>
+                    <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                        <input type="hidden" name="action" value="nafcorp_app_dashboard_prefs">
+                        <?php foreach ( $args as $k => $v ) : ?>
+                            <input type="hidden" name="<?php echo esc_attr( $k ); ?>" value="<?php echo esc_attr( $v ); ?>">
+                        <?php endforeach; ?>
+                        <?php wp_nonce_field( 'nafcorp_app_dashboard_prefs' ); ?>
+                        <label for="nafcorp-minutes-saved"><?php esc_html_e( 'Minutes a person would spend on one chat', 'plug-chatbot' ); ?></label>
+                        <input type="number" id="nafcorp-minutes-saved" name="minutes_saved" min="1" max="120" value="<?php echo esc_attr( $prefs['minutes_saved'] ); ?>">
+                        <button type="submit" class="nafcorp-ui-btn"><?php esc_html_e( 'Save', 'plug-chatbot' ); ?></button>
+                    </form>
+                </details>
+            </span>
+            <?php
+            $saved_note = (string) ob_get_clean();
+            nafcorp_app_stat_card( 'zap', 'is-success', __( 'Time saved by AI', 'plug-chatbot' ), esc_html( nafcorp_dash_duration( $saved_minutes * 60 ) ), $saved_note ); // Note markup above is escaped.
+            ?>
+        </div>
+
+        <div class="nafcorp-ui-row is-even">
+            <section class="nafcorp-ui-card nafcorp-ui-insight">
+                <span class="nafcorp-ui-insight-icon" aria-hidden="true"><?php echo nafcorp_app_icon( 'trendingUp', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?></span>
+                <div>
+                    <p class="nafcorp-ui-eyebrow"><?php esc_html_e( 'Trending', 'plug-chatbot' ); ?></p>
+                    <?php
+                    $chat_change = $d['chats_prev'] > 0 ? (int) round( ( $d['chats'] - $d['chats_prev'] ) / $d['chats_prev'] * 100 ) : null;
+                    if ( null !== $d['resolved'] && $d['resolved'] >= 60 && $d['asked'] >= 3 ) {
+                        /* translators: %s: percentage. */
+                        $insight_title = sprintf( __( 'The AI resolved %s%% of conversations on its own', 'plug-chatbot' ), $d['resolved'] );
+                        $insight_copy  = __( 'Only a small share of conversations needed a person.', 'plug-chatbot' );
+                    } elseif ( null !== $chat_change && 0 !== $chat_change ) {
+                        $insight_title = $chat_change > 0
+                            /* translators: %s: percentage. */
+                            ? sprintf( __( 'Conversations are up %s%%', 'plug-chatbot' ), $chat_change )
+                            /* translators: %s: percentage. */
+                            : sprintf( __( 'Conversations are down %s%%', 'plug-chatbot' ), abs( $chat_change ) );
+                        $insight_copy = __( 'Compared with the period before.', 'plug-chatbot' );
+                    } else {
+                        $insight_title = __( 'Not enough chats to spot a trend yet', 'plug-chatbot' );
+                        $insight_copy  = __( 'Trends show once visitors have chatted for a while.', 'plug-chatbot' );
+                    }
+                    ?>
+                    <h2><?php echo esc_html( $insight_title ); ?></h2>
+                    <p><?php echo esc_html( $insight_copy ); ?></p>
+                </div>
+            </section>
+            <section class="nafcorp-ui-card nafcorp-ui-insight">
+                <span class="nafcorp-ui-insight-icon" aria-hidden="true"><?php echo nafcorp_app_icon( 'sparkles', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?></span>
+                <div>
+                    <p class="nafcorp-ui-eyebrow"><?php esc_html_e( 'Insight', 'plug-chatbot' ); ?></p>
+                    <h2><?php esc_html_e( 'Most asked question this period', 'plug-chatbot' ); ?></h2>
+                    <?php if ( $d['questions'] ) : ?>
+                        <p>
+                            <?php
+                            /* translators: 1: question, 2: times asked. */
+                            echo esc_html( sprintf( _n( '“%1$s” · asked %2$s time', '“%1$s” · asked %2$s times', (int) $d['questions'][0]['total'], 'plug-chatbot' ), $d['questions'][0]['question'], nafcorp_app_number( $d['questions'][0]['total'] ) ) );
+                            ?>
+                        </p>
+                    <?php else : ?>
+                        <p><?php esc_html_e( 'No questions asked in this period.', 'plug-chatbot' ); ?></p>
+                    <?php endif; ?>
+                </div>
+                <a class="nafcorp-ui-btn" href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-conversations' ) ); ?>"><?php esc_html_e( 'View chats', 'plug-chatbot' ); ?> &rarr;</a>
+            </section>
+        </div>
+
+        <div class="nafcorp-ui-row is-wide">
+            <section class="nafcorp-ui-card">
+                <?php nafcorp_app_card_head( 'messageCircle', __( 'Conversation summary', 'plug-chatbot' ), $label . ' · ' . __( 'new and returning visitors', 'plug-chatbot' ) ); ?>
+                <div class="nafcorp-ui-figures">
+                    <div><strong><?php echo esc_html( nafcorp_app_number( $d['chats'] ) ); ?></strong><span><?php esc_html_e( 'Total conversations', 'plug-chatbot' ); ?></span></div>
+                    <div><strong><?php echo esc_html( nafcorp_app_number( $d['visitors_new'] ) ); ?></strong><span class="is-new"><?php esc_html_e( 'New visitors', 'plug-chatbot' ); ?></span></div>
+                    <div><strong><?php echo esc_html( nafcorp_app_number( $d['visitors_return'] ) ); ?></strong><span class="is-returning"><?php esc_html_e( 'Returning visitors', 'plug-chatbot' ); ?></span></div>
+                </div>
+                <?php echo nafcorp_dash_line_chart( $d['series'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numbers and escaped labels. ?>
+            </section>
+            <section class="nafcorp-ui-card">
+                <?php nafcorp_app_card_head( 'userPlus', __( 'New visitors', 'plug-chatbot' ), __( 'First-time chats', 'plug-chatbot' ) . ' · ' . $label ); ?>
+                <div class="nafcorp-ui-big"><?php echo esc_html( nafcorp_app_number( $d['visitors_new'] ) ); ?></div>
+                <?php $all_visitors = $d['visitors_new'] + $d['visitors_return']; ?>
+                <?php if ( $all_visitors > 0 ) : ?>
+                    <?php $new_share = (int) round( $d['visitors_new'] / $all_visitors * 100 ); ?>
+                    <div class="nafcorp-ui-split" role="img" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: percentage. */ __( '%s%% new visitors', 'plug-chatbot' ), $new_share ) ); ?>"><span style="width: <?php echo esc_attr( $new_share ); ?>%"></span></div>
+                    <div class="nafcorp-ui-split-legend">
+                        <span class="is-new"><?php echo esc_html( sprintf( /* translators: %s: percentage. */ __( '%s%% new', 'plug-chatbot' ), $new_share ) ); ?></span>
+                        <span class="is-returning"><?php echo esc_html( sprintf( /* translators: %s: percentage. */ __( '%s%% returning', 'plug-chatbot' ), 100 - $new_share ) ); ?></span>
+                    </div>
+                <?php else : ?>
+                    <div class="nafcorp-ui-empty"><?php esc_html_e( 'No visitors chatted in this period.', 'plug-chatbot' ); ?></div>
+                <?php endif; ?>
+            </section>
+        </div>
+
+        <div class="nafcorp-ui-row is-wide">
+            <section class="nafcorp-ui-card">
+                <?php nafcorp_app_card_head( 'filter', __( 'Conversion funnel', 'plug-chatbot' ), $label . ' · ' . __( '% of the first step', 'plug-chatbot' ) ); ?>
+                <?php
+                $values = array_map( 'intval', wp_list_pluck( $d['funnel'], 'value' ) );
+                $top    = $values[0] > 0 ? $values[0] : max( $values );
+                ?>
+                <?php if ( 0 === $top ) : ?>
+                    <div class="nafcorp-ui-empty"><strong><?php esc_html_e( 'No activity yet', 'plug-chatbot' ); ?></strong><?php esc_html_e( 'Chat button views, opens, chats and leads will show here.', 'plug-chatbot' ); ?></div>
+                <?php else : ?>
+                    <ol class="nafcorp-ui-funnel">
+                        <?php
+                        foreach ( $d['funnel'] as $step ) :
+                            $value = (int) $step['value'];
+                            $rate  = (int) min( 100, round( $value / $top * 100 ) );
+                            $width = $value > 0 ? max( 3, min( 100, $value / $top * 100 ) ) : 0;
+                            ?>
+                            <li>
+                                <span class="nafcorp-ui-funnel-label"><?php echo esc_html( $step['label'] ); ?></span>
+                                <span class="nafcorp-ui-funnel-value"><?php echo esc_html( nafcorp_app_number( $value ) ); ?><span class="nafcorp-ui-funnel-rate"><?php echo esc_html( $rate . '%' ); ?></span></span>
+                                <span class="nafcorp-ui-funnel-bar" role="img" aria-label="<?php echo esc_attr( $step['label'] . ': ' . $value ); ?>"><span style="width: <?php echo esc_attr( round( $width, 1 ) ); ?>%"></span></span>
+                            </li>
+                        <?php endforeach; ?>
+                    </ol>
+                <?php endif; ?>
+            </section>
+            <section class="nafcorp-ui-card">
+                <?php nafcorp_app_card_head( 'sparkles', __( 'Top questions', 'plug-chatbot' ), $label ); ?>
+                <?php if ( ! $d['questions'] ) : ?>
+                    <div class="nafcorp-ui-empty"><strong><?php esc_html_e( 'No questions asked yet', 'plug-chatbot' ); ?></strong><?php esc_html_e( 'What visitors ask most will show here.', 'plug-chatbot' ); ?></div>
+                <?php else : ?>
+                    <ul class="nafcorp-ui-questions">
+                        <?php foreach ( $d['questions'] as $item ) : ?>
+                            <li><span><?php echo esc_html( $item['question'] ); ?></span><span class="nafcorp-ui-count"><?php echo esc_html( nafcorp_app_number( $item['total'] ) ); ?></span></li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </section>
+        </div>
+
+        <div class="nafcorp-ui-row is-wide">
+            <section class="nafcorp-ui-card">
+                <?php nafcorp_app_card_head( 'lightbulb', __( "Questions it couldn't answer", 'plug-chatbot' ), $label . ' · ' . __( 'add the answer to your knowledge once and the chatbot uses it from then on', 'plug-chatbot' ), nafcorp_app_url( 'nafcorp-ai-intake-knowledge' ), __( 'Knowledge', 'plug-chatbot' ) ); ?>
+                <?php if ( ! $d['unanswered'] ) : ?>
+                    <div class="nafcorp-ui-empty"><strong><?php esc_html_e( 'Nothing unanswered', 'plug-chatbot' ); ?></strong><?php esc_html_e( 'Questions the chatbot had no information for will show here.', 'plug-chatbot' ); ?></div>
+                <?php else : ?>
+                    <ul class="nafcorp-ui-list">
+                        <?php foreach ( $d['unanswered'] as $item ) : ?>
+                            <li>
+                                <div>
+                                    <strong><?php echo esc_html( nafcorp_truncate_text( $item['question'], 160 ) ); ?></strong>
+                                    <span><?php echo esc_html( sprintf( /* translators: %s: times asked. */ _n( 'Asked %s time', 'Asked %s times', (int) $item['total'], 'plug-chatbot' ), nafcorp_app_number( $item['total'] ) ) ); ?></span>
+                                </div>
+                                <span class="nafcorp-ui-list-actions">
+                                    <a class="nafcorp-ui-btn" href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-conversations', array( 'conversation' => (int) $item['conversation_id'] ) ) ); ?>"><?php esc_html_e( 'View chat', 'plug-chatbot' ); ?></a>
+                                    <a class="nafcorp-ui-btn" href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-knowledge' ) ); ?>">+ <?php esc_html_e( 'Add the answer', 'plug-chatbot' ); ?></a>
+                                </span>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </section>
+            <section class="nafcorp-ui-card">
+                <?php nafcorp_app_card_head( 'users', __( 'Chats passed to your team', 'plug-chatbot' ), $label . ' · ' . __( 'chats that needed a person', 'plug-chatbot' ), nafcorp_app_url( 'nafcorp-ai-intake-conversations' ), __( 'Conversations', 'plug-chatbot' ) ); ?>
+                <div class="nafcorp-ui-big">
+                    <?php echo esc_html( nafcorp_app_number( $d['team'] ) ); ?>
+                    <?php if ( $d['chats'] > 0 ) : ?>
+                        <small><?php echo esc_html( sprintf( /* translators: 1: percentage, 2: chats. */ __( '%1$s%% of %2$s chats', 'plug-chatbot' ), nafcorp_dash_rate( $d['team'], $d['chats'] ), nafcorp_app_number( $d['chats'] ) ) ); ?></small>
+                    <?php endif; ?>
+                </div>
+                <?php if ( $d['handoff_reasons'] ) : ?>
+                    <?php
+                    $reason_names = array(
+                        'asked'     => __( 'Visitor asked for a person', 'plug-chatbot' ),
+                        'unsure'    => __( 'The AI was not sure', 'plug-chatbot' ),
+                        'offline'   => __( 'Offline message', 'plug-chatbot' ),
+                        'takeover'  => __( 'Team took over', 'plug-chatbot' ),
+                        'other'     => __( 'Other', 'plug-chatbot' ),
+                    );
+                    ?>
+                    <ul class="nafcorp-ui-bars">
+                        <?php
+                        foreach ( $d['handoff_reasons'] as $row ) {
+                            $share = nafcorp_dash_rate( $row['total'], $d['team'] );
+                            nafcorp_dash_bar( $reason_names[ $row['reason'] ] ?? $row['reason'], nafcorp_app_number( $row['total'] ) . ' · ' . (int) $share . '%', (int) $share );
+                        }
+                        ?>
+                    </ul>
+                <?php else : ?>
+                    <p class="nafcorp-ui-muted"><?php esc_html_e( 'The AI handled every chat on its own.', 'plug-chatbot' ); ?></p>
+                <?php endif; ?>
+            </section>
+        </div>
+
+        <section class="nafcorp-ui-card nafcorp-ui-gap">
+            <?php nafcorp_app_card_head( 'tag', __( 'Topics visitors ask about', 'plug-chatbot' ), $label . ' · ' . sprintf( /* translators: %s: number of chats. */ _n( '%s chat', '%s chats', $d['chats'], 'plug-chatbot' ), nafcorp_app_number( $d['chats'] ) ) ); ?>
+            <?php if ( ! $d['topics'] ) : ?>
+                <div class="nafcorp-ui-empty"><?php esc_html_e( 'Topics show once visitors start chatting.', 'plug-chatbot' ); ?></div>
+            <?php else : ?>
+                <?php $max_topic = max( wp_list_pluck( $d['topics'], 'chats' ) ); ?>
+                <div class="nafcorp-ui-table-scroll">
+                    <table class="nafcorp-ui-table nafcorp-ui-topics">
+                        <thead><tr><th scope="col"><?php esc_html_e( 'Topic', 'plug-chatbot' ); ?></th><th scope="col" class="num"><?php esc_html_e( 'Chats', 'plug-chatbot' ); ?></th><th scope="col" class="num"><?php esc_html_e( 'Resolved by AI', 'plug-chatbot' ); ?></th></tr></thead>
+                        <tbody>
+                            <?php foreach ( $d['topics'] as $topic ) : ?>
+                                <?php $rate = nafcorp_dash_rate( $topic['by_ai'], $topic['chats'] ); ?>
+                                <tr>
+                                    <td>
+                                        <?php echo esc_html( $topic['label'] ); ?>
+                                        <span class="nafcorp-ui-bar-track" aria-hidden="true"><span style="width: <?php echo esc_attr( round( $topic['chats'] / $max_topic * 100, 1 ) ); ?>%"></span></span>
+                                    </td>
+                                    <td class="num"><?php echo esc_html( nafcorp_app_number( $topic['chats'] ) ); ?></td>
+                                    <td class="num"><span class="<?php echo esc_attr( $rate >= 80 ? 'is-good' : ( $rate < 50 ? 'is-bad' : 'is-mid' ) ); ?>"><?php echo esc_html( $rate . '%' ); ?></span> <?php echo esc_html( sprintf( /* translators: 1: resolved, 2: total. */ __( '%1$s of %2$s', 'plug-chatbot' ), nafcorp_app_number( $topic['by_ai'] ), nafcorp_app_number( $topic['chats'] ) ) ); ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="nafcorp-ui-muted"><?php esc_html_e( 'Grouped by the words of each chat\'s first message. A low "Resolved by AI" shows a topic to add knowledge for.', 'plug-chatbot' ); ?></p>
+            <?php endif; ?>
+        </section>
+
+        <section class="nafcorp-ui-card nafcorp-ui-gap">
+            <?php nafcorp_app_card_head( 'clock', __( 'Busiest hours', 'plug-chatbot' ), $label . ' · ' . sprintf( /* translators: %s: time zone. */ __( 'when chats started, %s time', 'plug-chatbot' ), $tz_name ) ); ?>
+            <?php
+            $weekdays = nafcorp_dash_weekdays();
+            $hours    = nafcorp_dash_office_hours();
+            $peak     = 0;
+            foreach ( $d['heat'] as $row ) {
+                $peak = max( $peak, max( $row ) );
+            }
+            ?>
+            <div class="nafcorp-ui-figures is-three">
+                <div>
+                    <span><?php esc_html_e( 'Busiest time', 'plug-chatbot' ); ?></span>
+                    <?php if ( $d['busiest']['total'] > 0 ) : ?>
+                        <strong><?php echo esc_html( $weekdays[ $d['busiest']['dow'] ] . ' ' . nafcorp_dash_hour_label( $d['busiest']['hr'] ) . '–' . nafcorp_dash_hour_label( ( $d['busiest']['hr'] + 1 ) % 24 ) ); ?></strong>
+                        <small><?php echo esc_html( sprintf( /* translators: %s: chats. */ _n( '%s chat', '%s chats', $d['busiest']['total'], 'plug-chatbot' ), nafcorp_app_number( $d['busiest']['total'] ) ) ); ?></small>
+                    <?php else : ?>
+                        <strong>&mdash;</strong>
+                    <?php endif; ?>
+                </div>
+                <div>
+                    <span><?php esc_html_e( 'Outside office hours', 'plug-chatbot' ); ?></span>
+                    <strong><?php echo null === nafcorp_dash_rate( $d['outside'], $d['chats'] ) ? '&mdash;' : esc_html( nafcorp_dash_rate( $d['outside'], $d['chats'] ) . '%' ); ?></strong>
+                    <small><?php echo esc_html( sprintf( /* translators: 1: chats outside hours, 2: all chats. */ __( '%1$s of %2$s chats · the AI replied while you were closed', 'plug-chatbot' ), nafcorp_app_number( $d['outside'] ), nafcorp_app_number( $d['chats'] ) ) ); ?></small>
+                </div>
+                <div>
+                    <span><?php esc_html_e( 'Office hours', 'plug-chatbot' ); ?></span>
+                    <strong><?php echo esc_html( sprintf( /* translators: 1: first day, 2: last day, 3: opening time, 4: closing time. */ __( '%1$s–%2$s %3$s–%4$s', 'plug-chatbot' ), $weekdays[ min( $hours['days'] ) ], $weekdays[ max( $hours['days'] ) ], nafcorp_dash_hour_label( $hours['open'] ), nafcorp_dash_hour_label( $hours['close'] ) ) ); ?></strong>
+                    <small><?php esc_html_e( 'Standard hours until live chat hours are set.', 'plug-chatbot' ); ?></small>
+                </div>
+            </div>
+            <div class="nafcorp-ui-heat-scroll">
+                <table class="nafcorp-ui-heat">
+                    <caption class="screen-reader-text"><?php esc_html_e( 'Chats started by day and hour', 'plug-chatbot' ); ?></caption>
+                    <thead><tr><td></td>
+                        <?php for ( $hr = 0; $hr < 24; $hr++ ) : ?>
+                            <th scope="col"><?php echo 0 === $hr % 3 ? esc_html( nafcorp_dash_hour_label( $hr ) ) : ''; ?></th>
+                        <?php endfor; ?>
+                    </tr></thead>
+                    <tbody>
+                        <?php foreach ( $weekdays as $dow => $day_name ) : ?>
+                            <tr>
+                                <th scope="row"><?php echo esc_html( $day_name ); ?></th>
+                                <?php for ( $hr = 0; $hr < 24; $hr++ ) : ?>
+                                    <?php
+                                    $n       = (int) ( $d['heat'][ $dow ][ $hr ] ?? 0 );
+                                    $level   = $n > 0 && $peak > 0 ? (int) ceil( $n / $peak * 4 ) : 0;
+                                    $in_open = in_array( $dow, (array) $hours['days'], true ) && $hr >= $hours['open'] && $hr < $hours['close'];
+                                    ?>
+                                    <td class="l<?php echo esc_attr( $level ); ?><?php echo $in_open ? ' is-open' : ''; ?>" title="<?php echo esc_attr( $day_name . ' ' . nafcorp_dash_hour_label( $hr ) . ': ' . $n ); ?>"><span class="screen-reader-text"><?php echo esc_html( $n ); ?></span></td>
+                                <?php endfor; ?>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <p class="nafcorp-ui-heat-legend"><span><?php esc_html_e( 'Fewer', 'plug-chatbot' ); ?></span><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span><?php esc_html_e( 'More chats', 'plug-chatbot' ); ?></span><i class="is-open-key"></i><span><?php esc_html_e( 'Office hours', 'plug-chatbot' ); ?></span></p>
+        </section>
+
+        <section class="nafcorp-ui-card nafcorp-ui-gap">
+            <?php nafcorp_app_card_head( 'messageCircle', __( 'Chats by channel', 'plug-chatbot' ), $label ); ?>
+            <ul class="nafcorp-ui-bars">
+                <?php nafcorp_dash_bar( __( 'Website', 'plug-chatbot' ), nafcorp_app_number( $d['chats'] ), $d['chats'] > 0 ? 100 : 0 ); ?>
+            </ul>
+            <p class="nafcorp-ui-muted"><?php echo esc_html( sprintf( /* translators: %s: chats. */ __( '%s handled by the AI', 'plug-chatbot' ), nafcorp_app_number( $d['by_ai'] ) ) ); ?></p>
+        </section>
+
+        <section class="nafcorp-ui-card nafcorp-ui-gap">
+            <?php nafcorp_app_card_head( 'contact', __( 'Where leads came from', 'plug-chatbot' ), $label . ' · ' . sprintf( /* translators: %s: leads. */ _n( '%s lead', '%s leads', $d['leads'], 'plug-chatbot' ), nafcorp_app_number( $d['leads'] ) ), nafcorp_app_url( 'nafcorp-ai-intake-leads' ), __( 'Leads', 'plug-chatbot' ) ); ?>
+            <div class="nafcorp-ui-columns">
+                <div>
+                    <span class="nafcorp-ui-muted"><?php esc_html_e( 'Chats that became leads', 'plug-chatbot' ); ?></span>
+                    <p class="nafcorp-ui-figure"><strong><?php echo null === $lead_share ? '&mdash;' : esc_html( $lead_share . '%' ); ?></strong> <?php echo esc_html( sprintf( /* translators: 1: leads, 2: chats. */ __( '%1$s of %2$s chats', 'plug-chatbot' ), nafcorp_app_number( $d['leads'] ), nafcorp_app_number( $d['chats'] ) ) ); ?></p>
+                    <span class="nafcorp-ui-muted"><?php esc_html_e( 'How they left their details', 'plug-chatbot' ); ?></span>
+                    <ul class="nafcorp-ui-bars">
+                        <?php
+                        $method_names = array(
+                            'chat' => __( 'In the chat', 'plug-chatbot' ),
+                            'form' => __( 'With the form', 'plug-chatbot' ),
+                        );
+                        foreach ( $d['lead_methods'] as $row ) {
+                            $share = nafcorp_dash_rate( $row['total'], $d['leads'] );
+                            nafcorp_dash_bar( $method_names[ $row['method'] ] ?? $row['method'], nafcorp_app_number( $row['total'] ) . ' · ' . (int) $share . '%', (int) $share );
+                        }
+                        if ( ! $d['lead_methods'] ) {
+                            echo '<li class="nafcorp-ui-muted">' . esc_html__( 'No leads in this period.', 'plug-chatbot' ) . '</li>';
+                        }
+                        ?>
+                    </ul>
+                </div>
+                <div>
+                    <span class="nafcorp-ui-muted"><?php esc_html_e( 'Qualified', 'plug-chatbot' ); ?></span>
+                    <?php $qualified_share = nafcorp_dash_rate( $d['leads_qualified'], $d['leads'] ); ?>
+                    <p class="nafcorp-ui-figure"><strong><?php echo null === $qualified_share ? '&mdash;' : esc_html( $qualified_share . '%' ); ?></strong> <?php echo esc_html( sprintf( /* translators: 1: qualified, 2: leads. */ __( '%1$s of %2$s leads · marked qualified, or left a name, email and phone', 'plug-chatbot' ), nafcorp_app_number( $d['leads_qualified'] ), nafcorp_app_number( $d['leads'] ) ) ); ?></p>
+                    <span class="nafcorp-ui-muted"><?php esc_html_e( 'Pages with the most leads', 'plug-chatbot' ); ?></span>
+                    <?php if ( $d['lead_pages'] ) : ?>
+                        <ul class="nafcorp-ui-questions">
+                            <?php foreach ( $d['lead_pages'] as $path => $total ) : ?>
+                                <li><span><?php echo esc_html( $path ); ?></span><span class="nafcorp-ui-count"><?php echo esc_html( nafcorp_app_number( $total ) ); ?></span></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php else : ?>
+                        <p class="nafcorp-ui-muted"><?php esc_html_e( 'No pages yet.', 'plug-chatbot' ); ?></p>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </section>
+
+        <section class="nafcorp-ui-card nafcorp-ui-gap">
+            <?php nafcorp_app_card_head( 'messageCircle', __( 'Starter questions and lead form', 'plug-chatbot' ), $label, nafcorp_app_url( 'nafcorp-ai-intake-settings', array( 'nafcorp_tab' => 'persona' ) ), __( 'Change them', 'plug-chatbot' ) ); ?>
+            <div class="nafcorp-ui-columns">
+                <div>
+                    <span class="nafcorp-ui-muted"><?php esc_html_e( 'Starter questions', 'plug-chatbot' ); ?></span>
+                    <?php if ( ! $d['starters'] ) : ?>
+                        <p class="nafcorp-ui-muted"><?php esc_html_e( 'No starter questions set. Add a few so visitors can start a chat with one tap.', 'plug-chatbot' ); ?></p>
+                    <?php else : ?>
+                        <?php $taps = array_sum( wp_list_pluck( $d['starters'], 'taps' ) ); ?>
+                        <p class="nafcorp-ui-figure"><strong><?php echo esc_html( sprintf( /* translators: %s: taps. */ _n( '%s tap', '%s taps', $taps, 'plug-chatbot' ), nafcorp_app_number( $taps ) ) ); ?></strong> <?php echo null === nafcorp_dash_rate( $taps, $d['chats'] ) ? '' : esc_html( sprintf( /* translators: 1: percentage, 2: chats. */ __( '%1$s%% of %2$s chats began with one', 'plug-chatbot' ), nafcorp_dash_rate( $taps, $d['chats'] ), nafcorp_app_number( $d['chats'] ) ) ); ?></p>
+                        <ul class="nafcorp-ui-bars">
+                            <?php
+                            foreach ( $d['starters'] as $starter ) {
+                                $share = $taps > 0 ? (int) round( $starter['taps'] / $taps * 100 ) : 0;
+                                nafcorp_dash_bar( $starter['label'], nafcorp_app_number( $starter['taps'] ) . ' · ' . $share . '%', $share );
+                            }
+                            ?>
+                        </ul>
+                    <?php endif; ?>
+                </div>
+                <div>
+                    <span class="nafcorp-ui-muted"><?php esc_html_e( 'Lead form', 'plug-chatbot' ); ?></span>
+                    <p>
+                        <?php
+                        if ( empty( $settings['visitor_capture_enabled'] ) ) {
+                            esc_html_e( 'Visitor details are not requested. Turn on visitor capture to collect leads.', 'plug-chatbot' );
+                        } elseif ( 'form' === ( $settings['visitor_capture_mode'] ?? 'chat' ) ) {
+                            esc_html_e( 'Your chatbot asks for details with a form before the chat.', 'plug-chatbot' );
+                        } else {
+                            esc_html_e( 'Your chatbot asks for details in the chat, not with a form.', 'plug-chatbot' );
+                        }
+                        ?>
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <section class="nafcorp-ui-card nafcorp-ui-gap">
+            <?php nafcorp_app_card_head( 'megaphone', __( 'Campaigns', 'plug-chatbot' ), $label ); ?>
+            <?php if ( ! $d['campaigns'] ) : ?>
+                <div class="nafcorp-ui-empty">
+                    <strong><?php esc_html_e( 'See which ads bring customers', 'plug-chatbot' ); ?></strong>
+                    <?php esc_html_e( 'Add a campaign tag to the links in your ads and emails, like', 'plug-chatbot' ); ?>
+                    <code><?php echo esc_html( trailingslashit( home_url() ) . '?utm_campaign=summer-sale' ); ?></code>
+                    <?php esc_html_e( 'Chats and leads then show here by campaign.', 'plug-chatbot' ); ?>
+                </div>
+            <?php else : ?>
+                <div class="nafcorp-ui-table-scroll">
+                    <table class="nafcorp-ui-table">
+                        <thead><tr><th scope="col"><?php esc_html_e( 'Campaign', 'plug-chatbot' ); ?></th><th scope="col" class="num"><?php esc_html_e( 'Chats', 'plug-chatbot' ); ?></th><th scope="col" class="num"><?php esc_html_e( 'Leads', 'plug-chatbot' ); ?></th></tr></thead>
+                        <tbody>
+                            <?php foreach ( $d['campaigns'] as $name => $row ) : ?>
+                                <tr><td><?php echo esc_html( $name ); ?></td><td class="num"><?php echo esc_html( nafcorp_app_number( $row['chats'] ) ); ?></td><td class="num"><?php echo esc_html( nafcorp_app_number( $row['leads'] ) ); ?></td></tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </section>
+
+        <section class="nafcorp-ui-card nafcorp-ui-gap">
+            <?php nafcorp_app_card_head( 'globe', __( 'Where visitors are from', 'plug-chatbot' ), $label ); ?>
+            <div class="nafcorp-ui-columns">
+                <div>
+                    <span class="nafcorp-ui-muted"><?php esc_html_e( 'Countries', 'plug-chatbot' ); ?></span>
+                    <?php if ( ! $d['countries'] ) : ?>
+                        <p class="nafcorp-ui-muted"><?php esc_html_e( 'Countries show when your host or CDN (for example Cloudflare) tells WordPress the visitor\'s country. No lookup service is used.', 'plug-chatbot' ); ?></p>
+                    <?php else : ?>
+                        <div class="nafcorp-ui-table-scroll"><table class="nafcorp-ui-table">
+                            <thead><tr><th scope="col"><?php esc_html_e( 'Country', 'plug-chatbot' ); ?></th><th scope="col" class="num"><?php esc_html_e( 'Chats', 'plug-chatbot' ); ?></th><th scope="col" class="num"><?php esc_html_e( 'Leads', 'plug-chatbot' ); ?></th></tr></thead>
+                            <tbody>
+                                <?php foreach ( $d['countries'] as $row ) : ?>
+                                    <tr><td><?php echo esc_html( nafcorp_dash_country_name( $row['country'] ) ); ?></td><td class="num"><?php echo esc_html( nafcorp_app_number( $row['chats'] ) ); ?></td><td class="num"><?php echo esc_html( nafcorp_app_number( $row['leads'] ) ); ?></td></tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table></div>
+                    <?php endif; ?>
+                </div>
+                <div>
+                    <span class="nafcorp-ui-muted"><?php esc_html_e( 'Languages', 'plug-chatbot' ); ?></span>
+                    <?php if ( ! $d['languages'] ) : ?>
+                        <p class="nafcorp-ui-muted"><?php esc_html_e( 'Visitor languages show here once chats come in.', 'plug-chatbot' ); ?></p>
+                    <?php else : ?>
+                        <?php $lang_total = array_sum( array_map( 'intval', wp_list_pluck( $d['languages'], 'chats' ) ) ); ?>
+                        <ul class="nafcorp-ui-bars">
+                            <?php
+                            foreach ( $d['languages'] as $row ) {
+                                $share = (int) round( $row['chats'] / $lang_total * 100 );
+                                nafcorp_dash_bar( nafcorp_dash_language_name( $row['language'] ), nafcorp_app_number( $row['chats'] ) . ' · ' . $share . '%', $share );
+                            }
+                            ?>
+                        </ul>
+                        <p class="nafcorp-ui-muted"><?php esc_html_e( 'From the visitor\'s browser language.', 'plug-chatbot' ); ?></p>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </section>
+
+        <section class="nafcorp-ui-card nafcorp-ui-gap">
+            <?php nafcorp_app_card_head( 'contact', __( 'Recent leads', 'plug-chatbot' ), $label, nafcorp_app_url( 'nafcorp-ai-intake-leads' ), __( 'View all', 'plug-chatbot' ) ); ?>
+            <?php if ( ! $d['recent_leads'] ) : ?>
+                <div class="nafcorp-ui-empty"><strong><?php esc_html_e( 'No leads captured in this period', 'plug-chatbot' ); ?></strong><?php esc_html_e( 'Visitors who leave their details in the chat will show here.', 'plug-chatbot' ); ?></div>
+            <?php else : ?>
+                <?php nafcorp_app_leads_table( $d['recent_leads'], false ); ?>
+            <?php endif; ?>
+        </section>
+        <?php
+        nafcorp_app_close_page();
+    }
+}
+
+/* ------------------------------------------------------------------ actions */
+
+if ( ! function_exists( 'nafcorp_app_handle_dashboard_prefs' ) ) {
+    function nafcorp_app_handle_dashboard_prefs() {
+        nafcorp_app_require_admin( 'nafcorp_app_dashboard_prefs' );
+
+        $prefs                  = get_option( 'nafcorp_dashboard_prefs', array() );
+        $prefs                  = is_array( $prefs ) ? $prefs : array();
+        $prefs['minutes_saved'] = isset( $_POST['minutes_saved'] ) ? max( 1, min( 120, absint( $_POST['minutes_saved'] ) ) ) : 5;
+        update_option( 'nafcorp_dashboard_prefs', $prefs, false );
+
+        $period = nafcorp_dash_period_from_request( $_POST );
+        wp_safe_redirect( nafcorp_app_url( NAFCORP_APP_DASHBOARD, array_merge( nafcorp_dash_period_args( $period ), array( 'nafcorp_notice' => 'prefs_saved' ) ) ) );
+        exit;
+    }
+}
+add_action( 'admin_post_nafcorp_app_dashboard_prefs', 'nafcorp_app_handle_dashboard_prefs' );
+
+if ( ! function_exists( 'nafcorp_app_handle_dashboard_csv' ) ) {
+    /**
+     * Download the Dashboard figures for the chosen period as CSV.
+     */
+    function nafcorp_app_handle_dashboard_csv() {
+        nafcorp_app_require_admin( 'nafcorp_app_dashboard_csv' );
+
+        $p = nafcorp_dash_period_from_request( $_GET );
+        $d = nafcorp_dash_data( $p );
+
+        nocache_headers();
+        header( 'Content-Type: text/csv; charset=utf-8' );
+        header( 'Content-Disposition: attachment; filename="' . sanitize_file_name( 'plug-chatbot-dashboard-' . $p['from'] . '-to-' . $p['to'] . '.csv' ) . '"' );
+        header( 'X-Content-Type-Options: nosniff' );
+
+        $out = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- streaming the download.
+        $row = static function ( $cells ) use ( $out ) {
+            fputcsv( $out, array_map( 'nafcorp_app_csv_cell', $cells ) );
+        };
+
+        $row( array( __( 'Plug ChatBot dashboard', 'plug-chatbot' ), $p['from'] . ' – ' . $p['to'], nafcorp_dash_tz_label() ) );
+        $row( array() );
+        $row( array( __( 'Figure', 'plug-chatbot' ), __( 'This period', 'plug-chatbot' ), __( 'Previous period', 'plug-chatbot' ) ) );
+        $row( array( __( 'Conversations', 'plug-chatbot' ), $d['chats'], $d['chats_prev'] ) );
+        $row( array( __( 'Leads captured', 'plug-chatbot' ), $d['leads'], $d['leads_prev'] ) );
+        $row( array( __( 'Resolved by AI (%)', 'plug-chatbot' ), null === $d['resolved'] ? '' : $d['resolved'], null === $d['resolved_prev'] ? '' : $d['resolved_prev'] ) );
+        $row( array( __( 'Chats passed to the team', 'plug-chatbot' ), $d['team'], '' ) );
+        $row( array( __( 'Team reply time (seconds)', 'plug-chatbot' ), null === $d['reply_seconds'] ? '' : $d['reply_seconds'], '' ) );
+        $row( array( __( 'New visitors', 'plug-chatbot' ), $d['visitors_new'], '' ) );
+        $row( array( __( 'Returning visitors', 'plug-chatbot' ), $d['visitors_return'], '' ) );
+        foreach ( $d['funnel'] as $step ) {
+            $row( array( $step['label'], $step['value'], '' ) );
+        }
+        $row( array() );
+        $row( array( __( 'Day', 'plug-chatbot' ), __( 'New visitors', 'plug-chatbot' ), __( 'Returning visitors', 'plug-chatbot' ) ) );
+        foreach ( $d['series'] as $day => $v ) {
+            $row( array( $day, $v[0], $v[1] ) );
+        }
+        $row( array() );
+        $row( array( __( 'Top questions', 'plug-chatbot' ), __( 'Times asked', 'plug-chatbot' ) ) );
+        foreach ( $d['questions'] as $q ) {
+            $row( array( $q['question'], $q['total'] ) );
+        }
+        $row( array() );
+        $row( array( __( 'Topic', 'plug-chatbot' ), __( 'Chats', 'plug-chatbot' ), __( 'Resolved by AI', 'plug-chatbot' ) ) );
+        foreach ( $d['topics'] as $t ) {
+            $row( array( $t['label'], $t['chats'], $t['by_ai'] ) );
+        }
+
+        fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+        exit;
+    }
+}
+add_action( 'admin_post_nafcorp_app_dashboard_csv', 'nafcorp_app_handle_dashboard_csv' );

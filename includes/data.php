@@ -70,6 +70,8 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 agent_message_count int(10) unsigned NOT NULL DEFAULT 0,
                 is_returning tinyint(1) NOT NULL DEFAULT 0,
                 rating varchar(10) NOT NULL DEFAULT '',
+                language varchar(10) NOT NULL DEFAULT '',
+                country char(2) NOT NULL DEFAULT '',
                 legacy_log_id bigint(20) unsigned NOT NULL DEFAULT 0,
                 created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
                 last_message_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
@@ -89,10 +91,12 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 user_id bigint(20) unsigned NOT NULL DEFAULT 0,
                 body longtext NOT NULL,
                 meta longtext NULL,
+                flag varchar(20) NOT NULL DEFAULT '',
                 created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
                 PRIMARY KEY  (id),
                 KEY conversation_id (conversation_id, id),
-                KEY created_at (created_at)
+                KEY created_at (created_at),
+                KEY flag_created (flag, created_at)
             ) {$charset};",
             "CREATE TABLE {$leads} (
                 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -102,6 +106,7 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 phone varchar(40) NOT NULL DEFAULT '',
                 source_url varchar(500) NOT NULL DEFAULT '',
                 source varchar(30) NOT NULL DEFAULT 'website',
+                capture_method varchar(10) NOT NULL DEFAULT '',
                 status varchar(20) NOT NULL DEFAULT 'new',
                 qualification varchar(20) NOT NULL DEFAULT '',
                 score smallint(5) unsigned NOT NULL DEFAULT 0,
@@ -188,6 +193,75 @@ if ( ! function_exists( 'nafcorp_stat_bump' ) ) {
     }
 }
 
+/* ------------------------------------------------------------------ visitor details */
+
+if ( ! function_exists( 'nafcorp_visitor_language' ) ) {
+    /**
+     * The visitor's main browser language, such as "en" or "bn".
+     *
+     * @return string
+     */
+    function nafcorp_visitor_language() {
+        $header = isset( $_SERVER['HTTP_ACCEPT_LANGUAGE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_ACCEPT_LANGUAGE'] ) ) : '';
+        return preg_match( '/^\s*([a-zA-Z]{2,3})\b/', $header, $m ) ? strtolower( $m[1] ) : '';
+    }
+}
+
+if ( ! function_exists( 'nafcorp_visitor_country' ) ) {
+    /**
+     * The visitor's country code, only when the host already provides it
+     * (for example Cloudflare's CF-IPCountry header). No lookup service is used.
+     *
+     * @return string Two-letter code or ''.
+     */
+    function nafcorp_visitor_country() {
+        $code = isset( $_SERVER['HTTP_CF_IPCOUNTRY'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_IPCOUNTRY'] ) ) : '';
+        $code = strtoupper( (string) apply_filters( 'nafcorp_visitor_country', $code ) );
+        return preg_match( '/^[A-Z]{2}$/', $code ) && ! in_array( $code, array( 'XX', 'T1' ), true ) ? $code : '';
+    }
+}
+
+if ( ! function_exists( 'nafcorp_lead_capture_method' ) ) {
+    /**
+     * How the visitor left their details: in the chat or with the form.
+     *
+     * @return string chat | form
+     */
+    function nafcorp_lead_capture_method() {
+        $settings = get_option( 'nafcorp_ai_intake_settings', array() );
+        return is_array( $settings ) && 'form' === ( $settings['visitor_capture_mode'] ?? '' ) ? 'form' : 'chat';
+    }
+}
+
+if ( ! function_exists( 'nafcorp_reply_is_unanswered' ) ) {
+    /**
+     * Whether an AI reply says it could not answer the question.
+     *
+     * @param string $reply Reply text.
+     * @return bool
+     */
+    function nafcorp_reply_is_unanswered( $reply ) {
+        $patterns = apply_filters(
+            'nafcorp_unanswered_patterns',
+            array(
+                "/\bI (?:do not|don't|didn't|did not) (?:have|find|know)\b[^.]{0,60}\b(?:information|details|answer|info)\b/i",
+                "/\bI(?:'m| am) (?:not sure|unable to (?:find|answer|help))\b/i",
+                "/\bI (?:could not|couldn't|can't|cannot) (?:find|answer|locate)\b/i",
+                "/\b(?:no|not enough) information (?:about|on|regarding)\b/i",
+                "/\bnot (?:mentioned|covered|included) in (?:the|my) (?:information|documents|knowledge)\b/i",
+            )
+        );
+
+        foreach ( (array) $patterns as $pattern ) {
+            if ( @preg_match( (string) $pattern, (string) $reply ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- patterns can come from a filter.
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
+
 /* ------------------------------------------------------------------ conversations */
 
 if ( ! function_exists( 'nafcorp_current_source_url' ) ) {
@@ -262,10 +336,12 @@ if ( ! function_exists( 'nafcorp_current_conversation_id' ) ) {
                 'visitor_phone'   => substr( (string) ( $profile['phone'] ?? '' ), 0, 40 ),
                 'source_url'      => nafcorp_current_source_url(),
                 'is_returning'    => $returning ? 1 : 0,
+                'language'        => nafcorp_visitor_language(),
+                'country'         => nafcorp_visitor_country(),
                 'created_at'      => $now,
                 'last_message_at' => $now,
             ),
-            array( '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%d', '%s', '%s' )
+            array( '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s' )
         );
 
         $conversation_id = (int) $wpdb->insert_id;
@@ -335,6 +411,16 @@ if ( ! function_exists( 'nafcorp_record_chat_message' ) ) {
             ),
             array( '%d', '%s', '%d', '%s', '%s' )
         );
+
+        // A reply that says it could not answer marks the visitor's question,
+        // so the Dashboard can list questions to add knowledge for.
+        if ( 'ai' === $sender && nafcorp_reply_is_unanswered( $body ) ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            $question_id = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE conversation_id = %d AND sender = %s ORDER BY id DESC LIMIT 1', nafcorp_table( 'messages' ), $conversation_id, 'visitor' ) );
+            if ( $question_id > 0 ) {
+                $wpdb->update( nafcorp_table( 'messages' ), array( 'flag' => 'unanswered' ), array( 'id' => $question_id ), array( '%s' ), array( '%d' ) );
+            }
+        }
 
         $preview = nafcorp_truncate_text( preg_replace( '/\s+/', ' ', $body ), 250 );
 
@@ -446,11 +532,12 @@ if ( ! function_exists( 'nafcorp_record_lead' ) ) {
                     'phone'           => $phone,
                     'source_url'      => '' !== $source_url ? $source_url : nafcorp_current_source_url(),
                     'source'          => 'website',
+                    'capture_method'  => nafcorp_lead_capture_method(),
                     'status'          => 'new',
                     'created_at'      => $now,
                     'updated_at'      => $now,
                 ),
-                array( '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
+                array( '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
             );
             $lead_id = (int) $wpdb->insert_id;
             nafcorp_stat_bump( 'lead' );

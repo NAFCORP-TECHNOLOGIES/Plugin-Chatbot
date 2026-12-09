@@ -23,6 +23,8 @@ if ( ! function_exists( 'nafcorp_uninstall_site' ) ) {
             'nafcorp_legacy_logs_migrated',
             'nafcorp_legacy_logs_last_id',
             'nafcorp_legacy_logs_max_id',
+            'nafcorp_insights_since',
+            'nafcorp_dashboard_prefs',
         );
 
         foreach ( $options as $option ) {

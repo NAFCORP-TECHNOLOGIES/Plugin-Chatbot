@@ -3143,7 +3143,7 @@ if ( ! function_exists( 'nafcorp_ai_intake_activate' ) ) {
 }
 
 if ( ! defined( 'NAFCORP_DB_VERSION' ) ) {
-    define( 'NAFCORP_DB_VERSION', 3 );
+    define( 'NAFCORP_DB_VERSION', 4 );
 }
 
 if ( ! function_exists( 'nafcorp_create_tables' ) ) {
@@ -3177,6 +3177,11 @@ if ( ! function_exists( 'nafcorp_create_tables' ) ) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
             $max_id = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(id) FROM %i', $table_name ) );
             update_option( 'nafcorp_legacy_logs_max_id', $max_id, false );
+        }
+
+        // Unanswered questions, languages and countries are recorded from now on.
+        if ( ! get_option( 'nafcorp_insights_since' ) ) {
+            update_option( 'nafcorp_insights_since', wp_date( 'Y-m-d' ), false );
         }
 
         update_option( 'nafcorp_db_version', NAFCORP_DB_VERSION, false );
