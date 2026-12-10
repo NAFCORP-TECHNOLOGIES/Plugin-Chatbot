@@ -5706,3 +5706,744 @@ body:has(.nafcorp-ib) #wpcontent {
 		animation: none;
 	}
 }
+
+/* ==========================================================================
+   Leads page (same look as the PluginChatBot app Leads page)
+   ========================================================================== */
+.nafcorp-ld {
+	--nafcorp-ld-blue: #1d4ed8;
+	display: grid;
+	gap: 16px;
+}
+
+.nafcorp-ld {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.nafcorp-ld > * {
+	min-width: 0;
+}
+
+.nafcorp-ld .nafcorp-ui-stats {
+	margin: 0;
+}
+
+.nafcorp-ld-card {
+	padding: 0;
+	overflow: visible;
+}
+
+.nafcorp-ld-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 14px 18px;
+	border-bottom: 1px solid var(--nafcorp-ui-line);
+}
+
+.nafcorp-ld-toolbar-left,
+.nafcorp-ld-toolbar-right {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.nafcorp-ld-filter,
+.nafcorp-ld-add {
+	position: relative;
+}
+
+.nafcorp-ld-filter > summary,
+.nafcorp-ld-add > summary {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 36px;
+	padding: 0 12px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 9px;
+	background: #fff;
+	color: var(--nafcorp-ui-ink);
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+	list-style: none;
+}
+
+.nafcorp-ld-filter > summary::-webkit-details-marker,
+.nafcorp-ld-add > summary::-webkit-details-marker {
+	display: none;
+}
+
+.nafcorp-ld-filter > summary b {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 18px;
+	height: 18px;
+	border-radius: 9px;
+	background: var(--nafcorp-ui-red);
+	color: #fff;
+	font-size: 11px;
+}
+
+.nafcorp-ld-filter[open] > summary,
+.nafcorp-ld-filter > summary:hover,
+.nafcorp-ld-add[open] > summary,
+.nafcorp-ld-add > summary:hover {
+	border-color: var(--nafcorp-ui-red);
+	color: var(--nafcorp-ui-red);
+}
+
+.nafcorp-ld-menu {
+	position: absolute;
+	z-index: 30;
+	top: 42px;
+	left: 0;
+	display: grid;
+	gap: 10px;
+	width: 280px;
+	padding: 14px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 12px;
+	background: #fff;
+	box-shadow: 0 16px 40px rgba(20, 20, 30, 0.14);
+}
+
+.nafcorp-ld-add .nafcorp-ld-menu {
+	right: 0;
+	left: auto;
+	width: 320px;
+}
+
+.nafcorp-ld-menu h2 {
+	margin: 0;
+	font-size: 15px;
+}
+
+.nafcorp-ld-menu p,
+.nafcorp-ld-menu small {
+	margin: 0;
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+}
+
+.nafcorp-ld-menu label {
+	display: grid;
+	gap: 4px;
+	color: var(--nafcorp-ui-muted);
+	font-size: 11.5px;
+	font-weight: 600;
+}
+
+.nafcorp-ld-menu input[type="text"],
+.nafcorp-ld-menu input[type="email"],
+.nafcorp-ld-menu input[type="url"],
+.nafcorp-ld-menu input[type="date"],
+.nafcorp-ld-menu select {
+	width: 100%;
+	max-width: none;
+	min-height: 34px;
+	border-radius: 8px;
+}
+
+.nafcorp-ld-menu fieldset {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 14px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.nafcorp-ld-menu legend {
+	width: 100%;
+	margin-bottom: 4px;
+	color: var(--nafcorp-ui-muted);
+	font-size: 11.5px;
+	font-weight: 600;
+}
+
+.nafcorp-ld-menu fieldset label {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	color: var(--nafcorp-ui-ink);
+	font-size: 13px;
+	font-weight: 500;
+}
+
+.nafcorp-ld-dates {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+
+.nafcorp-ld-filter-actions {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.nafcorp-ld-filter-actions a {
+	color: var(--nafcorp-ui-muted);
+	font-size: 12.5px;
+}
+
+.nafcorp-ld-search {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+}
+
+.nafcorp-ld-search svg {
+	position: absolute;
+	left: 11px;
+	color: var(--nafcorp-ui-muted);
+	pointer-events: none;
+}
+
+.nafcorp-ld-search input[type="search"] {
+	min-width: 240px;
+	min-height: 36px;
+	padding-left: 32px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 9px;
+	font-size: 13px;
+}
+
+.nafcorp-ld-tabs {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.nafcorp-ld-tabs a {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 11px;
+	border: 1px solid transparent;
+	border-radius: 9px;
+	color: var(--nafcorp-ui-muted);
+	font-size: 12.5px;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.nafcorp-ld-tabs a span {
+	color: var(--nafcorp-ui-muted);
+	font-weight: 500;
+}
+
+.nafcorp-ld-tabs a:hover,
+.nafcorp-ld-tabs a.is-current {
+	border-color: var(--nafcorp-ui-line);
+	background: var(--nafcorp-ui-ground);
+	color: var(--nafcorp-ui-ink);
+}
+
+.nafcorp-ld-bulk {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 12px 18px 0;
+	padding: 8px 12px;
+	border: 1px dashed var(--nafcorp-ui-line);
+	border-radius: 10px;
+	color: var(--nafcorp-ui-muted);
+	font-size: 12.5px;
+}
+
+.nafcorp-ld-bulk.has-selection {
+	border: 1px solid rgba(217, 47, 36, 0.28);
+	background: var(--nafcorp-ui-red-soft);
+	color: var(--nafcorp-ui-ink);
+}
+
+.nafcorp-ld-bulk-count {
+	margin-right: 6px;
+	font-weight: 600;
+}
+
+.nafcorp-ld-bulk-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	min-height: 30px;
+	padding: 0 10px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 8px;
+	background: #fff;
+	color: var(--nafcorp-ui-ink);
+	font-size: 12.5px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.nafcorp-ld-bulk-btn:hover:not(:disabled) {
+	border-color: var(--nafcorp-ui-red);
+	color: var(--nafcorp-ui-red);
+}
+
+.nafcorp-ld-bulk-btn:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.nafcorp-ld-bulk-btn.is-plain {
+	border-color: transparent;
+	background: transparent;
+}
+
+.nafcorp-ld-table {
+	min-width: 1100px;
+}
+
+.nafcorp-ld-table th,
+.nafcorp-ld-table td {
+	vertical-align: middle;
+}
+
+.nafcorp-ld-table tbody tr {
+	cursor: pointer;
+}
+
+.nafcorp-ld-table tbody tr:hover,
+.nafcorp-ld-table tbody tr.is-selected {
+	background: #fbf7f6;
+}
+
+.nafcorp-ld-table tbody tr.is-open {
+	box-shadow: inset 3px 0 0 var(--nafcorp-ui-red);
+}
+
+.nafcorp-ld-check {
+	width: 34px;
+}
+
+.nafcorp-ld-sort {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	color: inherit;
+	text-decoration: none;
+}
+
+.nafcorp-ld-sort span {
+	font-size: 8px;
+	opacity: 0.35;
+}
+
+.nafcorp-ld-sort.is-active,
+.nafcorp-ld-sort:hover {
+	color: var(--nafcorp-ui-ink);
+}
+
+.nafcorp-ld-sort.is-active span {
+	opacity: 1;
+}
+
+.nafcorp-ld-name {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.nafcorp-ld-name a {
+	color: var(--nafcorp-ui-ink);
+	font-weight: 700;
+	text-decoration: none;
+}
+
+.nafcorp-ld-name a:hover {
+	color: var(--nafcorp-ui-red);
+}
+
+.nafcorp-ld-avatar {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	width: 33px;
+	height: 33px;
+	border-radius: 50%;
+	font-size: 12px;
+	font-weight: 700;
+}
+
+.nafcorp-ld-avatar.is-large {
+	width: 44px;
+	height: 44px;
+	font-size: 15px;
+}
+
+.nafcorp-ld-avatar.is-0 { background: #fee2e2; color: #b91c1c; }
+.nafcorp-ld-avatar.is-1 { background: #fef3c7; color: #b45309; }
+.nafcorp-ld-avatar.is-2 { background: #d1fae5; color: #047857; }
+.nafcorp-ld-avatar.is-3 { background: #dbeafe; color: #1d4ed8; }
+.nafcorp-ld-avatar.is-4 { background: #e0e7ff; color: #4338ca; }
+.nafcorp-ld-avatar.is-5 { background: #f3e8ff; color: #7e22ce; }
+.nafcorp-ld-avatar.is-6 { background: #fce7f3; color: #be185d; }
+.nafcorp-ld-avatar.is-7 { background: #e0f2fe; color: #0369a1; }
+
+.nafcorp-ld-muted {
+	color: var(--nafcorp-ui-muted);
+}
+
+.nafcorp-ld-page {
+	max-width: 170px;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.nafcorp-ld-chip,
+.nafcorp-ld-topic {
+	display: inline-flex;
+	align-items: center;
+	padding: 3px 9px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 999px;
+	background: var(--nafcorp-ui-ground);
+	font-size: 11.5px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.nafcorp-ld-chip.is-website {
+	border-color: #c7d7fb;
+	background: #eef3fe;
+	color: var(--nafcorp-ld-blue);
+}
+
+.nafcorp-ld-chip.is-manual {
+	border-color: #e3d4f7;
+	background: #f6effd;
+	color: #7e22ce;
+}
+
+.nafcorp-ld-topic.is-main {
+	border-color: rgba(217, 47, 36, 0.3);
+	background: var(--nafcorp-ui-red-soft);
+	color: var(--nafcorp-ui-red-dark);
+}
+
+.nafcorp-ld-more {
+	color: var(--nafcorp-ui-muted);
+	font-size: 11.5px;
+}
+
+.nafcorp-ld .nafcorp-ui-pill + i,
+.nafcorp-ld-drawer .nafcorp-ui-pill + i {
+	display: block;
+	margin-top: 2px;
+	color: var(--nafcorp-ui-muted);
+	font-size: 11px;
+	font-style: normal;
+}
+
+.nafcorp-ld-profile {
+	display: inline-block;
+	overflow: hidden;
+	width: 46px;
+	height: 6px;
+	margin-right: 6px;
+	border-radius: 3px;
+	background: var(--nafcorp-ui-line);
+	vertical-align: middle;
+}
+
+.nafcorp-ld-profile i {
+	display: block;
+	height: 100%;
+	border-radius: 3px;
+	background: var(--nafcorp-ui-green);
+}
+
+.nafcorp-ld-profile.is-part i {
+	background: #d97706;
+}
+
+.nafcorp-ld-profile.is-low i {
+	background: var(--nafcorp-ui-red);
+}
+
+.nafcorp-ld-card .nafcorp-ui-table-scroll {
+	margin-top: 10px;
+}
+
+.nafcorp-ld-card .nafcorp-ui-empty {
+	padding: 40px 20px;
+}
+
+/* Details panel */
+.nafcorp-ld-backdrop {
+	position: fixed;
+	z-index: 9990;
+	inset: 0;
+	background: rgba(20, 20, 30, 0.28);
+}
+
+.nafcorp-ld-drawer {
+	position: fixed;
+	z-index: 9991;
+	top: 32px;
+	right: 0;
+	bottom: 0;
+	display: flex;
+	flex-direction: column;
+	width: min(480px, 100vw);
+	background: #fff;
+	box-shadow: -16px 0 40px rgba(20, 20, 30, 0.16);
+}
+
+.nafcorp-ld-drawer-head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 18px 20px;
+	border-bottom: 1px solid var(--nafcorp-ui-line);
+}
+
+.nafcorp-ld-drawer-head > div {
+	flex: 1;
+	min-width: 0;
+}
+
+.nafcorp-ld-drawer-head h2 {
+	margin: 0 0 4px;
+	overflow: hidden;
+	font-size: 17px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.nafcorp-ld-drawer-head p {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+}
+
+.nafcorp-ld-drawer-head .nafcorp-ui-pill + i {
+	display: inline;
+	margin: 0;
+}
+
+.nafcorp-ld-close {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 34px;
+	border-radius: 9px;
+	color: var(--nafcorp-ui-muted);
+	font-size: 22px;
+	text-decoration: none;
+}
+
+.nafcorp-ld-close:hover,
+.nafcorp-ld-close:focus {
+	background: var(--nafcorp-ui-ground);
+	color: var(--nafcorp-ui-ink);
+}
+
+.nafcorp-ld-drawer-body {
+	flex: 1;
+	overflow-y: auto;
+	padding: 16px 20px 28px;
+}
+
+.nafcorp-ld-facts {
+	display: grid;
+	gap: 8px;
+	margin: 0;
+}
+
+.nafcorp-ld-facts div {
+	display: grid;
+	grid-template-columns: 110px 1fr;
+	gap: 10px;
+	font-size: 13px;
+}
+
+.nafcorp-ld-facts dt {
+	color: var(--nafcorp-ui-muted);
+}
+
+.nafcorp-ld-facts dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.nafcorp-ld-facts.is-compact div {
+	grid-template-columns: 90px 1fr;
+}
+
+.nafcorp-ld-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 16px 0 4px;
+}
+
+.nafcorp-ld-actions form {
+	margin: 0;
+}
+
+.nafcorp-ld-section {
+	margin-top: 18px;
+	padding-top: 16px;
+	border-top: 1px solid var(--nafcorp-ui-line);
+}
+
+.nafcorp-ld-section h3 {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin: 0 0 10px;
+	font-size: 13.5px;
+}
+
+.nafcorp-ld-section h3 a {
+	color: var(--nafcorp-ui-red);
+	font-size: 12px;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.nafcorp-ld-section p {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 0 0 10px;
+	font-size: 13px;
+}
+
+.nafcorp-ld-reasons {
+	display: grid;
+	gap: 6px;
+	margin: 0 0 10px;
+	padding: 0;
+	list-style: none;
+}
+
+.nafcorp-ld-reasons li {
+	display: flex;
+	justify-content: space-between;
+	padding: 7px 10px;
+	border-radius: 8px;
+	background: var(--nafcorp-ui-ground);
+	font-size: 12.5px;
+}
+
+.nafcorp-ld-reasons b {
+	color: var(--nafcorp-ui-green);
+}
+
+.nafcorp-ld-danger {
+	color: var(--nafcorp-ui-red);
+}
+
+.nafcorp-ld-chat {
+	display: grid;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.nafcorp-ld-chat li {
+	max-width: 88%;
+	padding: 8px 11px;
+	border-radius: 12px;
+	background: var(--nafcorp-ui-ground);
+}
+
+.nafcorp-ld-chat li.is-visitor {
+	justify-self: end;
+	background: var(--nafcorp-ui-red-soft);
+}
+
+.nafcorp-ld-chat li.is-agent {
+	background: #17171a;
+	color: #fff;
+}
+
+.nafcorp-ld-chat li.is-agent span {
+	color: rgba(255, 255, 255, 0.7);
+}
+
+.nafcorp-ld-chat li.is-system {
+	justify-self: center;
+	background: transparent;
+	text-align: center;
+}
+
+.nafcorp-ld-chat span {
+	display: block;
+	margin-bottom: 2px;
+	color: var(--nafcorp-ui-muted);
+	font-size: 11px;
+}
+
+.nafcorp-ld-chat p {
+	display: block;
+	margin: 0;
+	font-size: 13px;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+@media screen and (max-width: 782px) {
+	.nafcorp-ld-drawer {
+		top: 46px;
+	}
+
+	.nafcorp-ld-search input[type="search"] {
+		min-width: 0;
+		width: 100%;
+	}
+
+	.nafcorp-ld-search,
+	.nafcorp-ld-toolbar-left,
+	.nafcorp-ld-toolbar-right {
+		width: 100%;
+	}
+
+	.nafcorp-ld-menu,
+	.nafcorp-ld-add .nafcorp-ld-menu {
+		position: fixed;
+		top: auto;
+		right: 12px;
+		bottom: 12px;
+		left: 12px;
+		width: auto;
+		max-height: 80vh;
+		overflow-y: auto;
+	}
+}
+
+.nafcorp-ld .nafcorp-ui-stat-note {
+	margin-top: 2px;
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+}
+
+@media screen and (max-width: 960px) {
+	.nafcorp-ld .nafcorp-ui-stats {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+.nafcorp-ld-bulk-btn[hidden],
+.nafcorp-ld-bulk.is-js:not(.has-selection) .nafcorp-ld-bulk-btn {
+	display: none;
+}

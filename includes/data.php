@@ -563,6 +563,19 @@ if ( ! function_exists( 'nafcorp_close_current_conversation' ) ) {
 
 /* ------------------------------------------------------------------ leads */
 
+if ( ! function_exists( 'nafcorp_lead_auto_status' ) ) {
+    /**
+     * Automatic status (app rule): a lead with a name, email and phone is
+     * qualified, otherwise new. The team can override it.
+     *
+     * @param array $lead name, email, phone.
+     * @return string qualified | new
+     */
+    function nafcorp_lead_auto_status( $lead ) {
+        return ( '' !== trim( (string) ( $lead['name'] ?? '' ) ) && '' !== trim( (string) ( $lead['email'] ?? '' ) ) && '' !== trim( (string) ( $lead['phone'] ?? '' ) ) ) ? 'qualified' : 'new';
+    }
+}
+
 if ( ! function_exists( 'nafcorp_record_lead' ) ) {
     /**
      * Save the visitor's details as a lead (once per conversation) and put
@@ -642,6 +655,19 @@ if ( ! function_exists( 'nafcorp_record_lead' ) ) {
                 array( 'id' => $conversation_id ),
                 array( '%d', '%s', '%s', '%s' ),
                 array( '%d' )
+            );
+        }
+
+        if ( $lead_id > 0 ) {
+            // Automatic status, unless the team set one.
+            $wpdb->query(
+                $wpdb->prepare(
+                    'UPDATE %i SET status = %s WHERE id = %d AND qualification = %s',
+                    $leads,
+                    nafcorp_lead_auto_status( array( 'name' => $name, 'email' => $email, 'phone' => $phone ) ),
+                    $lead_id,
+                    ''
+                )
             );
         }
 

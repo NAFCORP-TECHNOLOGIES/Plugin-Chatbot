@@ -199,6 +199,8 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 * Chat widget: better keyboard and screen reader support (chat button state, focus goes back to the button on close, Tab stays inside the full-screen chat) and more widget messages can be translated.
 * Removed unused old code.
 * Code is now split into smaller files in includes/ (no change in how the plugin works).
+* New Leads page like the PluginChatBot app: Hot tab, filters (page, topic, came from, dates), sort by name, score, date or status, select leads to mark them qualified, not qualified or back to automatic, export all or only selected leads as CSV, add a lead by hand, and a details panel with the lead score reasons, what they asked about, remembered facts (with Forget) and the chat.
+* Leads with a name, email and phone are now qualified automatically, unless your team set a status. Hot, Warm and Cold follow the lead score; marking a lead qualified lifts a Cold lead to Warm.
 * New Leads page: search, filter by status, mark Qualified or Not qualified, and download a CSV.
 * Chats saved by earlier versions are copied into the new pages automatically.
 * The privacy exporter and eraser, retention clean-up and uninstall cover the new tables.

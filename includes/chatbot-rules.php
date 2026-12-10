@@ -812,17 +812,16 @@ if ( ! function_exists( 'nafcorp_lead_score' ) ) {
 
 if ( ! function_exists( 'nafcorp_lead_band' ) ) {
     /**
-     * Hot, warm or cold. A lead marked qualified is always hot, not
-     * qualified is always cold.
+     * Hot, warm or cold from the score (app rule). $qualification is the
+     * team's own mark: not qualified is always cold, qualified lifts a cold
+     * lead to warm.
      */
-    function nafcorp_lead_band( $score, $status = '' ) {
-        if ( 'qualified' === $status ) {
-            return 'hot';
-        }
-        if ( 'not_qualified' === $status ) {
+    function nafcorp_lead_band( $score, $qualification = '' ) {
+        if ( 'not_qualified' === $qualification ) {
             return 'cold';
         }
-        return $score >= 70 ? 'hot' : ( $score >= 40 ? 'warm' : 'cold' );
+        $band = $score >= 70 ? 'hot' : ( $score >= 40 ? 'warm' : 'cold' );
+        return ( 'qualified' === $qualification && 'cold' === $band ) ? 'warm' : $band;
     }
 }
 

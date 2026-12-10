@@ -84,7 +84,7 @@ if ( ! function_exists( 'nafcorp_ai_intake_activate' ) ) {
 }
 
 if ( ! defined( 'NAFCORP_DB_VERSION' ) ) {
-    define( 'NAFCORP_DB_VERSION', 7 );
+    define( 'NAFCORP_DB_VERSION', 8 );
 }
 
 if ( ! function_exists( 'nafcorp_create_tables' ) ) {
@@ -123,6 +123,13 @@ if ( ! function_exists( 'nafcorp_create_tables' ) ) {
         // Unanswered questions, languages and countries are recorded from now on.
         if ( ! get_option( 'nafcorp_insights_since' ) ) {
             update_option( 'nafcorp_insights_since', wp_date( 'Y-m-d' ), false );
+        }
+
+        // v8: leads with a name, email and phone are qualified automatically
+        // (app rule), unless the team set a status.
+        if ( (int) get_option( 'nafcorp_db_version', 0 ) < 8 ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            $wpdb->query( $wpdb->prepare( 'UPDATE %i SET status = %s WHERE status = %s AND qualification = %s AND name <> %s AND email <> %s AND phone <> %s', nafcorp_table( 'leads' ), 'qualified', 'new', '', '', '', '' ) );
         }
 
         update_option( 'nafcorp_db_version', NAFCORP_DB_VERSION, false );

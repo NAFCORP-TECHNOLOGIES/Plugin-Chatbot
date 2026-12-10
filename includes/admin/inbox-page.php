@@ -808,7 +808,7 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
 
             <?php if ( $lead ) : ?>
                 <?php
-                $band  = nafcorp_lead_band( (int) $lead['score'], (string) $lead['status'] );
+                $band  = nafcorp_lead_band( (int) $lead['score'], (string) $lead['qualification'] );
                 $bands = array(
                     'hot'  => __( 'Hot', 'plug-chatbot' ),
                     'warm' => __( 'Warm', 'plug-chatbot' ),
