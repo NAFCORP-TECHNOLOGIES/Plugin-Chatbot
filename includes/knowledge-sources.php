@@ -373,7 +373,11 @@ if ( ! function_exists( 'nafcorp_kb_item_file' ) ) {
     function nafcorp_kb_item_file( array $item, $text ) {
         $slug = sanitize_title( (string) $item['title'] );
         $slug = '' !== $slug ? $slug : 'page';
-        $name = ( (int) $item['post_id'] ? 'site-' . (int) $item['post_id'] : 'web-' . (int) $item['id'] ) . '-' . $slug;
+        if ( ! (int) $item['post_id'] && '' === (string) $item['url'] && ! empty( $item['url_key'] ) ) {
+            $name = 'answer-' . substr( (string) $item['url_key'], 0, 12 );
+        } else {
+            $name = ( (int) $item['post_id'] ? 'site-' . (int) $item['post_id'] : 'web-' . (int) $item['id'] ) . '-' . $slug;
+        }
         return array(
             'name'    => nafcorp_cut( sanitize_file_name( $name ), 90 ) . '.txt',
             'size'    => strlen( $text ),

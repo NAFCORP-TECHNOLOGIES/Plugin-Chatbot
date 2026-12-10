@@ -54,6 +54,10 @@ if ( ! function_exists( 'nafcorp_app_pages' ) ) {
                 'title'  => __( 'Playground', 'plug-chatbot' ),
                 'render' => 'nafcorp_app_render_playground',
             ),
+            'nafcorp-ai-intake-improve'       => array(
+                'title'  => __( 'Improve answers', 'plug-chatbot' ),
+                'render' => 'nafcorp_app_render_improve',
+            ),
             // Knowledge lives in the AI Builder Knowledge step (same as the
             // app). The old address still works and opens that step.
             'nafcorp-ai-intake-knowledge'     => array(
@@ -436,6 +440,7 @@ require_once __DIR__ . '/builder.php';
 require_once __DIR__ . '/inbox-page.php';
 require_once __DIR__ . '/leads-page.php';
 require_once __DIR__ . '/tickets-page.php';
+require_once __DIR__ . '/improve-page.php';
 require_once __DIR__ . '/playground-page.php';
 
 /* ------------------------------------------------------------------ leads */

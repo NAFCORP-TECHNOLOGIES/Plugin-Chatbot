@@ -7415,3 +7415,23 @@ body:has(.nafcorp-ib) #wpcontent {
     .nafcorp-kbw-row { grid-template-columns: minmax(0, 1fr) auto; }
     .nafcorp-kbw-row .nafcorp-kbs-actions { grid-column: 1 / -1; text-align: left; white-space: normal; }
 }
+
+/* Improve answers */
+.nafcorp-im { display: grid; gap: 18px; }
+.nafcorp-im-intro { margin: 0; }
+.nafcorp-im-list { list-style: none; margin: 0; padding: 0; }
+.nafcorp-im-list > li { padding: 14px 0; border-top: 1px solid #e2e8f0; }
+.nafcorp-im-list > li:first-child { border-top: 0; }
+.nafcorp-im-row { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; }
+.nafcorp-im-row > div { min-width: 0; }
+.nafcorp-im-q { margin: 0 0 4px; font-weight: 600; color: #0f172a; word-break: break-word; }
+.nafcorp-im-a { margin: 0 0 4px; color: #334155; white-space: pre-line; word-break: break-word; }
+.nafcorp-im small { color: #64748b; }
+.nafcorp-im-reply { margin: 6px 0; padding: 8px 12px; border-left: 3px solid #fca5a5; background: #fef2f2; color: #334155; white-space: pre-line; word-break: break-word; }
+.nafcorp-im-write { margin-top: 10px; }
+.nafcorp-im-write > summary { display: inline-flex; list-style: none; cursor: pointer; }
+.nafcorp-im-write > summary::-webkit-details-marker { display: none; }
+.nafcorp-im-write[open] > summary { margin-bottom: 8px; }
+.nafcorp-im-write form label { display: block; font-weight: 600; margin-bottom: 4px; }
+.nafcorp-im-write textarea { width: 100%; max-width: 760px; }
+.nafcorp-im-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0 0; }

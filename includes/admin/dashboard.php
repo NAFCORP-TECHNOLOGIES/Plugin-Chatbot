@@ -1233,7 +1233,7 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
                                 </div>
                                 <span class="nafcorp-ui-list-actions">
                                     <a class="nafcorp-ui-btn" href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-conversations', array( 'conversation' => (int) $item['conversation_id'] ) ) ); ?>"><?php esc_html_e( 'View chat', 'plug-chatbot' ); ?></a>
-                                    <a class="nafcorp-ui-btn" href="<?php echo esc_url( nafcorp_app_knowledge_url() ); ?>">+ <?php esc_html_e( 'Add the answer', 'plug-chatbot' ); ?></a>
+                                    <a class="nafcorp-ui-btn" href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-improve', array( 'question' => nafcorp_cut( (string) $item['question'], 500 ) ) ) ); ?>">+ <?php esc_html_e( 'Add the answer', 'plug-chatbot' ); ?></a>
                                 </span>
                             </li>
                         <?php endforeach; ?>

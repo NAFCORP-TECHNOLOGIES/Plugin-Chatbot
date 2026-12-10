@@ -848,6 +848,9 @@ if ( ! function_exists( 'nafcorp_web_item_text' ) ) {
         }
         global $wpdb;
         $body = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT body FROM %i WHERE id = %d', nafcorp_table( 'kb_items' ), (int) $item['id'] ) );
+        if ( '' === (string) $item['url'] ) {
+            return $body; // An answer written on the Improve answers page.
+        }
         if ( mb_strlen( $body ) < NAFCORP_KB_MIN_CHARS ) {
             return '';
         }

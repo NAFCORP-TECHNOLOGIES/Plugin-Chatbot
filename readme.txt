@@ -59,6 +59,7 @@ OpenAI may receive:
 * Business files uploaded under the OpenAI Business Knowledge view
 * The text of your own published pages and posts, when "Learn from this site" is on (AI Builder, step Knowledge)
 * The text of website pages you chose under "Other websites" (AI Builder, step Knowledge)
+* Answers you write on the Improve answers page
 * Optional content-safety requests when OpenAI is active
 * Optional text sent for voice generation when OpenAI is active
 * When lead scoring is on: the newest messages of a chat that has a lead, to note the budget, timeline and need the visitor mentioned (sent with `store` off)
@@ -84,6 +85,7 @@ xAI may receive:
 * Business files uploaded under the Grok Business Knowledge view
 * The text of your own published pages and posts, when "Learn from this site" is on (AI Builder, step Knowledge)
 * The text of website pages you chose under "Other websites" (AI Builder, step Knowledge)
+* Answers you write on the Improve answers page
 * Document-management requests when a xAI Management API Key is configured
 
 Service information:
@@ -216,6 +218,7 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 * Answers show while they are written (OpenAI): words appear one by one instead of all at the end. If your host or browser can't stream, the full answer shows when it is ready, as before. Strict answer mode with a knowledge base does not stream. Turn off in AI Builder, step Look.
 * Learn from this site: the chatbot learns your published pages and posts (and WooCommerce products) as text files in its knowledge library. Updated pages are learned again, unpublished or deleted ones are forgotten, and you can leave any page out. Pages with a password, drafts and private pages are never used. AI Builder, step Knowledge.
 * Other websites: add a help centre, another site or a sitemap. The plugin reads up to 100 pages of that site (same site only, robots.txt and noindex respected, links followed two levels when there is no sitemap), you tick the pages the chatbot should learn, and it reads them again every day, week or month. If most pages fail on a refresh, nothing is changed. Up to 20 websites and 10 reads a day.
+* Improve answers page: questions the chatbot could not answer, answers marked not helpful and AI chats rated Bad for a wrong answer, from the last 30 days. Write the right answer once and it is added to the knowledge library (saving again replaces it). The Dashboard's "Add the answer" opens it for that question.
 * New Leads page: search, filter by status, mark Qualified or Not qualified, and download a CSV.
 * Chats saved by earlier versions are copied into the new pages automatically.
 * The privacy exporter and eraser, retention clean-up and uninstall cover the new tables.
