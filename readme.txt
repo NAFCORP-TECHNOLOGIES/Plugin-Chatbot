@@ -35,6 +35,21 @@ Current capabilities include:
 
 This plugin connects to external AI services only when the corresponding integration or feature is configured and used.
 
+= PluginChatBot AI (optional) =
+
+Only when the administrator clicks "Use PluginChatBot AI" in Plug ChatBot > Settings, and only while no own OpenAI key is saved, the plugin sends its OpenAI requests to PluginChatBot (https://app.pluginchatbot.com), run by NAFCORP, instead of to OpenAI directly. PluginChatBot checks each request and sends it to OpenAI with PluginChatBot's own OpenAI account, so the site owner does not need an OpenAI account. Free use has a daily and monthly message limit.
+
+PluginChatBot receives:
+
+* When you turn it on: your site address and the plugin version
+* The same requests listed under OpenAI below (visitor messages, instructions, knowledge files, voice text and safety checks), to pass them to OpenAI
+* A site token that identifies your site; PluginChatBot keeps only a hash of it and counts how many messages your site used
+
+PluginChatBot does not keep chat messages or files itself; they go on to OpenAI as described below. Chats, leads and settings stay in WordPress. "Stop using PluginChatBot AI" removes the site's knowledge libraries on PluginChatBot's OpenAI account.
+
+* Privacy policy: https://pluginchatbot.com/legal/privacy-policy/
+* Terms of service: https://pluginchatbot.com/legal/terms-of-service/
+
 = OpenAI =
 
 OpenAI may receive:
@@ -170,6 +185,7 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 * New visitor memory (off by default): with the visitor's consent ("Remember me"), the chatbot remembers their name, preferred contact and what they asked about, for 30 to 365 days, and greets them by name next time. Visitors can say "Forget me" at any time. Covered by the privacy exporter and eraser.
 * New Store step for WooCommerce: the chatbot searches your products and shows them as cards with picture, price, sale price, View and Add to cart, compares two products side by side, and shares up to 5 store offers (discount codes) with rules. Includes "Try a search" in the AI Builder.
 * Skills can now ask a few questions and then show products, or share a store offer.
+* New "PluginChatBot AI" in Settings: use the chatbot without an OpenAI key (free, with a daily and monthly message limit). An own OpenAI key always takes over.
 * Knowledge is now managed in the AI Builder Knowledge step: library, answering tools, file upload, Write a Knowledge Page and the file list in one place. The old Knowledge menu link opens that step.
 * New "Write a Knowledge Page" in the Knowledge step: turn rough notes into a clear page with your AI service (up to 10 a day), review it, and add it to your knowledge.
 * New: every chat message is saved as it arrives, in new conversation, message and lead tables in your WordPress database.

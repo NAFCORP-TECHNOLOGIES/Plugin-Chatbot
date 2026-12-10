@@ -27,6 +27,7 @@ if ( ! function_exists( 'nafcorp_uninstall_site' ) ) {
             'nafcorp_dashboard_prefs',
             'nafcorp_templates',
             'nafcorp_active_template',
+            'nafcorp_platform',
         );
 
         foreach ( $options as $option ) {

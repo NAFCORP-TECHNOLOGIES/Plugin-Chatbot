@@ -147,7 +147,7 @@ if ( ! function_exists( 'nafcorp_admin_render_provider_card' ) ) {
         $label        = $is_xai ? 'Grok' : 'OpenAI';
         $selected     = nafcorp_get_ai_provider( $settings ) === $provider;
         $configured   = nafcorp_is_provider_configured( $provider, $settings );
-        $api_key      = $is_xai ? nafcorp_get_xai_api_key_plain() : nafcorp_get_openai_api_key_plain();
+        $api_key      = $is_xai ? nafcorp_get_xai_api_key_plain() : nafcorp_get_own_openai_api_key();
         $model        = nafcorp_get_provider_model( $provider, $settings );
         $model_name   = $is_xai ? 'xai_model' : 'openai_model';
         $model_id     = 'nafcorp-' . $provider . '-model';

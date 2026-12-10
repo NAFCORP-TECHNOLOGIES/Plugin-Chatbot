@@ -47,6 +47,7 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/lead-details.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/visitor-memory.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/store.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/knowledge-write.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/platform.php';
 
 if ( is_admin() ) {
     require_once plugin_dir_path( __FILE__ ) . 'includes/admin/app-pages.php';
@@ -216,7 +217,28 @@ if ( ! function_exists( 'nafcorp_decrypt_key' ) ) {
 |--------------------------------------------------------------------------
 */
 if ( ! function_exists( 'nafcorp_get_openai_api_key_plain' ) ) {
+    /**
+     * The OpenAI key for requests: the owner's own key, or the PluginChatBot
+     * AI stand-in when the site uses that instead (includes/platform.php).
+     *
+     * @return string
+     */
     function nafcorp_get_openai_api_key_plain() {
+        $own = nafcorp_get_own_openai_api_key();
+        if ( '' !== $own ) {
+            return $own;
+        }
+        return function_exists( 'nafcorp_platform_connected' ) && nafcorp_platform_connected() ? NAFCORP_PLATFORM_KEY : '';
+    }
+}
+
+if ( ! function_exists( 'nafcorp_get_own_openai_api_key' ) ) {
+    /**
+     * The OpenAI key the owner saved, or ''.
+     *
+     * @return string
+     */
+    function nafcorp_get_own_openai_api_key() {
         // 1) New dedicated option
         $enc = get_option( 'nafcorp_openai_api_key', '' );
         if ( ! empty( $enc ) ) return nafcorp_decrypt_key( $enc );
@@ -679,6 +701,10 @@ if ( ! function_exists( 'nafcorp_get_provider_model' ) ) {
         if ( 'xai' === sanitize_key( (string) $provider ) ) {
             $model = isset( $settings['xai_model'] ) ? sanitize_text_field( (string) $settings['xai_model'] ) : '';
             return nafcorp_is_xai_chat_model( $model ) ? $model : '';
+        }
+
+        if ( function_exists( 'nafcorp_platform_in_use' ) && nafcorp_platform_in_use() ) {
+            return nafcorp_platform_model();
         }
 
         $model = isset( $settings['openai_model'] )

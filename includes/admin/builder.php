@@ -310,8 +310,8 @@ if ( ! function_exists( 'nafcorp_app_render_builder' ) ) {
         if ( ! nafcorp_is_provider_configured( 'openai', $s ) && ! nafcorp_is_provider_configured( 'xai', $s ) && '' === nafcorp_get_openai_api_key_plain() && '' === nafcorp_get_xai_api_key_plain() ) :
             ?>
             <div class="nafcorp-ui-info">
-                <strong><?php esc_html_e( 'Add your AI key first.', 'plug-chatbot' ); ?></strong>
-                <?php esc_html_e( 'The chatbot uses your own OpenAI or xAI account.', 'plug-chatbot' ); ?>
+                <strong><?php esc_html_e( 'Turn on AI first.', 'plug-chatbot' ); ?></strong>
+                <?php esc_html_e( 'Use PluginChatBot AI for free (no key needed), or add your own OpenAI or xAI key.', 'plug-chatbot' ); ?>
                 <a href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-site-settings' ) ); ?>"><?php esc_html_e( 'Open Settings', 'plug-chatbot' ); ?></a>
             </div>
             <?php
@@ -694,7 +694,17 @@ if ( ! function_exists( 'nafcorp_builder_step_behaviour' ) ) {
                     <input type="radio" name="ai_provider" value="<?php echo esc_attr( $key ); ?>" <?php checked( $provider, $key ); ?>>
                     <span>
                         <strong><?php echo esc_html( $label ); ?></strong>
-                        <small><?php echo '' !== ( 'xai' === $key ? nafcorp_get_xai_api_key_plain() : nafcorp_get_openai_api_key_plain() ) ? esc_html__( 'Key saved', 'plug-chatbot' ) : esc_html__( 'No key yet: add it in Settings', 'plug-chatbot' ); ?></small>
+                        <small>
+                            <?php
+                            if ( 'openai' === $key && nafcorp_platform_in_use() ) {
+                                esc_html_e( 'PluginChatBot AI (free, no key)', 'plug-chatbot' );
+                            } elseif ( '' !== ( 'xai' === $key ? nafcorp_get_xai_api_key_plain() : nafcorp_get_own_openai_api_key() ) ) {
+                                esc_html_e( 'Key saved', 'plug-chatbot' );
+                            } else {
+                                esc_html_e( 'No key yet: add it in Settings', 'plug-chatbot' );
+                            }
+                            ?>
+                        </small>
                     </span>
                 </label>
             <?php endforeach; ?>
@@ -1390,18 +1400,27 @@ if ( ! function_exists( 'nafcorp_app_render_site_settings' ) ) {
             return;
         }
         $live = nafcorp_live_settings_raw();
-        nafcorp_app_open_page( 'nafcorp-ai-intake-site-settings', array( 'saved' => array( 'success', __( 'Settings saved.', 'plug-chatbot' ) ) ) );
+        nafcorp_app_open_page(
+            'nafcorp-ai-intake-site-settings',
+            array(
+                'saved'          => array( 'success', __( 'Settings saved.', 'plug-chatbot' ) ),
+                'platform_on'    => array( 'success', __( 'PluginChatBot AI is on. Your chatbot can answer now.', 'plug-chatbot' ) ),
+                'platform_off'   => array( 'success', __( 'PluginChatBot AI is off.', 'plug-chatbot' ) ),
+                'platform_error' => array( 'error', __( 'PluginChatBot AI could not be turned on.', 'plug-chatbot' ) ),
+            )
+        );
         ?>
         <p class="nafcorp-ui-intro"><?php esc_html_e( 'These settings are shared by every template on this site.', 'plug-chatbot' ); ?></p>
+        <?php nafcorp_platform_render_card(); ?>
         <form class="nafcorp-ui-site-settings" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
             <input type="hidden" name="action" value="nafcorp_site_settings_save">
             <?php wp_nonce_field( 'nafcorp_site_settings_save', 'nafcorp_site_nonce' ); ?>
 
             <div class="nafcorp-ui-card">
-                <?php nafcorp_app_card_head( 'zap', __( 'AI keys', 'plug-chatbot' ), __( 'The chatbot uses your own AI account. Keys are encrypted and never shown again.', 'plug-chatbot' ) ); ?>
+                <?php nafcorp_app_card_head( 'zap', __( 'Your own AI keys', 'plug-chatbot' ), __( 'Optional. With your own key there is no message limit and you pay your AI service directly. Keys are encrypted and never shown again.', 'plug-chatbot' ) ); ?>
                 <div class="nafcorp-ui-fields">
                     <?php
-                    nafcorp_site_settings_key_field( 'openai_api_key', 'remove_openai_api_key', __( 'OpenAI API key', 'plug-chatbot' ), '' !== nafcorp_get_openai_api_key_plain(), __( 'For replies, knowledge files, content safety and voice.', 'plug-chatbot' ), 'https://platform.openai.com/api-keys' );
+                    nafcorp_site_settings_key_field( 'openai_api_key', 'remove_openai_api_key', __( 'OpenAI API key', 'plug-chatbot' ), '' !== nafcorp_get_own_openai_api_key(), __( 'For replies, knowledge files, content safety and voice.', 'plug-chatbot' ), 'https://platform.openai.com/api-keys' );
                     nafcorp_site_settings_key_field( 'xai_api_key', 'remove_xai_api_key', __( 'xAI (Grok) API key', 'plug-chatbot' ), '' !== nafcorp_get_xai_api_key_plain(), __( 'For replies with Grok.', 'plug-chatbot' ), 'https://console.x.ai/' );
                     nafcorp_site_settings_key_field( 'xai_management_api_key', 'remove_xai_management_api_key', __( 'xAI Management API key', 'plug-chatbot' ), '' !== nafcorp_get_xai_management_api_key_plain(), __( 'Only needed to upload or remove knowledge files in your Grok account.', 'plug-chatbot' ) );
                     ?>
