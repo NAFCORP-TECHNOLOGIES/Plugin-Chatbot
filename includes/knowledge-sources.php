@@ -493,6 +493,11 @@ if ( ! function_exists( 'nafcorp_kb_sync_run' ) ) {
         }
         set_transient( 'nafcorp_kb_sync_lock', 1, 120 );
 
+        // Websites being read: a few seconds of crawling first.
+        if ( function_exists( 'nafcorp_web_run' ) && nafcorp_web_scanning_count() > 0 ) {
+            nafcorp_web_run( 8 );
+        }
+
         $t     = nafcorp_table( 'kb_items' );
         $lib   = nafcorp_kb_live_library();
         $rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE status IN (%s, %s) ORDER BY status = %s DESC, id ASC LIMIT %d', $t, 'remove', 'queued', 'remove', max( 1, (int) $limit ) ), ARRAY_A );
@@ -529,7 +534,8 @@ if ( ! function_exists( 'nafcorp_kb_pending_count' ) ) {
      */
     function nafcorp_kb_pending_count() {
         global $wpdb;
-        return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE status IN (%s, %s)', nafcorp_table( 'kb_items' ), 'remove', 'queued' ) );
+        $n = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE status IN (%s, %s)', nafcorp_table( 'kb_items' ), 'remove', 'queued' ) );
+        return $n + ( function_exists( 'nafcorp_web_scanning_count' ) ? nafcorp_web_scanning_count() : 0 );
     }
 }
 
@@ -615,7 +621,7 @@ if ( ! function_exists( 'nafcorp_kb_counts' ) ) {
      */
     function nafcorp_kb_counts( $source_id ) {
         global $wpdb;
-        $out  = array( 'synced' => 0, 'queued' => 0, 'remove' => 0, 'failed' => 0, 'skipped' => 0, 'excluded' => 0, 'found' => 0 );
+        $out  = array( 'synced' => 0, 'queued' => 0, 'remove' => 0, 'failed' => 0, 'skipped' => 0, 'excluded' => 0, 'found' => 0, 'pending' => 0 );
         $rows = $wpdb->get_results( $wpdb->prepare( 'SELECT status, COUNT(*) AS n FROM %i WHERE source_id = %d GROUP BY status', nafcorp_table( 'kb_items' ), (int) $source_id ), ARRAY_A );
         foreach ( $rows as $r ) {
             $out[ $r['status'] ] = (int) $r['n'];

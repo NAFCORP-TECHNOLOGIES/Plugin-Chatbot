@@ -7391,3 +7391,27 @@ body:has(.nafcorp-ib) #wpcontent {
 .nafcorp-ui-bcard { min-width: 0; }
 .nafcorp-ui-bcard .nafcorp-ui-field select { width: 100%; max-width: 100%; min-width: 0; text-overflow: ellipsis; }
 .nafcorp-ui-bcard-body, .nafcorp-kbs { min-width: 0; max-width: 100%; }
+
+/* Knowledge step: other websites */
+.nafcorp-kbw-add { display: grid; grid-template-columns: minmax(0, 1fr) 120px 170px auto; gap: 10px; align-items: end; }
+.nafcorp-kbw-add .nafcorp-ui-field { margin: 0; }
+.nafcorp-kbw-add input[type=url] { width: 100%; }
+.nafcorp-kbw-add-btn { margin: 0; }
+.nafcorp-kbw-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid #e2e8f0; }
+.nafcorp-kbw-info a { font-weight: 600; word-break: break-all; }
+.nafcorp-kbw-review { margin-top: 14px; padding: 14px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; }
+.nafcorp-kbw-review h4 { margin: 0 0 4px; font-size: 14px; word-break: break-all; }
+.nafcorp-kbw-tools { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.nafcorp-kbw-pages { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; }
+.nafcorp-kbw-pages li { border-top: 1px solid #f1f5f9; }
+.nafcorp-kbw-pages li:first-child { border-top: 0; }
+.nafcorp-kbw-pages label { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; cursor: pointer; }
+.nafcorp-kbw-pages label span { min-width: 0; word-break: break-word; }
+.nafcorp-kbw-pages li.is-off { opacity: .6; }
+.nafcorp-kbw-pages li.is-off label { cursor: default; }
+@media (max-width: 782px) {
+    .nafcorp-kbw-add { grid-template-columns: 1fr 1fr; }
+    .nafcorp-kbw-add .nafcorp-ui-field:first-child, .nafcorp-kbw-add-btn { grid-column: 1 / -1; }
+    .nafcorp-kbw-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .nafcorp-kbw-row .nafcorp-kbs-actions { grid-column: 1 / -1; text-align: left; white-space: normal; }
+}

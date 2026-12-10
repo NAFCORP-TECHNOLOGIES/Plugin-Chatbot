@@ -59,6 +59,7 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/follow-ups.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/visitor-language.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/streaming.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/knowledge-sources.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/knowledge-web.php';
 
 if ( is_admin() ) {
     require_once plugin_dir_path( __FILE__ ) . 'includes/admin/app-pages.php';

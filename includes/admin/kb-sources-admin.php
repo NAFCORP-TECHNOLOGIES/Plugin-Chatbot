@@ -76,6 +76,8 @@ if ( ! function_exists( 'nafcorp_kbs_assets' ) ) {
         $file = dirname( __DIR__, 2 ) . '/assets/js/admin-kb-sources.js';
         $ver  = NAFCORP_AI_INTAKE_VERSION . ( is_readable( $file ) ? '.' . filemtime( $file ) : '' );
         wp_enqueue_script( 'nafcorp-admin-kb-sources', NAFCORP_AI_INTAKE_URL . 'assets/js/admin-kb-sources.js', array(), $ver, true );
+        $wfile = dirname( __DIR__, 2 ) . '/assets/js/admin-kb-web.js';
+        wp_enqueue_script( 'nafcorp-admin-kb-web', NAFCORP_AI_INTAKE_URL . 'assets/js/admin-kb-web.js', array( 'nafcorp-admin-kb-sources' ), NAFCORP_AI_INTAKE_VERSION . ( is_readable( $wfile ) ? '.' . filemtime( $wfile ) : '' ), true );
         wp_localize_script(
             'nafcorp-admin-kb-sources',
             'nafcorpKbs',
@@ -103,6 +105,40 @@ if ( ! function_exists( 'nafcorp_kbs_assets' ) ) {
                     'next'     => __( 'Next', 'plug-chatbot' ),
                     'page'     => __( 'Page %1$s of %2$s', 'plug-chatbot' ),
                     'chars'    => __( '%s characters', 'plug-chatbot' ),
+                    'w'        => array(
+                        'scanning' => __( 'Reading pages…', 'plug-chatbot' ),
+                        'review'   => __( 'Waiting for you', 'plug-chatbot' ),
+                        'ready'    => __( 'Learned', 'plug-chatbot' ),
+                        'failed'   => __( 'Needs attention', 'plug-chatbot' ),
+                        'removing' => __( 'Removing', 'plug-chatbot' ),
+                        'refresh'  => __( 'Refresh now', 'plug-chatbot' ),
+                        'remove'   => __( 'Remove', 'plug-chatbot' ),
+                        'pages'    => __( 'Choose pages', 'plug-chatbot' ),
+                        'confirm'  => __( 'Remove this website? The chatbot forgets its pages.', 'plug-chatbot' ),
+                        'summary'  => __( '%1$s learned · %2$s found · %3$s left out · %4$s skipped', 'plug-chatbot' ),
+                        'last'     => __( 'Last read %s', 'plug-chatbot' ),
+                        'next'     => __( 'Next read %s', 'plug-chatbot' ),
+                        'empty'    => __( 'No websites yet.', 'plug-chatbot' ),
+                        'added'    => __( 'Reading the website… This takes a minute. Keep this page open or come back later.', 'plug-chatbot' ),
+                        'reviewT'  => __( 'Pages found on %s', 'plug-chatbot' ),
+                        'reviewH'  => __( 'Tick the pages the chatbot should learn.', 'plug-chatbot' ),
+                        'all'      => __( 'Select all', 'plug-chatbot' ),
+                        'none'     => __( 'Select none', 'plug-chatbot' ),
+                        'save'     => __( 'Learn selected pages', 'plug-chatbot' ),
+                        'cancel'   => __( 'Close', 'plug-chatbot' ),
+                        'saved'    => __( 'Saved. The chatbot is learning the pages you chose.', 'plug-chatbot' ),
+                        'skipped'  => __( 'Skipped', 'plug-chatbot' ),
+                        'why'      => array(
+                            'too_short'  => __( 'too little text', 'plug-chatbot' ),
+                            'robots'     => __( 'blocked by robots.txt', 'plug-chatbot' ),
+                            'noindex'    => __( 'marked noindex', 'plug-chatbot' ),
+                            'duplicate'  => __( 'same as another page', 'plug-chatbot' ),
+                            'not_found'  => __( 'page not found', 'plug-chatbot' ),
+                            'not_a_page' => __( 'not a web page', 'plug-chatbot' ),
+                            'other_site' => __( 'moved to another site', 'plug-chatbot' ),
+                            'unreachable' => __( 'could not be read', 'plug-chatbot' ),
+                        ),
+                    ),
                 ),
             )
         );
@@ -210,3 +246,118 @@ if ( ! function_exists( 'nafcorp_kbs_ajax_item' ) ) {
     }
 }
 add_action( 'wp_ajax_nafcorp_kbs_item', 'nafcorp_kbs_ajax_item' );
+
+/* ------------------------------------------------------------------ other websites */
+
+if ( ! function_exists( 'nafcorp_kbw_render' ) ) {
+    /**
+     * "Other websites" card in the Knowledge step.
+     */
+    function nafcorp_kbw_render() {
+        nafcorp_builder_card_open( 'link', __( 'Other websites', 'plug-chatbot' ), __( 'Add a help centre, another site or a sitemap. The chatbot reads the pages, you choose which ones it learns.', 'plug-chatbot' ), 'blue' );
+        ?>
+        <div class="nafcorp-kbw" data-kbw>
+            <div class="nafcorp-kbw-add">
+                <p class="nafcorp-ui-field">
+                    <label for="nafcorp-kbw-url"><?php esc_html_e( 'Web address or sitemap', 'plug-chatbot' ); ?></label>
+                    <input type="url" id="nafcorp-kbw-url" placeholder="https://example.com/help" maxlength="500" data-kbw-url>
+                </p>
+                <p class="nafcorp-ui-field">
+                    <label for="nafcorp-kbw-max"><?php esc_html_e( 'Pages at most', 'plug-chatbot' ); ?></label>
+                    <select id="nafcorp-kbw-max" data-kbw-max>
+                        <?php foreach ( array( 10, 25, 50, 100 ) as $n ) : ?>
+                            <option value="<?php echo esc_attr( $n ); ?>" <?php selected( 25, $n ); ?>><?php echo esc_html( number_format_i18n( $n ) ); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </p>
+                <p class="nafcorp-ui-field">
+                    <label for="nafcorp-kbw-refresh"><?php esc_html_e( 'Read again', 'plug-chatbot' ); ?></label>
+                    <select id="nafcorp-kbw-refresh" data-kbw-refresh>
+                        <option value="daily"><?php esc_html_e( 'Every day', 'plug-chatbot' ); ?></option>
+                        <option value="weekly" selected><?php esc_html_e( 'Every week', 'plug-chatbot' ); ?></option>
+                        <option value="monthly"><?php esc_html_e( 'Every month', 'plug-chatbot' ); ?></option>
+                        <option value="off"><?php esc_html_e( 'Only when I ask', 'plug-chatbot' ); ?></option>
+                    </select>
+                </p>
+                <p class="nafcorp-kbw-add-btn"><button type="button" class="nafcorp-ui-btn nafcorp-ui-btn-primary" data-kbw-add><?php esc_html_e( 'Read website', 'plug-chatbot' ); ?></button></p>
+            </div>
+            <p class="nafcorp-ui-help"><?php esc_html_e( 'Only pages on the same site are read, robots.txt is respected, and pages with less than 120 characters of text are skipped. Up to 10 reads a day.', 'plug-chatbot' ); ?></p>
+            <p class="nafcorp-kbs-msg" role="status" data-kbw-msg></p>
+            <div data-kbw-list></div>
+            <div class="nafcorp-kbw-review" data-kbw-review hidden></div>
+        </div>
+        <?php
+        nafcorp_builder_card_close();
+    }
+}
+
+if ( ! function_exists( 'nafcorp_kbw_state' ) ) {
+    /**
+     * Websites with counts.
+     *
+     * @return array
+     */
+    function nafcorp_kbw_state() {
+        global $wpdb;
+        $rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE kind = %s ORDER BY id DESC LIMIT %d', nafcorp_table( 'kb_sources' ), 'web', NAFCORP_WEB_MAX_SOURCES ), ARRAY_A );
+        $fmt  = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
+        $out  = array();
+        foreach ( $rows as $r ) {
+            $out[] = array(
+                'id'      => (int) $r['id'],
+                'url'     => $r['url'],
+                'title'   => $r['title'],
+                'status'  => $r['status'],
+                'refresh' => $r['refresh'],
+                'error'   => $r['error'],
+                'counts'  => nafcorp_kb_counts( (int) $r['id'] ),
+                'last'    => $r['last_run_at'] ? wp_date( $fmt, strtotime( $r['last_run_at'] . ' UTC' ) ) : '',
+                'next'    => $r['next_run_at'] && 'off' !== $r['refresh'] ? wp_date( $fmt, strtotime( $r['next_run_at'] . ' UTC' ) ) : '',
+            );
+        }
+        return array( 'sources' => $out, 'pending' => nafcorp_kb_pending_count() );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_kbw_ajax' ) ) {
+    /**
+     * All "Other websites" actions: list, add, refresh, remove, pages, select, run.
+     */
+    function nafcorp_kbw_ajax() {
+        nafcorp_kbs_check();
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- checked in nafcorp_kbs_check().
+        $op  = isset( $_POST['op'] ) ? sanitize_key( wp_unslash( $_POST['op'] ) ) : 'list';
+        $id  = isset( $_POST['source'] ) ? absint( $_POST['source'] ) : 0;
+        $res = true;
+        if ( 'add' === $op ) {
+            $res = nafcorp_web_add_source(
+                isset( $_POST['url'] ) ? esc_url_raw( wp_unslash( $_POST['url'] ) ) : '',
+                isset( $_POST['max'] ) ? absint( $_POST['max'] ) : 25,
+                isset( $_POST['refresh'] ) ? sanitize_key( wp_unslash( $_POST['refresh'] ) ) : 'weekly'
+            );
+        } elseif ( 'refresh' === $op ) {
+            $res = nafcorp_web_refresh_now( $id );
+        } elseif ( 'remove' === $op ) {
+            $res = nafcorp_web_remove_source( $id ) ? true : new WP_Error( 'none', __( 'That website was not found.', 'plug-chatbot' ) );
+        } elseif ( 'select' === $op ) {
+            $chosen = isset( $_POST['pages'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['pages'] ) ) : array();
+            $res    = nafcorp_web_source( $id ) ? nafcorp_web_select( $id, $chosen ) : new WP_Error( 'none', __( 'That website was not found.', 'plug-chatbot' ) );
+        } elseif ( 'run' === $op ) {
+            nafcorp_kb_sync_run();
+        } elseif ( 'pages' === $op ) {
+            global $wpdb;
+            $src = nafcorp_web_source( $id );
+            if ( ! $src ) {
+                wp_send_json_error( array( 'error' => __( 'That website was not found.', 'plug-chatbot' ) ), 404 );
+            }
+            $pages = $wpdb->get_results( $wpdb->prepare( "SELECT id, url, title, status, chars, excluded, error FROM %i WHERE source_id = %d AND status IN ('found','queued','synced','excluded','skipped','failed','pending') ORDER BY FIELD(status,'found','queued','synced','excluded','pending','skipped','failed'), id ASC LIMIT %d", nafcorp_table( 'kb_items' ), $id, NAFCORP_WEB_MAX_PAGES * 2 ), ARRAY_A );
+            wp_send_json_success( array( 'source' => array( 'id' => $id, 'url' => $src['url'], 'status' => $src['status'] ), 'pages' => $pages ) );
+        }
+        // phpcs:enable
+        if ( is_wp_error( $res ) ) {
+            wp_send_json_error( array( 'error' => $res->get_error_message() ) );
+        }
+        wp_send_json_success( nafcorp_kbw_state() );
+    }
+}
+add_action( 'wp_ajax_nafcorp_kbw', 'nafcorp_kbw_ajax' );
