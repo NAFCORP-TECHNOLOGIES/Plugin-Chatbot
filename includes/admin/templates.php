@@ -76,6 +76,10 @@ if ( ! function_exists( 'nafcorp_template_keys' ) ) {
             'memory_disclosure',
             'memory_retention_days',
             'memory_fact_types',
+            'store_enabled',
+            'store_add_to_cart',
+            'store_show_out_of_stock',
+            'store_offers',
         );
     }
 }

@@ -597,6 +597,120 @@ jQuery(document).ready(function($) {
     }
     
     // ============================================
+    // STORE CARDS (products, compare, offer)
+    // ============================================
+
+    function storeString(key, fallback) {
+        return (config.strings && config.strings[key]) || fallback;
+    }
+
+    function storeMoney(cents, currency) {
+        const amount = (Number(cents) || 0) / 100;
+        try {
+            return new Intl.NumberFormat(undefined, { style: 'currency', currency: String(currency || 'USD') }).format(amount);
+        } catch (e) {
+            return amount.toFixed(2) + ' ' + String(currency || '');
+        }
+    }
+
+    function storeHttps(url) {
+        return /^https?:\/\//i.test(String(url || '')) ? String(url) : '';
+    }
+
+    function storeLink(label, url, primary) {
+        return $('<a class="nafcorp-store-btn" target="_blank" rel="noopener noreferrer"></a>')
+            .toggleClass('is-primary', !!primary)
+            .attr('href', url)
+            .text(label);
+    }
+
+    function productCard(item) {
+        const card = $('<div class="nafcorp-store-card" role="listitem"></div>');
+        const image = storeHttps(item.image);
+        if (image) {
+            card.append($('<img class="nafcorp-store-img" alt="" loading="lazy">').attr('src', image));
+        } else {
+            card.append('<div class="nafcorp-store-img is-empty" aria-hidden="true"></div>');
+        }
+        card.append($('<p class="nafcorp-store-title"></p>').text(item.title || ''));
+        const price = $('<p class="nafcorp-store-price"></p>').text(storeMoney(item.price, item.currency));
+        if (item.compareAt && item.compareAt > item.price) {
+            price.append(' ', $('<s></s>').text(storeMoney(item.compareAt, item.currency)));
+        }
+        card.append(price);
+        if (!item.inStock) {
+            card.append($('<p class="nafcorp-store-stock"></p>').text(storeString('out_of_stock', 'Out of stock')));
+        }
+        const actions = $('<div class="nafcorp-store-actions"></div>');
+        const url = storeHttps(item.url);
+        if (url) actions.append(storeLink(storeString('view', 'View'), url, false));
+        const cart = storeHttps(item.addToCartUrl);
+        if (cart) actions.append(storeLink(storeString('add_to_cart', 'Add to cart'), cart, true));
+        card.append(actions);
+        return card;
+    }
+
+    function renderStoreExtras(data) {
+        if (!data) return;
+        let added = false;
+
+        if (Array.isArray(data.products) && data.products.length) {
+            const list = $('<div class="nafcorp-store-list" role="list"></div>')
+                .attr('aria-label', storeString('products', 'Products'));
+            data.products.slice(0, 6).forEach(function(item) { list.append(productCard(item)); });
+            chatBox.append(list);
+            added = true;
+        }
+
+        if (data.compare && Array.isArray(data.compare.items) && data.compare.items.length === 2) {
+            const items = data.compare.items;
+            const cheaper = items[0].price === items[1].price ? -1 : (items[0].price < items[1].price ? 0 : 1);
+            const box = $('<div class="nafcorp-store-compare"></div>');
+            items.forEach(function(item, i) {
+                const col = $('<div class="nafcorp-store-compare-col"></div>');
+                const badges = $('<div class="nafcorp-store-badges"></div>');
+                if (i === cheaper) badges.append($('<span class="nafcorp-store-badge"></span>').text(storeString('cheaper', 'Cheaper')));
+                if (item.compareAt && item.compareAt > item.price) badges.append($('<span class="nafcorp-store-badge"></span>').text(storeString('on_sale', 'On sale')));
+                col.append(productCard(item), badges);
+                col.append($('<p class="nafcorp-store-stock is-plain"></p>').text(item.inStock ? storeString('in_stock', 'In stock') : storeString('out_of_stock', 'Out of stock')));
+                if (item.summary) col.append($('<p class="nafcorp-store-summary"></p>').text(item.summary));
+                box.append(col);
+            });
+            chatBox.append(box);
+            added = true;
+        }
+
+        if (data.offer && data.offer.code) {
+            const offer = data.offer;
+            const card = $('<div class="nafcorp-store-offer"></div>');
+            card.append($('<p class="nafcorp-store-offer-title"></p>').text(offer.title || ''));
+            if (offer.note) card.append($('<p class="nafcorp-store-offer-note"></p>').text(offer.note));
+            const row = $('<div class="nafcorp-store-offer-row"></div>');
+            row.append($('<code class="nafcorp-store-code"></code>').text(offer.code));
+            const copy = $('<button type="button" class="nafcorp-store-btn is-primary"></button>').text(storeString('copy_code', 'Copy code'));
+            copy.on('click', function() {
+                const done = function() { copy.text(storeString('copied', 'Copied')); };
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(String(offer.code)).then(done, done);
+                } else {
+                    done();
+                }
+            });
+            row.append(copy);
+            card.append(row);
+            if (offer.endsOn) {
+                card.append($('<p class="nafcorp-store-offer-note"></p>').text(storeString('ends_on', 'Ends %s').replace('%s', offer.endsOn)));
+            }
+            chatBox.append(card);
+            added = true;
+        }
+
+        if (added) {
+            chatBox.animate({ scrollTop: chatBox.prop('scrollHeight') }, 300);
+        }
+    }
+
+    // ============================================
     // VISITOR MEMORY (consent bar, Forget me)
     // ============================================
 
@@ -937,6 +1051,7 @@ function showTypingIndicator() {
 
         // ✅ Normal success flow
         addMessage(response.data.reply, 'bot');
+        renderStoreExtras(response.data);
 
         if (response.data.audio_url) {
             playTtsAudio(response.data.audio_url);

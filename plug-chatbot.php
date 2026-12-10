@@ -45,6 +45,7 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/data.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/chatbot-rules.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/lead-details.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/visitor-memory.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/store.php';
 
 if ( is_admin() ) {
     require_once plugin_dir_path( __FILE__ ) . 'includes/admin/app-pages.php';
@@ -1837,6 +1838,17 @@ if ( ! $nafcorp_pro_is_active ) :
                     'forget_me'             => __( 'Forget me', 'plug-chatbot' ),
                     'memory_on'             => __( 'This chat remembers you to help next time.', 'plug-chatbot' ),
                     'memory_forgotten'      => __( 'Done. This chat will not remember you.', 'plug-chatbot' ),
+                    'view'                  => __( 'View', 'plug-chatbot' ),
+                    'add_to_cart'           => __( 'Add to cart', 'plug-chatbot' ),
+                    'out_of_stock'          => __( 'Out of stock', 'plug-chatbot' ),
+                    'in_stock'              => __( 'In stock', 'plug-chatbot' ),
+                    'on_sale'               => __( 'On sale', 'plug-chatbot' ),
+                    'cheaper'               => __( 'Cheaper', 'plug-chatbot' ),
+                    'copy_code'             => __( 'Copy code', 'plug-chatbot' ),
+                    'copied'                => __( 'Copied', 'plug-chatbot' ),
+                    /* translators: %s: the last day of the offer. */
+                    'ends_on'               => __( 'Ends %s', 'plug-chatbot' ),
+                    'products'              => __( 'Products', 'plug-chatbot' ),
                 ),
             )
         );
@@ -2670,6 +2682,10 @@ if ( ! $nafcorp_pro_is_active ) :
             }
         }
 
+        // Store: product search, compare and offers (WooCommerce).
+        $store = nafcorp_store_settings( $settings );
+        $tools = array_merge( $tools, nafcorp_store_tools( $store ) );
+
         if ( ! empty( $tools ) ) {
             $payload['tools'] = $tools;
             nafcorp_debug_log(
@@ -2690,12 +2706,19 @@ if ( ! $nafcorp_pro_is_active ) :
 
 " . $memory_block;
         }
+        $store_block = nafcorp_store_prompt( $store );
+        if ( '' !== $store_block ) {
+            $base_instructions .= "
+
+" . $store_block;
+        }
         $payload['instructions'] = $enable_guardrails
             ? nafcorp_get_protected_system_prompt( $base_instructions )
             : $base_instructions;
 
-        // Strict mode always searches the knowledge base first (OpenAI).
-        if ( $has_knowledge && 'openai' === $provider && 'strict' === nafcorp_setting( $settings, 'answer_mode' ) && ! nafcorp_is_small_talk( $user_message ) ) {
+        // Strict mode always searches the knowledge base first (OpenAI),
+        // unless the store is on: then the AI picks file or product search.
+        if ( $has_knowledge && ! $store['ready'] && 'openai' === $provider && 'strict' === nafcorp_setting( $settings, 'answer_mode' ) && ! nafcorp_is_small_talk( $user_message ) ) {
             $payload['tool_choice'] = array( 'type' => 'file_search' );
         }
 
@@ -2869,6 +2892,16 @@ if ( ! $nafcorp_pro_is_active ) :
             return;
         }
 
+        // Product search, compare and offers run here, then the AI finishes.
+        $store_extras = array();
+        if ( $store['ready'] ) {
+            $result      = nafcorp_store_follow_up( $result, $payload, $provider, $api_key, $store, $user_message, $store_extras );
+            $followed_id = nafcorp_validate_remote_resource_id( (string) ( $result['id'] ?? '' ) );
+            if ( '' !== $followed_id ) {
+                $response_id = $followed_id;
+            }
+        }
+
         nafcorp_state_set( $response_state_key, $response_id );
 
         $assistant_message = '';
@@ -2892,7 +2925,11 @@ if ( ! $nafcorp_pro_is_active ) :
         $assistant_message = preg_replace( '/\s*(\[\d+\]\s*)+$/', '', $assistant_message );
         $assistant_message = preg_replace( '/  +/', ' ', $assistant_message );
         $assistant_message = trim( $assistant_message );
-        $assistant_message = nafcorp_strict_reply( $settings, $user_message, $assistant_message, $result, $has_knowledge );
+        if ( empty( $store_extras ) ) {
+            $assistant_message = nafcorp_strict_reply( $settings, $user_message, $assistant_message, $result, $has_knowledge );
+        } elseif ( '' === $assistant_message ) {
+            $assistant_message = __( 'Here is what I found:', 'plug-chatbot' );
+        }
 
         if ( $enable_guardrails && $assistant_message !== '' ) {
             $out_check = nafcorp_output_guardrail( $assistant_message );
@@ -2915,6 +2952,9 @@ if ( ! $nafcorp_pro_is_active ) :
             'response_id' => $response_id,
             'audio_url'   => is_array( $tts_result ) ? ( $tts_result['url'] ?? '' ) : '',
             'tts_error'   => is_array( $tts_result ) ? ( $tts_result['error'] ?? '' ) : '',
+            'products'    => $store_extras['products'] ?? array(),
+            'compare'     => $store_extras['compare'] ?? null,
+            'offer'       => $store_extras['offer'] ?? null,
         ] );
     }
 

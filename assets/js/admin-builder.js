@@ -104,7 +104,11 @@
 
 	/* ------------------------------------------------------------ unsaved changes */
 
-	function markDirty() {
+	function markDirty( e ) {
+		// Fields without a name (like "Try a search") are not saved.
+		if ( e && e.target && e.target.matches && e.target.matches( 'input:not([name]), select:not([name]), textarea:not([name])' ) ) {
+			return;
+		}
 		if ( dirty ) {
 			return;
 		}
@@ -310,6 +314,102 @@
 		} );
 		refresh();
 	} );
+
+	/* ------------------------------------------------------------ store offers */
+
+	var addOffer = form.querySelector( '[data-add-offer]' );
+	if ( addOffer ) {
+		addOffer.addEventListener( 'click', function () {
+			var row = form.querySelector( '[data-extra-offer][hidden]' );
+			if ( row ) {
+				row.hidden = false;
+				var input = row.querySelector( 'input[type=text]' );
+				if ( input ) {
+					input.focus();
+				}
+			}
+			addOffer.hidden = ! form.querySelector( '[data-extra-offer][hidden]' );
+		} );
+	}
+
+	/* ------------------------------------------------------------ store: try a search */
+
+	var tryButton = form.querySelector( '[data-store-try]' );
+	var tryInput = form.querySelector( '[data-store-try-input]' );
+	var tryResults = form.querySelector( '[data-store-results]' );
+
+	function money( cents, currency ) {
+		try {
+			return new Intl.NumberFormat( undefined, { style: 'currency', currency: currency } ).format( cents / 100 );
+		} catch ( e ) {
+			return ( cents / 100 ).toFixed( 2 ) + ' ' + currency;
+		}
+	}
+
+	function tryMessage( text ) {
+		var p = document.createElement( 'p' );
+		p.className = 'nafcorp-ui-store-msg';
+		p.textContent = text;
+		tryResults.replaceChildren( p );
+	}
+
+	function runTry() {
+		var query = tryInput.value.trim();
+		if ( ! query ) {
+			return;
+		}
+		tryMessage( s.searching );
+		var body = new FormData();
+		body.append( 'action', 'nafcorp_store_try' );
+		body.append( 'nonce', cfg.storeNonce );
+		body.append( 'query', query );
+		fetch( cfg.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: body } )
+			.then( function ( r ) {
+				return r.json();
+			} )
+			.then( function ( res ) {
+				var products = res && res.success ? res.data.products : [];
+				if ( ! res || ! res.success ) {
+					tryMessage( ( res && res.data && res.data.error ) || s.noProducts );
+					return;
+				}
+				if ( ! products.length ) {
+					tryMessage( s.noProducts );
+					return;
+				}
+				tryResults.replaceChildren();
+				products.forEach( function ( item ) {
+					var card = document.createElement( 'div' );
+					card.className = 'nafcorp-ui-store-card';
+					if ( item.image ) {
+						var img = document.createElement( 'img' );
+						img.src = item.image;
+						img.alt = '';
+						card.appendChild( img );
+					}
+					var name = document.createElement( 'strong' );
+					name.textContent = item.title;
+					var price = document.createElement( 'span' );
+					price.textContent = money( item.price, item.currency ) + ( item.inStock ? '' : ' · ' + s.outOfStock );
+					card.appendChild( name );
+					card.appendChild( price );
+					tryResults.appendChild( card );
+				} );
+			} )
+			.catch( function () {
+				tryMessage( s.noProducts );
+			} );
+	}
+
+	if ( tryButton && tryInput && tryResults ) {
+		tryButton.addEventListener( 'click', runTry );
+		tryInput.addEventListener( 'keydown', function ( e ) {
+			if ( 'Enter' === e.key ) {
+				e.preventDefault();
+				runTry();
+			}
+		} );
+	}
 
 	/* ------------------------------------------------------------ start */
 

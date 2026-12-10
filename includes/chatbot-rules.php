@@ -40,6 +40,10 @@ if ( ! function_exists( 'nafcorp_builder_defaults' ) ) {
             'memory_disclosure'    => '',
             'memory_retention_days' => 90,
             'memory_fact_types'    => array( 'name', 'preferred_contact', 'enquiry_topic' ),
+            'store_enabled'        => false,
+            'store_add_to_cart'    => true,
+            'store_show_out_of_stock' => false,
+            'store_offers'         => array(),
         );
     }
 }
@@ -579,8 +583,8 @@ if ( ! function_exists( 'nafcorp_skill_actions' ) ) {
         return array(
             'priority_ticket' => array( 'label' => __( 'Say sorry and open an urgent ticket', 'plug-chatbot' ), 'ready' => false ),
             'offer_person'    => array( 'label' => __( 'Offer to connect them with a person', 'plug-chatbot' ), 'ready' => false ),
-            'share_offer'     => array( 'label' => __( 'Share an offer that fits', 'plug-chatbot' ), 'ready' => false ),
-            'ask_questions'   => array( 'label' => __( 'Ask a few questions, then suggest products', 'plug-chatbot' ), 'ready' => false ),
+            'share_offer'     => array( 'label' => __( 'Share a store offer', 'plug-chatbot' ), 'ready' => function_exists( 'nafcorp_store_active' ) && nafcorp_store_active() ),
+            'ask_questions'   => array( 'label' => __( 'Ask a few questions, then show products', 'plug-chatbot' ), 'ready' => function_exists( 'nafcorp_store_active' ) && nafcorp_store_active() ),
             'collect_details' => array( 'label' => __( 'Ask for their name and email', 'plug-chatbot' ), 'ready' => true ),
         );
     }
@@ -716,7 +720,7 @@ if ( ! function_exists( 'nafcorp_skill_instruction' ) ) {
     /**
      * The extra instruction for a matched rule, for this message only.
      */
-    function nafcorp_skill_instruction( $rule ) {
+    function nafcorp_skill_instruction( $rule, $settings = null ) {
         if ( ! is_array( $rule ) ) {
             return '';
         }
@@ -734,6 +738,15 @@ if ( ! function_exists( 'nafcorp_skill_instruction' ) ) {
             $do = 'Ask at most two short questions (who it is for, budget or style) and suggest options from your knowledge. ' . $do;
         } elseif ( 'discount' === $rule['kind'] ) {
             $do = 'Never invent a discount or code. ' . $do;
+        }
+
+        // Store actions, when the store is on.
+        $store  = function_exists( 'nafcorp_store_settings' ) ? nafcorp_store_settings( $settings ) : array( 'ready' => false );
+        $action = (string) ( $rule['action'] ?? '' );
+        if ( 'ask_questions' === $action && $store['ready'] ) {
+            $do = 'Act as a personal shopper: ask at most two short questions (who it is for, budget or style), then call search_products.';
+        } elseif ( 'share_offer' === $action && $store['ready'] && nafcorp_store_live_offers( $store ) ) {
+            $do = 'If one of the store offers fits, call share_offer; never invent a discount.';
         }
         return 'SKILL FOR THIS MESSAGE: ' . ( $why[ $rule['kind'] ] ?? '' ) . ' ' . $do;
     }
@@ -946,7 +959,7 @@ if ( ! function_exists( 'nafcorp_build_chat_instructions' ) ) {
 
         $skill = nafcorp_match_skill( $message, nafcorp_setting( $settings, 'skills' ) );
         if ( $skill ) {
-            $text .= "\n" . nafcorp_skill_instruction( $skill ) . "\n";
+            $text .= "\n" . nafcorp_skill_instruction( $skill, $settings ) . "\n";
         }
 
         if ( $has_knowledge ) {

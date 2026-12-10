@@ -156,7 +156,12 @@ if ( ! function_exists( 'nafcorp_builder_assets' ) ) {
                     'leave'       => __( 'You have unsaved changes. Leave anyway?', 'plug-chatbot' ),
                     'voice'       => __( 'AI-generated voice', 'plug-chatbot' ),
                     'online'      => __( 'Online', 'plug-chatbot' ),
+                    'searching'   => __( 'Searching…', 'plug-chatbot' ),
+                    'noProducts'  => __( 'No products found. Try other words.', 'plug-chatbot' ),
+                    'outOfStock'  => __( 'Out of stock', 'plug-chatbot' ),
                 ),
+                'ajaxUrl'  => admin_url( 'admin-ajax.php' ),
+                'storeNonce' => wp_create_nonce( 'nafcorp_store_try' ),
             )
         );
     }
@@ -552,19 +557,78 @@ if ( ! function_exists( 'nafcorp_builder_step_knowledge' ) ) {
 /* ------------------------------------------------------------------ step 4: store */
 
 if ( ! function_exists( 'nafcorp_builder_step_store' ) ) {
-    function nafcorp_builder_step_store() {
-        $woo = class_exists( 'WooCommerce' );
-        nafcorp_builder_card_open( 'tag', __( 'Products in the chat', 'plug-chatbot' ), __( 'Product cards, Add to cart, offers and order status.', 'plug-chatbot' ), 'amber' );
+    function nafcorp_builder_step_store( $s ) {
+        if ( ! nafcorp_store_active() ) {
+            nafcorp_builder_card_open( 'tag', __( 'Products in the chat', 'plug-chatbot' ), __( 'Product cards, Add to cart, comparisons and offers.', 'plug-chatbot' ), 'amber' );
+            ?>
+            <div class="nafcorp-ui-soon">
+                <span class="nafcorp-ui-pill"><?php esc_html_e( 'Needs WooCommerce', 'plug-chatbot' ); ?></span>
+                <p><?php esc_html_e( 'This step is for online stores that use WooCommerce. WooCommerce is not active on this site, so there is nothing to set up here.', 'plug-chatbot' ); ?></p>
+            </div>
+            <?php
+            nafcorp_builder_card_close();
+            return;
+        }
+
+        $store  = nafcorp_store_settings( $s );
+        $offers = $store['offers'];
+        $shown  = count( $offers ) + 1;
+        while ( count( $offers ) < 5 ) {
+            $offers[] = array( 'title' => '', 'code' => '', 'note' => '', 'when' => 'always', 'min_spend' => 0, 'keyword' => '', 'ends_on' => '', 'active' => true );
+        }
+
+        nafcorp_builder_card_open( 'tag', __( 'Products in the chat', 'plug-chatbot' ), __( 'The chatbot searches your WooCommerce products and shows them as cards with price, picture and buttons.', 'plug-chatbot' ) );
+        nafcorp_builder_switch( 'store_enabled', $store['enabled'], __( 'Show products in the chat', 'plug-chatbot' ), __( 'Product search runs on this site. Your AI service only sees product names and prices.', 'plug-chatbot' ) );
         ?>
-        <div class="nafcorp-ui-soon">
-            <span class="nafcorp-ui-pill"><?php esc_html_e( 'Coming in a later update', 'plug-chatbot' ); ?></span>
-            <p>
-                <?php
-                echo $woo
-                    ? esc_html__( 'WooCommerce is active on this site. A later update will let the chatbot show your real products, prices and stock, and check order status.', 'plug-chatbot' )
-                    : esc_html__( 'This step is for online stores that use WooCommerce. WooCommerce is not active on this site, so there is nothing to set up here.', 'plug-chatbot' );
-                ?>
-            </p>
+        <div data-show-when="store_enabled=1">
+            <?php
+            nafcorp_builder_switch( 'store_add_to_cart', $store['add_to_cart'], __( 'Add to cart button', 'plug-chatbot' ), __( 'For simple products that are in stock.', 'plug-chatbot' ) );
+            nafcorp_builder_switch( 'store_show_out_of_stock', $store['show_out_of_stock'], __( 'Show products that are out of stock', 'plug-chatbot' ) );
+            ?>
+            <div class="nafcorp-ui-field nafcorp-ui-store-try">
+                <label for="nafcorp-b-store-try"><?php esc_html_e( 'Try a search', 'plug-chatbot' ); ?></label>
+                <div class="nafcorp-ui-inline">
+                    <input type="search" id="nafcorp-b-store-try" placeholder="<?php esc_attr_e( 'For example: red shoes', 'plug-chatbot' ); ?>" data-store-try-input>
+                    <button type="button" class="nafcorp-ui-btn" data-store-try><?php esc_html_e( 'Search', 'plug-chatbot' ); ?></button>
+                </div>
+                <div class="nafcorp-ui-store-results" data-store-results aria-live="polite"></div>
+            </div>
+        </div>
+        <?php
+        nafcorp_builder_card_close();
+
+        nafcorp_builder_card_open( 'sparkles', __( 'Store offers', 'plug-chatbot' ), __( 'Up to 5 discount codes the chatbot may share. It never makes up a code.', 'plug-chatbot' ), 'green' );
+        ?>
+        <div class="nafcorp-ui-offers" data-show-when="store_enabled=1">
+            <?php foreach ( $offers as $i => $offer ) : ?>
+                <?php $base = 'store_offers[' . (int) $i . ']'; ?>
+                <fieldset class="nafcorp-ui-offer" <?php echo $i >= $shown ? 'hidden data-extra-offer' : ''; ?>>
+                    <legend>
+                        <?php /* translators: %d: offer number. */ echo esc_html( sprintf( __( 'Offer %d', 'plug-chatbot' ), $i + 1 ) ); ?>
+                        <label class="nafcorp-ui-offer-on"><input type="checkbox" name="<?php echo esc_attr( $base ); ?>[active]" value="1" <?php checked( $offer['active'] ); ?>> <?php esc_html_e( 'On', 'plug-chatbot' ); ?></label>
+                    </legend>
+                    <div class="nafcorp-ui-fields nafcorp-ui-fields-2">
+                        <p class="nafcorp-ui-field"><label><?php esc_html_e( 'Title', 'plug-chatbot' ); ?><input type="text" name="<?php echo esc_attr( $base ); ?>[title]" maxlength="80" value="<?php echo esc_attr( $offer['title'] ); ?>" placeholder="<?php echo esc_attr( 0 === $i ? __( '10% off your first order', 'plug-chatbot' ) : '' ); ?>"></label></p>
+                        <p class="nafcorp-ui-field"><label><?php esc_html_e( 'Code', 'plug-chatbot' ); ?><input type="text" name="<?php echo esc_attr( $base ); ?>[code]" maxlength="30" value="<?php echo esc_attr( $offer['code'] ); ?>" placeholder="<?php echo esc_attr( 0 === $i ? 'WELCOME10' : '' ); ?>"></label></p>
+                    </div>
+                    <p class="nafcorp-ui-field"><label><?php esc_html_e( 'Short note (optional)', 'plug-chatbot' ); ?><input type="text" name="<?php echo esc_attr( $base ); ?>[note]" maxlength="140" value="<?php echo esc_attr( $offer['note'] ); ?>"></label></p>
+                    <div class="nafcorp-ui-fields nafcorp-ui-fields-3">
+                        <p class="nafcorp-ui-field"><label><?php esc_html_e( 'When to share', 'plug-chatbot' ); ?>
+                            <select name="<?php echo esc_attr( $base ); ?>[when]">
+                                <option value="always" <?php selected( $offer['when'], 'always' ); ?>><?php esc_html_e( 'When it fits', 'plug-chatbot' ); ?></option>
+                                <option value="min_spend" <?php selected( $offer['when'], 'min_spend' ); ?>><?php esc_html_e( 'Spending at least…', 'plug-chatbot' ); ?></option>
+                                <option value="keyword" <?php selected( $offer['when'], 'keyword' ); ?>><?php esc_html_e( 'Visitor mentions a word', 'plug-chatbot' ); ?></option>
+                            </select>
+                        </label></p>
+                        <p class="nafcorp-ui-field"><label><?php esc_html_e( 'Amount or word', 'plug-chatbot' ); ?><input type="text" name="<?php echo esc_attr( $base ); ?>[rule]" maxlength="40" value="<?php echo esc_attr( 'min_spend' === $offer['when'] ? (string) $offer['min_spend'] : $offer['keyword'] ); ?>"></label></p>
+                        <p class="nafcorp-ui-field"><label><?php esc_html_e( 'Last day (optional)', 'plug-chatbot' ); ?><input type="date" name="<?php echo esc_attr( $base ); ?>[ends_on]" value="<?php echo esc_attr( $offer['ends_on'] ); ?>"></label></p>
+                    </div>
+                </fieldset>
+            <?php endforeach; ?>
+            <?php if ( $shown < 5 ) : ?>
+                <button type="button" class="nafcorp-ui-btn" data-add-offer><?php esc_html_e( '+ Add another offer', 'plug-chatbot' ); ?></button>
+            <?php endif; ?>
+            <p class="nafcorp-ui-help"><?php esc_html_e( 'An offer needs a title and a code (3–30 letters, numbers, - or _). Create the same code as a coupon in WooCommerce so it works at checkout.', 'plug-chatbot' ); ?></p>
         </div>
         <?php
         nafcorp_builder_card_close();
@@ -882,7 +946,7 @@ if ( ! function_exists( 'nafcorp_builder_step_actions' ) ) {
         }
         echo '</div>';
         ?>
-        <p class="nafcorp-ui-help"><?php esc_html_e( 'Urgent tickets, a person, offers and product suggestions arrive in later updates. Until then those rules ask the visitor for their name and email so your team can follow up.', 'plug-chatbot' ); ?></p>
+        <p class="nafcorp-ui-help"><?php esc_html_e( 'Offers and product suggestions work when the Store step is on. Urgent tickets and offering a person arrive in later updates; until then those rules ask the visitor for their name and email so your team can follow up.', 'plug-chatbot' ); ?></p>
         <?php
         nafcorp_builder_card_close();
 
@@ -1105,6 +1169,23 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $settings['memory_retention_days'] = in_array( $days, nafcorp_memory_retention_choices(), true ) ? $days : 90;
         $types                             = isset( $post['memory_fact_types'] ) && is_array( $post['memory_fact_types'] ) ? array_map( 'sanitize_key', $post['memory_fact_types'] ) : array();
         $settings['memory_fact_types']     = array_values( array_intersect( array_keys( nafcorp_memory_fact_types() ), $types ) );
+
+        // Store.
+        $settings['store_enabled']           = $on( 'store_enabled' );
+        $settings['store_add_to_cart']       = $on( 'store_add_to_cart' );
+        $settings['store_show_out_of_stock'] = $on( 'store_show_out_of_stock' );
+        $offers                              = array();
+        foreach ( isset( $post['store_offers'] ) && is_array( $post['store_offers'] ) ? $post['store_offers'] : array() as $offer ) {
+            if ( ! is_array( $offer ) ) {
+                continue;
+            }
+            $rule              = isset( $offer['rule'] ) ? sanitize_text_field( (string) $offer['rule'] ) : '';
+            $offer['min_spend'] = is_numeric( $rule ) ? (float) $rule : 0;
+            $offer['keyword']   = $rule;
+            $offer['active']    = ! empty( $offer['active'] );
+            $offers[]           = $offer;
+        }
+        $settings['store_offers'] = nafcorp_store_normalize_offers( $offers );
 
         // Actions.
         $settings['skills'] = nafcorp_normalize_skills( isset( $post['skills'] ) && is_array( $post['skills'] ) ? array_values( $post['skills'] ) : array() );
