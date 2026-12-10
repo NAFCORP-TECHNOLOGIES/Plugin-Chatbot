@@ -636,11 +636,37 @@
             codeInterpreter.addEventListener('change', saveTools);
         }
 
+        // Inside the AI Builder the Knowledge step may be hidden: list the
+        // files only when it is shown, and keep Enter from saving the builder.
+        if (config.embedded) {
+            qsa('[data-kb-embed] input:not([type="checkbox"]):not([type="file"])').forEach(function (input) {
+                input.addEventListener('keydown', function (event) {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                    }
+                });
+            });
+        }
+
         updateProviderUI();
-        loadFiles();
+        if (config.embedded && 'IntersectionObserver' in window) {
+            var observer = new window.IntersectionObserver(function (entries) {
+                if (entries.some(function (entry) { return entry.isIntersecting; })) {
+                    observer.disconnect();
+                    loadFiles();
+                }
+            }, { rootMargin: '100000px 0px' }); // a hidden step never intersects, a shown one always does
+            observer.observe(filesContainer);
+        } else {
+            loadFiles();
+        }
     }
 
     ready(function () {
+        if (config.embedded) {
+            initializeKnowledgeBase();
+            return;
+        }
         initializeSettingsTabs();
         initializeProviderSelection();
         initializeLivePreview();

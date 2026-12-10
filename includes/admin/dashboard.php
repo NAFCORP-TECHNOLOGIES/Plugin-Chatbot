@@ -1143,7 +1143,7 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
         <?php nafcorp_dash_section( __( 'What visitors need', 'plug-chatbot' ), __( 'Gaps to fill, and chats that needed your team', 'plug-chatbot' ) ); ?>
         <div class="nafcorp-ui-row is-wide">
             <section class="nafcorp-ui-card">
-                <?php nafcorp_app_card_head( 'lightbulb', __( "Questions it couldn't answer", 'plug-chatbot' ), $label . ' · ' . __( 'add the answer to your knowledge once and the chatbot uses it from then on', 'plug-chatbot' ), nafcorp_app_url( 'nafcorp-ai-intake-knowledge' ), __( 'Knowledge', 'plug-chatbot' ), 'amber' ); ?>
+                <?php nafcorp_app_card_head( 'lightbulb', __( "Questions it couldn't answer", 'plug-chatbot' ), $label . ' · ' . __( 'add the answer to your knowledge once and the chatbot uses it from then on', 'plug-chatbot' ), nafcorp_app_knowledge_url(), __( 'Knowledge', 'plug-chatbot' ), 'amber' ); ?>
                 <?php if ( ! $d['unanswered'] ) : ?>
                     <div class="nafcorp-ui-empty"><strong><?php esc_html_e( 'Nothing unanswered', 'plug-chatbot' ); ?></strong><?php esc_html_e( 'Questions the chatbot had no information for will show here.', 'plug-chatbot' ); ?></div>
                 <?php else : ?>
@@ -1156,7 +1156,7 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
                                 </div>
                                 <span class="nafcorp-ui-list-actions">
                                     <a class="nafcorp-ui-btn" href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-conversations', array( 'conversation' => (int) $item['conversation_id'] ) ) ); ?>"><?php esc_html_e( 'View chat', 'plug-chatbot' ); ?></a>
-                                    <a class="nafcorp-ui-btn" href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-knowledge' ) ); ?>">+ <?php esc_html_e( 'Add the answer', 'plug-chatbot' ); ?></a>
+                                    <a class="nafcorp-ui-btn" href="<?php echo esc_url( nafcorp_app_knowledge_url() ); ?>">+ <?php esc_html_e( 'Add the answer', 'plug-chatbot' ); ?></a>
                                 </span>
                             </li>
                         <?php endforeach; ?>

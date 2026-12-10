@@ -746,14 +746,18 @@ if ( ! function_exists( 'nafcorp_admin_render_knowledge' ) ) {
      * Render the simplified Knowledge Base page.
      *
      * @param array $settings Plugin settings.
+     * @param bool  $embedded True inside the AI Builder Knowledge step: no page
+     *                        header and no tools card (the step has its own).
      * @return void
      */
-    function nafcorp_admin_render_knowledge( $settings ) {
+    function nafcorp_admin_render_knowledge( $settings, $embedded = false ) {
         $provider       = nafcorp_get_ai_provider( $settings );
         $openai_logo_url = trailingslashit( NAFCORP_AI_INTAKE_URL ) . 'assets/images/openai-logo.svg';
         $grok_logo_url   = trailingslashit( NAFCORP_AI_INTAKE_URL ) . 'assets/images/grok-logo.svg';
+        if ( ! $embedded ) {
+            nafcorp_admin_page_header( __( 'Business knowledge', 'plug-chatbot' ), __( 'Give your AI the right information', 'plug-chatbot' ), __( 'Upload the documents customers ask about most, then choose which files the assistant should use when answering questions.', 'plug-chatbot' ) );
+        }
         ?>
-        <?php nafcorp_admin_page_header( __( 'Business knowledge', 'plug-chatbot' ), __( 'Give your AI the right information', 'plug-chatbot' ), __( 'Upload the documents customers ask about most, then choose which files the assistant should use when answering questions.', 'plug-chatbot' ) ); ?>
 
         <div class="nafcorp-kb-provider-switch" role="radiogroup" aria-label="<?php esc_attr_e( 'Knowledge provider', 'plug-chatbot' ); ?>">
             <button type="button" class="nafcorp-kb-provider<?php echo 'openai' === $provider ? ' is-active' : ''; ?>" data-kb-provider="openai" aria-pressed="<?php echo 'openai' === $provider ? 'true' : 'false'; ?>"><span class="nafcorp-provider-mark" aria-hidden="true"><img src="<?php echo esc_url( $openai_logo_url ); ?>" alt=""></span><span><strong><?php esc_html_e( 'OpenAI Business Knowledge', 'plug-chatbot' ); ?></strong><small><?php esc_html_e( 'Files available to your OpenAI assistant', 'plug-chatbot' ); ?></small></span></button>
@@ -763,7 +767,7 @@ if ( ! function_exists( 'nafcorp_admin_render_knowledge' ) ) {
 
         <div id="nafcorp-kb-status" class="nafcorp-kb-status" role="status" aria-live="polite"></div>
 
-        <div class="nafcorp-kb-layout">
+        <div class="nafcorp-kb-layout<?php echo $embedded ? ' is-embedded' : ''; ?>">
             <div class="nafcorp-kb-primary">
                 <article class="nafcorp-settings-card">
                     <div class="nafcorp-card-heading">
@@ -824,6 +828,7 @@ if ( ! function_exists( 'nafcorp_admin_render_knowledge' ) ) {
             </div>
 
             <aside class="nafcorp-kb-secondary">
+                <?php if ( ! $embedded ) : ?>
                 <article class="nafcorp-settings-card">
                     <div class="nafcorp-card-heading">
                         <span class="nafcorp-card-icon"><span class="dashicons dashicons-superhero" aria-hidden="true"></span></span>
@@ -841,6 +846,7 @@ if ( ! function_exists( 'nafcorp_admin_render_knowledge' ) ) {
                     </div>
                     <p class="nafcorp-autosave-note"><span class="dashicons dashicons-saved" aria-hidden="true"></span><?php esc_html_e( 'Changes on this page are saved automatically.', 'plug-chatbot' ); ?></p>
                 </article>
+                <?php endif; ?>
                 <div id="nafcorp-kb-provider-note" class="nafcorp-callout is-info"><span class="dashicons dashicons-lightbulb" aria-hidden="true"></span><div><strong><?php esc_html_e( 'Use customer-ready content', 'plug-chatbot' ); ?></strong><p><?php esc_html_e( 'Upload current, approved information. Clear service guides, FAQs, pricing notes, and policies usually produce the most useful customer answers.', 'plug-chatbot' ); ?></p></div></div>
             </aside>
         </div>

@@ -653,3 +653,40 @@
 	margin: 6px 0 0 18px;
 	list-style: disc;
 }
+
+/* Knowledge inside the AI Builder Knowledge step: one column. */
+.nafcorp-kb-embed {
+    --nafcorp-bg: #f4f7f2;
+    --nafcorp-card: #ffffff;
+    --nafcorp-text: #111827;
+    --nafcorp-muted: #667085;
+    --nafcorp-border: #dde6da;
+    --nafcorp-border-strong: #c5d2c1;
+    --nafcorp-primary: #2d851a;
+    --nafcorp-primary-dark: #236813;
+    --nafcorp-primary-soft: #eef8eb;
+    --nafcorp-success: #18794e;
+    --nafcorp-success-soft: #eaf8f1;
+    --nafcorp-warning: #a15c00;
+    --nafcorp-warning-soft: #fff6e6;
+    --nafcorp-info: #2d751d;
+    --nafcorp-info-soft: #f0f8ed;
+    --nafcorp-danger: #b42318;
+    --nafcorp-shadow: 0 12px 32px rgba(16, 24, 40, 0.07);
+    color: var(--nafcorp-text);
+    margin-top: 18px;
+}
+.nafcorp-kb-embed *,
+.nafcorp-kb-embed *::before,
+.nafcorp-kb-embed *::after { box-sizing: border-box; }
+.nafcorp-kb-embed .nafcorp-kb-provider-switch { margin-top: 0; max-width: none; padding-right: 32px; }
+.nafcorp-kb-embed .nafcorp-kb-provider-help { right: 0; }
+.nafcorp-kb-layout.is-embedded { grid-template-columns: 1fr; }
+.nafcorp-kb-layout.is-embedded .nafcorp-kb-secondary { position: static; }
+@media (max-width: 782px) {
+    /* Tips open to the left on phones so they stay on screen. */
+    .nafcorp-kb-embed .nafcorp-info-tooltip { left: auto; right: -8px; transform: translate(0, 5px); }
+    .nafcorp-kb-embed .nafcorp-info-tooltip::after { left: auto; right: 12px; transform: none; }
+    .nafcorp-kb-embed .nafcorp-info-tip:hover .nafcorp-info-tooltip,
+    .nafcorp-kb-embed .nafcorp-info-tip:focus-within .nafcorp-info-tooltip { transform: translate(0, 0); }
+}

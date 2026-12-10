@@ -45,9 +45,12 @@ if ( ! function_exists( 'nafcorp_app_pages' ) ) {
                 'title'  => __( 'AI Builder', 'plug-chatbot' ),
                 'render' => 'nafcorp_app_render_builder',
             ),
+            // Knowledge lives in the AI Builder Knowledge step (same as the
+            // app). The old address still works and opens that step.
             'nafcorp-ai-intake-knowledge'     => array(
                 'title'  => __( 'Knowledge', 'plug-chatbot' ),
                 'render' => 'nafcorp_app_render_knowledge',
+                'hidden' => true,
             ),
             'nafcorp-ai-intake-site-settings' => array(
                 'title'  => __( 'Settings', 'plug-chatbot' ),
@@ -74,8 +77,38 @@ if ( ! function_exists( 'nafcorp_app_register_menu' ) ) {
         );
 
         foreach ( nafcorp_app_pages() as $slug => $page ) {
-            add_submenu_page( NAFCORP_APP_DASHBOARD, $page['title'], $page['title'], 'manage_options', $slug, $page['render'] );
+            if ( empty( $page['hidden'] ) ) {
+                add_submenu_page( NAFCORP_APP_DASHBOARD, $page['title'], $page['title'], 'manage_options', $slug, $page['render'] );
+            }
         }
+
+        // The old Knowledge address (bookmarks, older links) opens the AI
+        // Builder Knowledge step. Done here, before WordPress checks the page.
+        $page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only picks where to go.
+        if ( 'nafcorp-ai-intake-knowledge' === $page && current_user_can( 'manage_options' ) ) {
+            nafcorp_app_open_knowledge_step();
+        }
+    }
+}
+
+if ( ! function_exists( 'nafcorp_app_knowledge_url' ) ) {
+    /**
+     * The AI Builder Knowledge step.
+     *
+     * @return string
+     */
+    function nafcorp_app_knowledge_url() {
+        return nafcorp_app_url( 'nafcorp-ai-intake-settings', array( 'step' => 'knowledge' ) );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_app_open_knowledge_step' ) ) {
+    /**
+     * The old Knowledge page opens the AI Builder Knowledge step.
+     */
+    function nafcorp_app_open_knowledge_step() {
+        wp_safe_redirect( nafcorp_app_knowledge_url() );
+        exit;
     }
 }
 

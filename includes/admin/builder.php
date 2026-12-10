@@ -127,12 +127,46 @@ if ( ! function_exists( 'nafcorp_builder_libraries' ) ) {
 
 /* ------------------------------------------------------------------ assets */
 
+if ( ! function_exists( 'nafcorp_builder_knowledge_assets' ) ) {
+    /**
+     * Files, upload and Write a Knowledge Page inside the Knowledge step.
+     * Only for the live chatbot: uploads always go to the live library.
+     */
+    function nafcorp_builder_knowledge_assets() {
+        if ( '' !== nafcorp_template_editing_id() ) {
+            return;
+        }
+        $root     = dirname( __DIR__, 2 );
+        $css_ver  = NAFCORP_AI_INTAKE_VERSION . ( is_readable( $root . '/assets/css/admin-settings.css' ) ? '.' . filemtime( $root . '/assets/css/admin-settings.css' ) : '' );
+        $js_ver   = NAFCORP_AI_INTAKE_VERSION . ( is_readable( $root . '/assets/js/admin-settings.js' ) ? '.' . filemtime( $root . '/assets/js/admin-settings.js' ) : '' );
+        $settings = get_option( 'nafcorp_ai_intake_settings', array() );
+        $settings = is_array( $settings ) ? $settings : array();
+        wp_enqueue_style( 'nafcorp-admin-settings', NAFCORP_AI_INTAKE_URL . 'assets/css/admin-settings.css', array(), $css_ver );
+        wp_enqueue_script( 'nafcorp-admin-settings', NAFCORP_AI_INTAKE_URL . 'assets/js/admin-settings.js', array(), $js_ver, true );
+        wp_localize_script(
+            'nafcorp-admin-settings',
+            'nafcorpAdminPage',
+            array(
+                'ajaxUrl'             => admin_url( 'admin-ajax.php' ),
+                'currentPage'         => 'nafcorp-ai-intake-settings',
+                'embedded'            => true,
+                'kbNonce'             => wp_create_nonce( 'nafcorp_kb_nonce' ),
+                'selectedProvider'    => nafcorp_get_ai_provider( $settings ),
+                'activeProvider'      => nafcorp_get_active_ai_provider( $settings ),
+                'hasXaiManagementKey' => '' !== nafcorp_get_xai_management_api_key_plain(),
+                'providerTools'       => array(),
+            )
+        );
+    }
+}
+
 if ( ! function_exists( 'nafcorp_builder_assets' ) ) {
     function nafcorp_builder_assets() {
         if ( 'nafcorp-ai-intake-settings' !== nafcorp_app_current_page() || ! current_user_can( 'manage_options' ) ) {
             return;
         }
         wp_enqueue_media();
+        nafcorp_builder_knowledge_assets();
         $file = dirname( __DIR__, 2 ) . '/assets/js/admin-builder.js';
         $ver  = NAFCORP_AI_INTAKE_VERSION . ( is_readable( $file ) ? '.' . filemtime( $file ) : '' );
         wp_enqueue_script( 'nafcorp-admin-builder', NAFCORP_AI_INTAKE_URL . 'assets/js/admin-builder.js', array(), $ver, true );
@@ -514,6 +548,7 @@ if ( ! function_exists( 'nafcorp_builder_step_knowledge' ) ) {
                     echo esc_html( sprintf( __( '%s library', 'plug-chatbot' ), $label ) );
                     ?>
                 </label>
+                <input type="hidden" name="<?php echo esc_attr( $key ); ?>_was" value="<?php echo esc_attr( $current ); ?>">
                 <select id="nafcorp-b-lib-<?php echo esc_attr( $provider ); ?>" name="<?php echo esc_attr( $key ); ?>">
                     <option value=""><?php esc_html_e( 'None yet (made when you upload the first file)', 'plug-chatbot' ); ?></option>
                     <?php foreach ( $libs as $id => $used_by ) : ?>
@@ -532,13 +567,13 @@ if ( ! function_exists( 'nafcorp_builder_step_knowledge' ) ) {
         <p class="nafcorp-ui-help">
             <?php
             echo $editing
-                ? esc_html__( 'Uploads on the Knowledge page always go to the live template’s library. To fill this template’s library, set it as active first, or pick a library another template already uses.', 'plug-chatbot' )
-                : esc_html__( 'Upload and manage files on the Knowledge page.', 'plug-chatbot' );
+                ? esc_html__( 'Files can only be added to the live chatbot. To add files to this template, set it as active first, or pick a library another template already uses.', 'plug-chatbot' )
+                : esc_html__( 'A new library is made when you add the first file below.', 'plug-chatbot' );
             ?>
-            <a href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-knowledge' ) ); ?>"><?php esc_html_e( 'Open Knowledge', 'plug-chatbot' ); ?></a>
         </p>
         <?php
         nafcorp_builder_card_close();
+
 
         nafcorp_builder_card_open( 'zap', __( 'Answering tools', 'plug-chatbot' ), __( 'How the AI may use your files.', 'plug-chatbot' ), 'blue' );
         foreach ( array( 'openai', 'xai' ) as $provider ) {
@@ -551,6 +586,13 @@ if ( ! function_exists( 'nafcorp_builder_step_knowledge' ) ) {
         <p class="nafcorp-ui-warn" data-show-when="answer_mode=strict"><?php esc_html_e( 'Strict mode is on (Behaviour step). Without a library and file search, the chatbot can only answer from its instructions.', 'plug-chatbot' ); ?></p>
         <?php
         nafcorp_builder_card_close();
+
+        if ( ! $editing ) {
+            require_once __DIR__ . '/settings-page.php';
+            echo '<div class="nafcorp-kb-embed" data-kb-embed>';
+            nafcorp_admin_render_knowledge( $s, true );
+            echo '</div>';
+        }
     }
 }
 
@@ -1115,7 +1157,14 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
 
         // Knowledge.
         foreach ( array( 'openai_vector_store_id', 'xai_collection_id' ) as $key ) {
-            $settings[ $key ] = nafcorp_validate_remote_resource_id( $text( $key ) );
+            $posted = nafcorp_validate_remote_resource_id( $text( $key ) );
+            // Unchanged in the form: keep the saved value, because adding the
+            // first file on this page can make a new library meanwhile.
+            if ( $posted !== nafcorp_validate_remote_resource_id( $text( $key . '_was' ) ) ) {
+                $settings[ $key ] = $posted;
+            } else {
+                $settings[ $key ] = nafcorp_validate_remote_resource_id( (string) ( $settings[ $key ] ?? '' ) );
+            }
         }
         foreach ( array( 'openai', 'xai' ) as $p ) {
             $settings[ $p . '_enable_file_search' ]      = $on( $p . '_enable_file_search' );
