@@ -190,7 +190,7 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 * New "Write a Knowledge Page" in the Knowledge step: turn rough notes into a clear page with your AI service (up to 10 a day), review it, and add it to your knowledge.
 * New: every chat message is saved as it arrives, in new conversation, message and lead tables in your WordPress database.
 * New Dashboard for the last 7, 30, 90 or 180 days or your own dates: conversations, leads, team reply time, resolved by AI, helpful replies, time saved by AI, trends, a daily chart of new and returning visitors, conversion funnel, top questions, questions the chatbot could not answer, chats passed to your team, topics, busiest hours, where leads came from, starter questions, campaigns (utm_campaign), visitor languages and countries, and recent leads. Export it as CSV.
-* New Conversations page: read every chat, filter open or closed, search, and delete.
+* New Conversations inbox: reply to visitors yourself, take a chat over from the AI and hand it back, assign chats, set priority, add private notes and tags, use saved replies, see the visitor's details, lead score and earlier chats, and get new messages without reloading. Views for Waiting, Mine, Unassigned, Open and Closed.
 * New Leads page: search, filter by status, mark Qualified or Not qualified, and download a CSV.
 * Chats saved by earlier versions are copied into the new pages automatically.
 * The privacy exporter and eraser, retention clean-up and uninstall cover the new tables.

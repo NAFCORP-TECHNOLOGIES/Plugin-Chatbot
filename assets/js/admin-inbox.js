@@ -1,0 +1,264 @@
+/**
+ * Plug ChatBot Conversations inbox: live updates, reply without reload,
+ * saved replies picker, Chat / Private notes tabs.
+ */
+( function () {
+	'use strict';
+
+	var cfg = window.nafcorpInbox;
+	if ( ! cfg ) {
+		return;
+	}
+
+	/* ---------- small forms: confirm + submit on change */
+	document.querySelectorAll( 'form[data-confirm]' ).forEach( function ( form ) {
+		form.addEventListener( 'submit', function ( e ) {
+			if ( ! window.confirm( form.getAttribute( 'data-confirm' ) ) ) {
+				e.preventDefault();
+			}
+		} );
+	} );
+	document.querySelectorAll( '[data-autosubmit]' ).forEach( function ( field ) {
+		field.addEventListener( 'change', function () {
+			if ( field.form ) {
+				field.form.submit();
+			}
+		} );
+	} );
+
+	/* ---------- Chat / Private notes tabs */
+	var tabs = document.querySelectorAll( '.nafcorp-ui-panes [data-pane]' );
+	tabs.forEach( function ( tab ) {
+		tab.addEventListener( 'click', function ( e ) {
+			e.preventDefault();
+			var name = tab.getAttribute( 'data-pane' );
+			tabs.forEach( function ( t ) {
+				var on = t === tab;
+				t.classList.toggle( 'is-current', on );
+				t.setAttribute( 'aria-selected', on ? 'true' : 'false' );
+			} );
+			document.querySelectorAll( '[data-pane-body]' ).forEach( function ( body ) {
+				body.hidden = body.getAttribute( 'data-pane-body' ) !== name;
+			} );
+			if ( 'chat' === name ) {
+				scrollThread();
+			}
+		} );
+	} );
+
+	/* ---------- thread */
+	var thread = document.querySelector( '[data-inbox-thread]' );
+	var lastId = parseInt( cfg.lastId, 10 ) || 0;
+	var since = cfg.since || '';
+
+	function scrollThread() {
+		if ( thread ) {
+			thread.scrollTop = thread.scrollHeight;
+		}
+	}
+
+	function addMessage( m ) {
+		if ( ! thread || thread.querySelector( '[data-id="' + m.id + '"]' ) ) {
+			return;
+		}
+		var li = document.createElement( 'li' );
+		li.className = 'nafcorp-ui-msg is-' + m.sender;
+		li.setAttribute( 'data-id', String( m.id ) );
+		if ( 'system' === m.sender ) {
+			var line = document.createElement( 'span' );
+			line.textContent = m.body;
+			li.appendChild( line );
+		} else {
+			var who = document.createElement( 'span' );
+			who.className = 'nafcorp-ui-msg-who';
+			who.textContent = m.who;
+			var time = document.createElement( 'time' );
+			time.setAttribute( 'datetime', m.iso );
+			time.textContent = m.time;
+			who.appendChild( time );
+			var body = document.createElement( 'div' );
+			body.className = 'nafcorp-ui-msg-body';
+			m.body.split( '\n' ).forEach( function ( part, i ) {
+				if ( i > 0 ) {
+					body.appendChild( document.createElement( 'br' ) );
+				}
+				body.appendChild( document.createTextNode( part ) );
+			} );
+			li.appendChild( who );
+			li.appendChild( body );
+		}
+		thread.appendChild( li );
+		lastId = Math.max( lastId, m.id );
+	}
+
+	function applyPayload( data ) {
+		var nearBottom = thread && thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
+		( data.messages || [] ).forEach( addMessage );
+		if ( data.messages && data.messages.length && nearBottom ) {
+			scrollThread();
+		}
+		if ( data.state ) {
+			var state = document.querySelector( '[data-inbox-state]' );
+			if ( state && 'closed' === data.state.status ) {
+				state.textContent = cfg.text.closed;
+			}
+		}
+		if ( data.listChanged && ! ( data.messages && data.messages.length ) ) {
+			var live = document.querySelector( '[data-inbox-live]' );
+			if ( live ) {
+				live.hidden = false;
+			}
+		}
+		if ( data.since ) {
+			since = data.since;
+		}
+	}
+
+	function post( action, fields ) {
+		var body = new FormData();
+		body.append( 'action', action );
+		Object.keys( fields ).forEach( function ( k ) {
+			body.append( k, fields[ k ] );
+		} );
+		return fetch( cfg.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: body } ).then( function ( r ) {
+			return r.json();
+		} );
+	}
+
+	scrollThread();
+
+	/* ---------- live updates (paused while the tab is hidden) */
+	var busy = false;
+	function poll() {
+		if ( busy || document.hidden ) {
+			return;
+		}
+		busy = true;
+		post( 'nafcorp_inbox_poll', {
+			nonce: cfg.nonce,
+			conversation: cfg.conversation,
+			after: lastId,
+			since: since
+		} ).then( function ( res ) {
+			if ( res && res.success ) {
+				applyPayload( res.data );
+			}
+		} ).catch( function () {} ).then( function () {
+			busy = false;
+		} );
+	}
+	window.setInterval( poll, parseInt( cfg.interval, 10 ) || 5000 );
+	document.addEventListener( 'visibilitychange', function () {
+		if ( ! document.hidden ) {
+			poll();
+		}
+	} );
+
+	/* ---------- reply */
+	var form = document.querySelector( 'form.nafcorp-ui-reply' );
+	var box = document.getElementById( 'nafcorp-reply-body' );
+	var status = document.querySelector( '[data-reply-status]' );
+
+	if ( form && box ) {
+		form.addEventListener( 'submit', function ( e ) {
+			e.preventDefault();
+			var text = box.value.trim();
+			if ( ! text ) {
+				box.focus();
+				return;
+			}
+			var fd = new FormData( form );
+			var fields = {};
+			fd.forEach( function ( v, k ) {
+				fields[ k ] = v;
+			} );
+			delete fields.action;
+			fields.after = lastId;
+			var button = form.querySelector( 'button[type="submit"]' );
+			button.disabled = true;
+			status.textContent = cfg.text.sending;
+			post( 'nafcorp_inbox_reply', fields ).then( function ( res ) {
+				if ( res && res.success ) {
+					box.value = '';
+					status.textContent = cfg.text.sent;
+					applyPayload( res.data );
+					scrollThread();
+					var hint = form.querySelector( '.nafcorp-ui-reply-hint' );
+					if ( hint ) {
+						hint.remove();
+					}
+					var state = document.querySelector( '[data-inbox-state]' );
+					if ( state ) {
+						state.textContent = cfg.text.team;
+					}
+				} else {
+					status.textContent = ( res && res.data && res.data.error ) || cfg.text.failed;
+				}
+			} ).catch( function () {
+				status.textContent = cfg.text.failed;
+			} ).then( function () {
+				button.disabled = false;
+				box.focus();
+			} );
+		} );
+
+		box.addEventListener( 'keydown', function ( e ) {
+			if ( 'Enter' === e.key && ( e.ctrlKey || e.metaKey ) ) {
+				e.preventDefault();
+				form.requestSubmit ? form.requestSubmit() : form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
+			}
+		} );
+	}
+
+	/* ---------- saved replies: button or "/" at the start of the box */
+	var picker = document.querySelector( '[data-saved-replies]' );
+	if ( picker && box ) {
+		var toggle = picker.querySelector( '[data-saved-toggle]' );
+		var menu = picker.querySelector( '.nafcorp-ui-saved-menu' );
+		var options = Array.prototype.slice.call( menu.querySelectorAll( '[data-reply-body]' ) );
+
+		var setOpen = function ( open ) {
+			menu.hidden = ! open;
+			toggle.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
+		};
+		var filter = function ( q ) {
+			q = q.toLowerCase();
+			options.forEach( function ( o ) {
+				o.parentNode.hidden = q !== '' && o.textContent.toLowerCase().indexOf( q ) === -1;
+			} );
+		};
+
+		toggle.addEventListener( 'click', function () {
+			filter( '' );
+			setOpen( menu.hidden );
+		} );
+		options.forEach( function ( o ) {
+			o.addEventListener( 'click', function () {
+				var text = o.getAttribute( 'data-reply-body' );
+				box.value = /^\/\S*$/.test( box.value.trim() ) || '' === box.value.trim() ? text : box.value.replace( /\s*$/, ' ' ) + text;
+				setOpen( false );
+				box.focus();
+			} );
+		} );
+		box.addEventListener( 'input', function () {
+			var m = /^\/(\S*)$/.exec( box.value );
+			if ( m && options.length ) {
+				filter( m[ 1 ] );
+				setOpen( true );
+			} else if ( ! menu.hidden && box.value.charAt( 0 ) === '/' ) {
+				setOpen( false );
+			}
+		} );
+		document.addEventListener( 'click', function ( e ) {
+			if ( ! picker.contains( e.target ) && e.target !== box ) {
+				setOpen( false );
+			}
+		} );
+		document.addEventListener( 'keydown', function ( e ) {
+			if ( 'Escape' === e.key && ! menu.hidden ) {
+				setOpen( false );
+				box.focus();
+			}
+		} );
+	}
+}() );
