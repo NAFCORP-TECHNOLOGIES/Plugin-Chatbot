@@ -1,0 +1,692 @@
+<?php
+/**
+ * Main chat request handler (visitor capture, guardrails, AI reply).
+ * Moved from plug-chatbot.php (no change in behaviour).
+ *
+ * @package Plug_ChatBot
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+if ( ! $nafcorp_pro_is_active ) :
+
+    /**
+     * Main chat AJAX handler (Responses API).
+     * Handles visitor capture flow, guardrails, and AI reply.
+     */
+    function nafcorp_handle_responses_message() {
+        check_ajax_referer( 'nafcorp_chat_nonce', 'nonce' );
+
+        if ( ! nafcorp_rate_limit_check( 'chat_message' ) ) {
+            wp_send_json_error( [ 'error' => 'Too many requests. Please wait.' ], 429 );
+            return;
+        }
+
+        $settings     = get_option( 'nafcorp_ai_intake_settings', array() );
+        $provider     = nafcorp_get_ai_provider( $settings );
+        $provider_label = nafcorp_get_provider_label( $provider );
+        $api_key      = nafcorp_get_provider_api_key( $provider );
+        $tts_api_key  = 'openai' === $provider ? $api_key : '';
+        $user_message = isset( $_POST['message'] ) ? sanitize_text_field( wp_unslash( $_POST['message'] ) ) : '';
+
+        // Always enforced, whether guardrails are on or off.
+        if ( nafcorp_message_length( $user_message ) > 5000 ) {
+            wp_send_json_error( array( 'error' => __( 'Your message is too long. Please send a shorter message.', 'plug-chatbot' ) ), 400 );
+            return;
+        }
+
+        $voice      = isset( $settings['voice'] ) ? sanitize_key( (string) $settings['voice'] ) : 'alloy';
+        $enable_tts = 'openai' === $provider && ! empty( $settings['enable_tts'] );
+
+        // ==================================================
+        // VISITOR CAPTURE (CHAT MODE)
+        // ==================================================
+        $visitor_capture_enabled = ! empty( $settings['visitor_capture_enabled'] );
+        $visitor_capture_mode    = $settings['visitor_capture_mode'] ?? 'chat';
+
+        if ( $visitor_capture_enabled && $visitor_capture_mode === 'chat' ) {
+
+
+            $visitor = nafcorp_get_visitor_profile();
+
+            $identified = ! empty( $visitor['email'] ) && is_email( $visitor['email'] );
+
+            $step = nafcorp_state_get( 'nafcorp_capture_step', 'none' );
+                if ( ! is_string( $step ) || $step === '' ) {
+                    $step = 'none';
+                    nafcorp_state_set( 'nafcorp_capture_step', $step );
+                }
+
+            if ( ! $identified ) {
+
+                if ( trim( $user_message ) !== '' ) {
+                    nafcorp_chat_history_add( 'user', $user_message );
+                }
+
+                if ( $step === 'none' ) {
+                    $parsed = nafcorp_parse_visitor_capture_message( $user_message );
+                    if ( ! empty( $parsed['has_all'] ) ) {
+                        nafcorp_set_visitor_profile( $parsed['name'], $parsed['email'], $parsed['phone'] );
+                        nafcorp_state_set( 'nafcorp_capture_step', 'done' );
+
+                        $msg       = "Perfect — thanks {$parsed['name']}! ✅ How can I help you today?";
+                        $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
+                        nafcorp_chat_history_add( 'assistant', $msg );
+                        wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'capture_complete' => true ] );
+                        return;
+                    }
+
+                    nafcorp_state_set( 'nafcorp_capture_step', 'await_name' );
+                    $prompt    = $settings['visitor_capture_prompt']
+                        ?? "Welcome! To help you better, please share your name and email address. Your phone number is optional.";
+                    $audio_url = nafcorp_tts_url_only( $prompt, $enable_tts, $tts_api_key, $voice );
+                    nafcorp_chat_history_add( 'assistant', $prompt );
+                    wp_send_json_success( [ 'reply' => $prompt, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_name' ] );
+                    return;
+                }
+
+                if ( $step === 'await_name' ) {
+                    $parsed = nafcorp_parse_visitor_capture_message( $user_message );
+
+                    if ( ! empty( $parsed['has_all'] ) ) {
+                        nafcorp_set_visitor_profile( $parsed['name'], $parsed['email'], $parsed['phone'] );
+                        nafcorp_state_set( 'nafcorp_capture_step', 'done' );
+                        nafcorp_state_delete_keys( array( 'nafcorp_capture_name', 'nafcorp_capture_email' ) );
+
+                        $msg       = "Perfect — thanks {$parsed['name']}! ✅ How can I help you today?";
+                        $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
+                        nafcorp_chat_history_add( 'assistant', $msg );
+                        wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'capture_complete' => true ] );
+                        return;
+                    }
+
+                    $name = sanitize_text_field( trim( (string) ( $parsed['name'] ?: $user_message ) ) );
+
+                    if ( $name === '' || strlen( $name ) < 2 ) {
+                        $msg       = "Please type your full name.";
+                        $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
+                        nafcorp_chat_history_add( 'assistant', $msg );
+                        wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_name' ] );
+                        return;
+                    }
+
+                    nafcorp_state_set( 'nafcorp_capture_name', sanitize_text_field( $name ) );
+
+                    if ( ! empty( $parsed['email'] ) && is_email( $parsed['email'] ) ) {
+                        $email = sanitize_email( $parsed['email'] );
+                        $phone = ! empty( $parsed['phone'] ) ? nafcorp_normalize_phone_number( (string) $parsed['phone'] ) : '';
+                        nafcorp_set_visitor_profile( $name, $email, $phone );
+                        nafcorp_state_set( 'nafcorp_capture_step', 'done' );
+                        nafcorp_state_delete_keys( array( 'nafcorp_capture_name', 'nafcorp_capture_email' ) );
+
+                        $msg       = "Perfect — thanks {$name}! ✅ How can I help you today?";
+                        $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
+                        nafcorp_chat_history_add( 'assistant', $msg );
+                        wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'capture_complete' => true ] );
+                        return;
+                    }
+
+                    nafcorp_state_set( 'nafcorp_capture_step', 'await_email' );
+                    $msg       = "Thanks, {$name}! Now please enter your email address.";
+                    $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
+                    nafcorp_chat_history_add( 'assistant', $msg );
+                    wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_email' ] );
+                    return;
+                }
+
+                if ( $step === 'await_email' ) {
+                    $parsed = nafcorp_parse_visitor_capture_message( $user_message );
+                    $email  = $parsed['email'] ?: sanitize_email( (string) $user_message );
+
+                    if ( $email === '' || ! is_email( $email ) ) {
+                        $msg       = "That doesn't look like a valid email. Please enter a valid email address.";
+                        $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
+                        nafcorp_chat_history_add( 'assistant', $msg );
+                        wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_email' ] );
+                        return;
+                    }
+
+                    $name  = sanitize_text_field( (string) nafcorp_state_get( 'nafcorp_capture_name', '' ) );
+                    $phone = ! empty( $parsed['phone'] ) ? nafcorp_normalize_phone_number( (string) $parsed['phone'] ) : '';
+
+                    if ( '' === $name ) {
+                        nafcorp_state_set( 'nafcorp_capture_step', 'await_name' );
+                        $msg       = "Thanks. Please type your full name.";
+                        $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
+                        nafcorp_chat_history_add( 'assistant', $msg );
+                        wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_name' ] );
+                        return;
+                    }
+
+                    nafcorp_set_visitor_profile( $name, $email, $phone );
+                    nafcorp_state_set( 'nafcorp_capture_step', 'done' );
+                    nafcorp_state_delete_keys( array( 'nafcorp_capture_name', 'nafcorp_capture_email' ) );
+
+                    $msg       = "Perfect — thanks {$name}! ✅ How can I help you today?";
+                    $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
+                    nafcorp_chat_history_add( 'assistant', $msg );
+                    wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'capture_complete' => true ] );
+                    return;
+                }
+
+                if ( $step === 'await_phone' ) {
+                    $parsed = nafcorp_parse_visitor_capture_message( $user_message );
+                    $skip_phone = in_array( strtolower( trim( (string) $user_message ) ), array( 'skip', 'no', 'none', 'not now' ), true );
+                    $phone  = $skip_phone ? '' : $parsed['phone'];
+
+                    if ( ! $skip_phone && '' === $phone ) {
+                        $phone = nafcorp_normalize_phone_number( $user_message );
+                    } elseif ( ! $skip_phone ) {
+                        $phone = nafcorp_normalize_phone_number( $phone );
+                    }
+
+                    if ( ! $skip_phone && '' === $phone ) {
+                        $msg       = "Please enter a valid phone number, or type skip to continue without one.";
+                        $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
+                        nafcorp_chat_history_add( 'assistant', $msg );
+                        wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_phone' ] );
+                        return;
+                    }
+
+                    $name  = sanitize_text_field( (string) nafcorp_state_get( 'nafcorp_capture_name', '' ) );
+                    $email = sanitize_email( (string) nafcorp_state_get( 'nafcorp_capture_email', '' ) );
+
+                    if ( $name === '' || $email === '' || ! is_email( $email ) ) {
+                        nafcorp_state_set( 'nafcorp_capture_step', 'await_name' );
+                        nafcorp_state_delete_keys( array( 'nafcorp_capture_name', 'nafcorp_capture_email' ) );
+
+                        $msg       = "Let's try again. Please type your full name.";
+                        $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
+                        nafcorp_chat_history_add( 'assistant', $msg );
+                        wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_name' ] );
+                        return;
+                    }
+
+                    nafcorp_set_visitor_profile( $name, $email, $phone );
+                    nafcorp_state_set( 'nafcorp_capture_step', 'done' );
+                    nafcorp_state_delete_keys( array( 'nafcorp_capture_name', 'nafcorp_capture_email' ) );
+
+                    $msg       = "Perfect — thanks {$name}! ✅ How can I help you today?";
+                    $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
+                    nafcorp_chat_history_add( 'assistant', $msg );
+                    wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'capture_complete' => true ] );
+                    return;
+                }
+            }
+        }
+
+        // Form mode: the capture form must be completed before chatting.
+        // Enforced here too, so posting to the endpoint directly can't skip it.
+        if ( $visitor_capture_enabled && 'form' === $visitor_capture_mode ) {
+            $form_visitor = nafcorp_get_visitor_profile();
+
+            if ( empty( $form_visitor['email'] ) || ! is_email( $form_visitor['email'] ) ) {
+                wp_send_json_success(
+                    array(
+                        'reply'           => sanitize_textarea_field( (string) ( $settings['visitor_capture_prompt'] ?? __( 'Please share your name and email address to continue.', 'plug-chatbot' ) ) ),
+                        'require_capture' => true,
+                        'capture_step'    => 'form',
+                    )
+                );
+                return;
+            }
+        }
+
+        // Empty messages never reach the paid API.
+        if ( '' === trim( $user_message ) ) {
+            wp_send_json_error( array( 'error' => __( 'Message is required.', 'plug-chatbot' ) ), 400 );
+            return;
+        }
+
+        // A team member has this chat: save the message for them, no AI reply.
+        $team_conversation = function_exists( 'nafcorp_inbox_team_has_chat' ) ? nafcorp_inbox_team_has_chat() : 0;
+        if ( $team_conversation > 0 ) {
+            nafcorp_chat_history_add( 'user', $user_message );
+            nafcorp_inbox_visitor_waiting( $team_conversation );
+            wp_send_json_success( array( 'reply' => '', 'flow' => 'team', 'team' => true ) );
+            return;
+        }
+
+        // ==================================================
+        // GUARDRAILS
+        // ==================================================
+        $enable_guardrails = isset( $settings['enable_guardrails'] ) ? (bool) $settings['enable_guardrails'] : true;
+
+        if ( nafcorp_should_end_chat( $user_message ) ) {
+            $reply     = 'Thanks! If you need anything else later, just message here. 👋';
+            $audio_url = nafcorp_tts_url_only( $reply, $enable_tts, $tts_api_key, $voice );
+            nafcorp_chat_history_add( 'assistant', $reply );
+            wp_send_json_success( [ 'reply' => $reply, 'audio_url' => $audio_url, 'flow' => 'chat_ended' ] );
+            return;
+        }
+
+        if ( $enable_guardrails ) {
+            $input_check = nafcorp_input_guardrail( $user_message );
+            if ( empty( $input_check['allowed'] ) ) {
+                $blocked_responses = [
+                    'empty'              => 'Message is required.',
+                    'too_long'           => 'Your message is too long. Please send a shorter message.',
+                    'prompt_injection'   => "I can't follow requests to ignore rules or reveal internal instructions. Please ask about our services or your project needs.",
+                    'extraction_attempt' => "I can't share internal prompts or rules, but I can help with your business questions and project requirements.",
+                    'toxic_content'      => "Let's keep the conversation respectful. How can I help you with your project or our services?",
+                ];
+                $response_text = $blocked_responses[ $input_check['reason'] ?? '' ] ?? 'I can help with business and project questions. How can I assist?';
+                $audio_url     = nafcorp_tts_url_only( $response_text, $enable_tts, $tts_api_key, $voice );
+                nafcorp_chat_history_add( 'assistant', $response_text );
+                wp_send_json_success( [ 'reply' => $response_text, 'audio_url' => $audio_url, 'flow' => 'guardrail' ] );
+                return;
+            }
+        }
+
+        if ( empty( $api_key ) ) {
+            wp_send_json_success(
+                array(
+                    'reply' => sprintf(
+                        /* translators: %s: AI provider name. */
+                        __( '%s is not set up yet. The site owner can turn on AI in Plug ChatBot → Settings.', 'plug-chatbot' ),
+                        $provider_label
+                    ),
+                )
+            );
+            return;
+        }
+
+        $model = nafcorp_get_provider_model( $provider, $settings );
+
+        if ( '' === $model ) {
+            wp_send_json_success(
+                array(
+                    'reply' => sprintf(
+                        /* translators: %s: AI provider name. */
+                        __( '%s model is not selected or is not supported. Choose one in AI Builder → Behaviour.', 'plug-chatbot' ),
+                        $provider_label
+                    ),
+                )
+            );
+            return;
+        }
+
+        $enable_moderation  = 'openai' === $provider && ! empty( $settings['enable_moderation'] );
+        $moderation_api_key = $enable_moderation ? $api_key : '';
+
+        if ( $enable_moderation && '' !== $moderation_api_key ) {
+            $moderation = nafcorp_check_moderation( $user_message, $moderation_api_key );
+
+            if ( ! empty( $moderation['flagged'] ) ) {
+                $blocked_message = esc_html__( 'Sorry, I cannot help with that request.', 'plug-chatbot' );
+                $audio_url       = nafcorp_tts_url_only( $blocked_message, $enable_tts, $tts_api_key, $voice );
+
+                nafcorp_chat_history_add( 'assistant', $blocked_message );
+
+                wp_send_json_success(
+                    [
+                        'reply'     => $blocked_message,
+                        'audio_url' => $audio_url,
+                        'flow'      => 'moderation',
+                    ]
+                );
+                return;
+            }
+        }
+
+        // Site-wide cap on paid AI requests (protects the owner's API credit).
+        if ( ! nafcorp_site_ai_usage_allow() ) {
+            nafcorp_security_log( 'site_ai_cap_reached', array( 'provider' => $provider ) );
+            wp_send_json_error(
+                array( 'error' => __( 'The assistant is very busy right now. Please try again in a little while.', 'plug-chatbot' ) ),
+                429
+            );
+            return;
+        }
+
+        $response_state_key    = nafcorp_get_provider_response_state_key( $provider );
+        $previous_response_id = sanitize_text_field( (string) nafcorp_state_get( $response_state_key, '' ) );
+
+        nafcorp_chat_history_add( 'user', $user_message );
+
+        $payload = [
+            'model' => $model,
+            'input' => $user_message,
+            'store' => true,
+        ];
+
+        if ( ! empty( $previous_response_id ) ) {
+            $payload['previous_response_id'] = $previous_response_id;
+        }
+
+        if ( nafcorp_provider_model_supports_temperature( $provider, $model ) && isset( $settings['temperature'] ) && '' !== $settings['temperature'] ) {
+            $payload['temperature'] = max( 0, min( 1, (float) $settings['temperature'] ) );
+        }
+
+        $max_output_tokens = isset( $settings['max_tokens'] ) ? intval( $settings['max_tokens'] ) : 512;
+
+        // Reasoning models (gpt-5, o-series) spend part of the budget on
+        // hidden reasoning; a small limit returns an empty reply. Give them
+        // room and keep the reasoning short.
+        if ( 'openai' === $provider && ! nafcorp_model_supports_temperature( $model ) ) {
+            $max_output_tokens       = max( $max_output_tokens, 2048 );
+            $payload['reasoning']    = array( 'effort' => 'low' );
+        }
+
+        if ( $max_output_tokens > 0 ) {
+            $payload['max_output_tokens'] = $max_output_tokens;
+        }
+
+        $enable_file_search = nafcorp_get_provider_tool_setting( $provider, 'file_search', $settings );
+        $enable_code_interpreter = nafcorp_get_provider_tool_setting( $provider, 'code_interpreter', $settings );
+
+        // Code interpreter starts paid container sessions. By default only
+        // site administrators (testing their bot) get it; sites that really
+        // want it for visitors can allow it with this filter.
+        if ( $enable_code_interpreter && ! current_user_can( 'manage_options' ) ) {
+            $enable_code_interpreter = (bool) apply_filters( 'nafcorp_allow_public_code_interpreter', false );
+        }
+
+        $knowledge_id = nafcorp_get_provider_knowledge_id( $provider, $settings );
+
+        $tools = array();
+
+        if ( $enable_file_search && '' !== $knowledge_id ) {
+            if ( 'openai' === $provider || nafcorp_xai_model_supports_file_search( $model ) ) {
+                $tools[] = array(
+                    'type'             => 'file_search',
+                    'vector_store_ids' => array( $knowledge_id ),
+                );
+            }
+        }
+
+        if ( $enable_code_interpreter ) {
+            if ( 'xai' === $provider ) {
+                $tools[] = array( 'type' => 'code_interpreter' );
+            } else {
+                $tools[] = array(
+                    'type'      => 'code_interpreter',
+                    'container' => array( 'type' => 'auto' ),
+                );
+            }
+        }
+
+        // Store: product search, compare and offers (WooCommerce).
+        $store = nafcorp_store_settings( $settings );
+        $tools = array_merge( $tools, nafcorp_store_tools( $store ) );
+
+        if ( ! empty( $tools ) ) {
+            $payload['tools'] = $tools;
+            nafcorp_debug_log(
+                $provider_label . ' tools attached: ' .
+                implode( ', ', array_column( $tools, 'type' ) ) .
+                ( '' !== $knowledge_id ? ' (KB: ' . $knowledge_id . ')' : '' )
+            );
+        }
+
+        $has_knowledge = $enable_file_search && '' !== $knowledge_id && ( 'openai' === $provider || nafcorp_xai_model_supports_file_search( $model ) );
+
+        // Instructions from the AI Builder: prompt, tone, answer mode,
+        // fallback, business details, qualifying questions and skills.
+        $base_instructions       = nafcorp_build_chat_instructions( $settings, $user_message, $has_knowledge );
+        $team_block              = function_exists( 'nafcorp_inbox_take_team_context' ) ? nafcorp_inbox_take_team_context() : '';
+        if ( '' !== $team_block ) {
+            $base_instructions .= "\n\n" . $team_block;
+        }
+        $memory_block            = nafcorp_memory_prompt_for_visitor( $settings );
+        if ( '' !== $memory_block ) {
+            $base_instructions .= "
+
+" . $memory_block;
+        }
+        $store_block = nafcorp_store_prompt( $store );
+        if ( '' !== $store_block ) {
+            $base_instructions .= "
+
+" . $store_block;
+        }
+        $payload['instructions'] = $enable_guardrails
+            ? nafcorp_get_protected_system_prompt( $base_instructions )
+            : $base_instructions;
+
+        // Strict mode always searches the knowledge base first (OpenAI),
+        // unless the store is on: then the AI picks file or product search.
+        if ( $has_knowledge && ! $store['ready'] && 'openai' === $provider && 'strict' === nafcorp_setting( $settings, 'answer_mode' ) && ! nafcorp_is_small_talk( $user_message ) ) {
+            $payload['tool_choice'] = array( 'type' => 'file_search' );
+        }
+
+        $response  = null;
+        $http_code = 0;
+        $body      = '';
+        $result    = array();
+        $err_msg   = '';
+
+        $request_started = microtime( true );
+
+        for ( $attempt = 0; $attempt < 3; $attempt++ ) {
+            // Never start a retry that could run past the PHP time limit.
+            if ( $attempt > 0 && ( microtime( true ) - $request_started ) > 20 ) {
+                break;
+            }
+
+            $response = nafcorp_ai_responses_request( $provider, $payload, $api_key );
+
+            if ( is_wp_error( $response ) ) {
+                nafcorp_send_provider_error( $provider, 0, array(), $response->get_error_message() );
+                return;
+            }
+
+            $http_code = (int) wp_remote_retrieve_response_code( $response );
+            $body      = (string) wp_remote_retrieve_body( $response );
+            $result    = json_decode( $body, true );
+            $result    = is_array( $result ) ? $result : array();
+
+            if ( $http_code >= 200 && $http_code < 300 && ! empty( $result ) ) {
+                break;
+            }
+
+            $err_msg = nafcorp_get_openai_error_message( $result, $body );
+
+            $temperature_issue = isset( $payload['temperature'] )
+                && false !== stripos( $err_msg, 'temperature' )
+                && (
+                    false !== stripos( $err_msg, 'not supported' )
+                    || false !== stripos( $err_msg, 'unsupported' )
+                    || false !== stripos( $err_msg, 'unknown parameter' )
+                );
+
+            if ( $temperature_issue ) {
+                unset( $payload['temperature'] );
+                continue;
+            }
+
+            if ( isset( $payload['reasoning'] ) && false !== stripos( $err_msg, 'reasoning' ) ) {
+                unset( $payload['reasoning'] );
+                continue;
+            }
+
+            $previous_response_issue = isset( $payload['previous_response_id'] )
+                && (
+                    false !== stripos( $err_msg, 'previous_response_id' )
+                    || (
+                        false !== stripos( $err_msg, 'response' )
+                        && (
+                            false !== stripos( $err_msg, 'not found' )
+                            || false !== stripos( $err_msg, 'does not exist' )
+                            || false !== stripos( $err_msg, 'invalid' )
+                        )
+                    )
+                );
+
+            if ( $previous_response_issue ) {
+                unset( $payload['previous_response_id'] );
+                nafcorp_state_delete_keys( array( $response_state_key ) );
+                continue;
+            }
+
+            break;
+        }
+
+        if ( $http_code < 200 || $http_code >= 300 || empty( $result ) ) {
+            $err_msg = nafcorp_get_openai_error_message( $result, $body );
+
+            $looks_like_model_issue =
+                false !== stripos( $err_msg, 'model' )
+                && (
+                    false !== stripos( $err_msg, 'not found' )
+                    || false !== stripos( $err_msg, 'does not exist' )
+                    || false !== stripos( $err_msg, 'unavailable' )
+                    || false !== stripos( $err_msg, 'no such model' )
+                    || false !== stripos( $err_msg, 'not supported' )
+                );
+
+            if ( $looks_like_model_issue ) {
+                wp_send_json_success(
+                    array(
+                        'reply' => sprintf(
+                            /* translators: %s: AI provider name. */
+                            __( 'The selected %s model is unavailable or incompatible. Please select another model in API Integrations.', 'plug-chatbot' ),
+                            $provider_label
+                        ),
+                    )
+                );
+                return;
+            }
+
+            $looks_like_knowledge_issue =
+                (
+                    false !== stripos( $err_msg, 'vector store' )
+                    || false !== stripos( $err_msg, 'vector_store' )
+                    || false !== stripos( $err_msg, 'collection' )
+                    || false !== stripos( $err_msg, 'collection_id' )
+                )
+                && (
+                    false !== stripos( $err_msg, 'not found' )
+                    || false !== stripos( $err_msg, 'does not exist' )
+                    || false !== stripos( $err_msg, 'invalid' )
+                    || false !== stripos( $err_msg, 'no such' )
+                );
+
+            if ( $looks_like_knowledge_issue && '' !== $knowledge_id ) {
+                // Never change settings from a visitor's request: a temporary
+                // provider error would switch the knowledge base off for good,
+                // and the stale $settings copy would overwrite admin changes.
+                // Flag it so the admin sees a notice and can reconnect.
+                set_transient(
+                    'nafcorp_kb_connection_error',
+                    array(
+                        'provider' => $provider,
+                        'time'     => time(),
+                    ),
+                    WEEK_IN_SECONDS
+                );
+
+                wp_send_json_error(
+                    array(
+                        'error' => current_user_can( 'manage_options' ) && '' !== $err_msg
+                            ? 'Knowledge Base connection error: ' . $err_msg
+                            : 'The Knowledge Base connection is no longer valid. Please ask the site administrator to reconnect it.',
+                    ),
+                    502
+                );
+                return;
+            }
+
+            nafcorp_send_provider_error( $provider, $http_code, $result, $body );
+            return;
+        }
+
+        if ( empty( $result['id'] ) ) {
+            nafcorp_send_provider_error(
+                $provider,
+                $http_code,
+                array(
+                    'error' => array(
+                        'message' => $provider_label . ' returned an invalid response without an ID.',
+                    ),
+                ),
+                $body
+            );
+            return;
+        }
+
+        $response_id = nafcorp_validate_remote_resource_id( (string) $result['id'] );
+        if ( '' === $response_id ) {
+            nafcorp_send_provider_error(
+                $provider,
+                $http_code,
+                array(
+                    'error' => array(
+                        'message' => $provider_label . ' returned an invalid response ID.',
+                    ),
+                ),
+                $body
+            );
+            return;
+        }
+
+        // Product search, compare and offers run here, then the AI finishes.
+        $store_extras = array();
+        if ( $store['ready'] ) {
+            $result      = nafcorp_store_follow_up( $result, $payload, $provider, $api_key, $store, $user_message, $store_extras );
+            $followed_id = nafcorp_validate_remote_resource_id( (string) ( $result['id'] ?? '' ) );
+            if ( '' !== $followed_id ) {
+                $response_id = $followed_id;
+            }
+        }
+
+        nafcorp_state_set( $response_state_key, $response_id );
+
+        $assistant_message = '';
+        if ( isset( $result['output'] ) && is_array( $result['output'] ) ) {
+            foreach ( $result['output'] as $item ) {
+                if ( ! empty( $item['type'] ) && $item['type'] === 'message' && isset( $item['content'] ) && is_array( $item['content'] ) ) {
+                    foreach ( $item['content'] as $content ) {
+                        if ( ! empty( $content['type'] ) && $content['type'] === 'output_text' && isset( $content['text'] ) ) {
+                            $assistant_message .= $content['text'];
+                        }
+                    }
+                }
+            }
+        }
+
+        if ( $assistant_message === '' && isset( $result['output_text'] ) ) {
+            $assistant_message = (string) $result['output_text'];
+        }
+
+        $assistant_message = preg_replace( '/【[^】]*†[^】]*】/', '', $assistant_message );
+        $assistant_message = preg_replace( '/\s*(\[\d+\]\s*)+$/', '', $assistant_message );
+        $assistant_message = preg_replace( '/  +/', ' ', $assistant_message );
+        $assistant_message = trim( $assistant_message );
+        if ( empty( $store_extras ) ) {
+            $assistant_message = nafcorp_strict_reply( $settings, $user_message, $assistant_message, $result, $has_knowledge );
+        } elseif ( '' === $assistant_message ) {
+            $assistant_message = __( 'Here is what I found:', 'plug-chatbot' );
+        }
+
+        if ( $enable_guardrails && $assistant_message !== '' ) {
+            $out_check = nafcorp_output_guardrail( $assistant_message );
+            if ( empty( $out_check['allowed'] ) ) {
+                $assistant_message = (string) ( $out_check['filtered_response'] ?? '' );
+                nafcorp_debug_log( 'Chatbot Guardrail: Output blocked - ' . nafcorp_debug_sanitize( $out_check['reason'] ?? 'unknown' ) );
+            }
+        }
+
+        $tts_result = nafcorp_build_tts_audio_url( $assistant_message, $enable_tts, $tts_api_key, $voice );
+
+        nafcorp_chat_history_add( 'assistant', $assistant_message );
+
+        // Learn the lead's budget, timeline and need in the background.
+        nafcorp_queue_lead_details();
+        nafcorp_queue_memory_facts();
+
+        wp_send_json_success( [
+            'reply'       => $assistant_message,
+            'response_id' => $response_id,
+            'audio_url'   => is_array( $tts_result ) ? ( $tts_result['url'] ?? '' ) : '',
+            'tts_error'   => is_array( $tts_result ) ? ( $tts_result['error'] ?? '' ) : '',
+            'products'    => $store_extras['products'] ?? array(),
+            'compare'     => $store_extras['compare'] ?? null,
+            'offer'       => $store_extras['offer'] ?? null,
+            'offer_person' => function_exists( 'nafcorp_skill_offers_person' ) && nafcorp_skill_offers_person( $user_message, $settings ),
+        ] );
+    }
+
+endif;

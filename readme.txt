@@ -198,6 +198,7 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 * The "Offer to connect them with a person" skill now works when "Talk to a person" is on: the AI offers a person and the button lights up.
 * Chat widget: better keyboard and screen reader support (chat button state, focus goes back to the button on close, Tab stays inside the full-screen chat) and more widget messages can be translated.
 * Removed unused old code.
+* Code is now split into smaller files in includes/ (no change in how the plugin works).
 * New Leads page: search, filter by status, mark Qualified or Not qualified, and download a CSV.
 * Chats saved by earlier versions are copied into the new pages automatically.
 * The privacy exporter and eraser, retention clean-up and uninstall cover the new tables.
