@@ -278,14 +278,10 @@ if ( ! function_exists( 'nafcorp_dash_data' ) ) {
                         SUM(visitor_message_count > 0 AND agent_message_count = 0 AND handled_by = %s) AS by_ai,
                         SUM(agent_message_count > 0 OR handled_by <> %s) AS team,
                         SUM(is_returning = 0) AS new_visitors,
-                        SUM(is_returning = 1) AS returning_visitors,
-                        SUM(rating = %s) AS helpful,
-                        SUM(rating <> %s) AS rated
+                        SUM(is_returning = 1) AS returning_visitors
                      FROM %i WHERE created_at >= %s AND created_at < %s',
                     'ai',
                     'ai',
-                    'up',
-                    '',
                     $c,
                     $from,
                     $to
@@ -306,8 +302,11 @@ if ( ! function_exists( 'nafcorp_dash_data' ) ) {
         $d['team']            = $now['team'];
         $d['visitors_new']    = $now['new_visitors'];
         $d['visitors_return'] = $now['returning_visitors'];
-        $d['helpful']         = nafcorp_dash_rate( $now['helpful'], $now['rated'] );
-        $d['rated']           = $now['rated'];
+        // Helpful replies: answers the visitors marked helpful, out of all marked.
+        $feedback             = nafcorp_reply_feedback_summary( $p['start'], $p['end'] );
+        $d['helpful']         = nafcorp_dash_rate( $feedback['up'], $feedback['rated'] );
+        $d['rated']           = $feedback['rated'];
+        $d['csat']            = nafcorp_csat_summary( $p['start'], $p['end'] );
 
         $d['leads']      = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE created_at >= %s AND created_at < %s', $l, $p['start'], $p['end'] ) );
         $d['leads_prev'] = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE created_at >= %s AND created_at < %s', $l, $p['prev_start'], $p['start'] ) );
@@ -777,6 +776,84 @@ if ( ! function_exists( 'nafcorp_dash_section' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_dash_csat_card' ) ) {
+    /**
+     * "Visitor ratings": how visitors rated their chats in the period.
+     *
+     * @param array  $csat  From nafcorp_csat_summary().
+     * @param string $label Period label.
+     */
+    function nafcorp_dash_csat_card( $csat, $label ) {
+        $labels  = nafcorp_csat_score_labels();
+        $reasons = nafcorp_csat_reasons();
+        ?>
+        <section class="nafcorp-ui-card nafcorp-ui-gap nafcorp-dash-csat">
+            <?php nafcorp_app_card_head( 'thumbsUp', __( 'Visitor ratings', 'plug-chatbot' ), $label, $csat['scores']['bad'] > 0 ? nafcorp_app_url( 'nafcorp-ai-intake-conversations', array( 'view' => 'unhappy' ) ) : '', __( 'See unhappy chats', 'plug-chatbot' ), 'amber' ); ?>
+            <?php if ( 0 === $csat['total'] ) : ?>
+                <div class="nafcorp-ui-empty">
+                    <strong><?php esc_html_e( 'No chats rated in this period', 'plug-chatbot' ); ?></strong>
+                    <?php esc_html_e( 'Visitors are asked “How was your chat?” when they end a chat or your team closes it. Turn this on or off in AI Builder, step Look.', 'plug-chatbot' ); ?>
+                </div>
+            <?php else : ?>
+                <div class="nafcorp-ui-columns is-three">
+                    <div class="nafcorp-dash-csat-score">
+                        <?php echo nafcorp_dash_ring( (int) $csat['good_rate'], '#16803c', 72 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG built from numbers. ?>
+                        <span>
+                            <strong><?php echo esc_html( (int) $csat['good_rate'] . '%' ); ?></strong>
+                            <?php
+                            /* translators: %s: number of rated chats. */
+                            echo esc_html( sprintf( _n( 'rated Good, from %s chat', 'rated Good, from %s chats', $csat['total'], 'plug-chatbot' ), nafcorp_app_number( $csat['total'] ) ) );
+                            ?>
+                        </span>
+                    </div>
+                    <div>
+                        <span class="nafcorp-ui-muted"><?php esc_html_e( 'Ratings', 'plug-chatbot' ); ?></span>
+                        <ul class="nafcorp-ui-bars">
+                            <?php
+                            foreach ( array( 'good', 'okay', 'bad' ) as $key ) {
+                                $share = (int) round( 100 * $csat['scores'][ $key ] / $csat['total'] );
+                                nafcorp_dash_bar( $labels[ $key ], nafcorp_app_number( $csat['scores'][ $key ] ) . ' · ' . $share . '%', $share, 'is-csat-' . $key );
+                            }
+                            ?>
+                        </ul>
+                        <p class="nafcorp-ui-muted">
+                            <?php
+                            $ai_rate   = nafcorp_dash_rate( $csat['by']['ai']['good'], $csat['by']['ai']['total'] );
+                            $team_rate = nafcorp_dash_rate( $csat['by']['team']['good'], $csat['by']['team']['total'] );
+                            echo esc_html(
+                                sprintf(
+                                    /* translators: 1: percent Good for AI chats, 2: percent Good for team chats. */
+                                    __( 'Good: AI chats %1$s · team chats %2$s', 'plug-chatbot' ),
+                                    null === $ai_rate ? '—' : $ai_rate . '%',
+                                    null === $team_rate ? '—' : $team_rate . '%'
+                                )
+                            );
+                            ?>
+                        </p>
+                    </div>
+                    <div>
+                        <span class="nafcorp-ui-muted"><?php esc_html_e( 'Why chats were rated Bad', 'plug-chatbot' ); ?></span>
+                        <?php if ( ! $csat['reasons'] ) : ?>
+                            <p class="nafcorp-ui-muted"><?php esc_html_e( 'No reasons given.', 'plug-chatbot' ); ?></p>
+                        <?php else : ?>
+                            <ul class="nafcorp-ui-bars">
+                                <?php
+                                $reason_total = array_sum( $csat['reasons'] );
+                                foreach ( $csat['reasons'] as $key => $count ) {
+                                    $share = (int) round( 100 * $count / $reason_total );
+                                    nafcorp_dash_bar( $reasons[ $key ] ?? $key, nafcorp_app_number( $count ) . ' · ' . $share . '%', $share, 'is-csat-bad' );
+                                }
+                                ?>
+                            </ul>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+        </section>
+        <?php
+    }
+}
+
 if ( ! function_exists( 'nafcorp_dash_weekdays' ) ) {
     function nafcorp_dash_weekdays() {
         global $wp_locale;
@@ -977,8 +1054,8 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
                 '<span class="nafcorp-ui-note">' . esc_html(
                     0 === $d['rated']
                         ? __( 'No replies rated yet', 'plug-chatbot' )
-                        /* translators: %s: number of rated chats. */
-                        : sprintf( _n( 'From %s rated chat', 'From %s rated chats', $d['rated'], 'plug-chatbot' ), nafcorp_app_number( $d['rated'] ) )
+                        /* translators: %s: number of rated answers. */
+                        : sprintf( _n( 'From %s rated answer', 'From %s rated answers', $d['rated'], 'plug-chatbot' ), nafcorp_app_number( $d['rated'] ) )
                 ) . '</span>',
                 null === $d['helpful'] ? '' : nafcorp_dash_ring( $d['helpful'], '#d97706' )
             );
@@ -1394,6 +1471,8 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
                 <p class="nafcorp-ui-muted"><?php echo esc_html( sprintf( /* translators: %s: chats. */ __( '%s handled by the AI', 'plug-chatbot' ), nafcorp_app_number( $d['by_ai'] ) ) ); ?></p>
             </section>
         </div>
+
+        <?php nafcorp_dash_csat_card( $d['csat'], $label ); ?>
 
         <section class="nafcorp-ui-card nafcorp-ui-gap">
             <?php nafcorp_app_card_head( 'globe', __( 'Where visitors are from', 'plug-chatbot' ), $label, '', '', 'blue' ); ?>

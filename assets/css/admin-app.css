@@ -7285,3 +7285,75 @@ body:has(.nafcorp-ib) #wpcontent {
 .nafcorp-pg-capture button {
 	justify-self: start;
 }
+
+/* Visitor rating (CSAT) in the inbox */
+.nafcorp-ib-state.is-bad {
+	background: #fde8e7;
+	color: var(--nafcorp-ui-red-dark);
+}
+
+.nafcorp-ib-score {
+	padding: 0 8px;
+	border-radius: 999px;
+	background: #f1efee;
+}
+
+.nafcorp-ib-score.is-good {
+	background: #e7f6ee;
+	color: var(--nafcorp-ui-green);
+}
+
+.nafcorp-ib-score.is-okay {
+	background: #fff4dd;
+	color: #a05a00;
+}
+
+.nafcorp-ib-score.is-bad {
+	background: #fde8e7;
+	color: var(--nafcorp-ui-red-dark);
+}
+
+.nafcorp-ib-rating-comment {
+	margin: 8px 0 0;
+	padding: 8px 10px;
+	border-left: 3px solid var(--nafcorp-ui-line, #e8e6e3);
+	background: #faf9f8;
+	color: var(--nafcorp-ui-text, #17171a);
+	font-size: 13px;
+	line-height: 1.45;
+	white-space: pre-wrap;
+}
+
+/* Dashboard: Visitor ratings */
+.nafcorp-ui-columns.is-three {
+	grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+@media (max-width: 1100px) {
+	.nafcorp-ui-columns.is-three {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.nafcorp-dash-csat-score {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+}
+
+.nafcorp-dash-csat-score span {
+	display: grid;
+	gap: 2px;
+	color: var(--nafcorp-ui-muted);
+	font-size: 13px;
+}
+
+.nafcorp-dash-csat-score strong {
+	color: var(--nafcorp-ui-text, #17171a);
+	font-size: 26px;
+	line-height: 1.1;
+}
+
+.nafcorp-ui-wrap .nafcorp-ui-card .nafcorp-ui-bar.is-csat-good .nafcorp-ui-bar-track span { background: #16803c; }
+.nafcorp-ui-wrap .nafcorp-ui-card .nafcorp-ui-bar.is-csat-okay .nafcorp-ui-bar-track span { background: #d97706; }
+.nafcorp-ui-wrap .nafcorp-ui-card .nafcorp-ui-bar.is-csat-bad .nafcorp-ui-bar-track span { background: #c0261b; }

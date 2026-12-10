@@ -1083,7 +1083,8 @@ function showTypingIndicator() {
         }
 
         // ✅ Normal success flow
-        addMessage(response.data.reply, 'bot');
+        const botMessage = addMessage(response.data.reply, 'bot');
+        addFeedbackButtons(botMessage, response.data.reply_id);
         renderStoreExtras(response.data);
         if (response.data && response.data.offer_person) offerPerson();
         if (response.data && response.data.offer_ticket) offerTicket('message');
@@ -1135,6 +1136,145 @@ function showTypingIndicator() {
 
     });
 }
+
+    // ============================================
+    // RATINGS: rate the chat (Bad / Okay / Good) and mark AI answers
+    // helpful or not helpful. Built with text only, no HTML from the server.
+    // ============================================
+    const RATE_REASONS = ['wrong_answer', 'too_slow', 'no_person', 'not_understood', 'other'];
+    const RATE_FALLBACK = {
+        bad: 'Bad', okay: 'Okay', good: 'Good',
+        wrong_answer: 'Wrong answer', too_slow: 'Too slow', no_person: "Couldn't reach a person",
+        not_understood: "Didn't understand me", other: 'Other'
+    };
+
+    function sendRating(rate, data) {
+        return postChatAjax($.extend({ action: 'nafcorp_chat_rate', conv: rate.conv, token: rate.token }, data));
+    }
+
+    function showRatingCard(rate) {
+        if (!rate || !rate.conv || !rate.token) return;
+        chatBox.find('.nafcorp-rate-card').remove();
+        const question = String(rate.question || '').slice(0, 120);
+        const card = $('<div class="nafcorp-rate-card" role="group"></div>').attr('aria-label', question);
+        const scores = $('<div class="nafcorp-rate-scores"></div>');
+        const skip = $('<button type="button" class="nafcorp-rate-skip"></button>').text(t('rate_skip', 'Skip'));
+
+        function thanks() {
+            card.empty().append($('<p class="nafcorp-rate-thanks" role="status"></p>').text(t('rate_thanks', 'Thanks for your feedback!')));
+        }
+
+        function showMore(score) {
+            card.find('.nafcorp-rate-more').remove();
+            const more = $('<div class="nafcorp-rate-more"></div>');
+            more.append($('<p class="nafcorp-rate-sub"></p>').text(score === 'bad' ? t('rate_wrong_title', 'What went wrong?') : t('rate_better_title', 'What could be better?')));
+            let reason = '';
+            if (score === 'bad') {
+                const chips = $('<div class="nafcorp-rate-reasons"></div>');
+                RATE_REASONS.forEach(function(key) {
+                    const chip = $('<button type="button" class="nafcorp-rate-reason" aria-pressed="false"></button>').text(t('rate_reason_' + key, RATE_FALLBACK[key]));
+                    chip.on('click', function() {
+                        reason = key;
+                        chips.find('button').removeClass('is-selected').attr('aria-pressed', 'false');
+                        chip.addClass('is-selected').attr('aria-pressed', 'true');
+                    });
+                    chips.append(chip);
+                });
+                more.append(chips);
+            }
+            const comment = $('<textarea class="nafcorp-rate-comment" rows="2" maxlength="500"></textarea>')
+                .attr('placeholder', t('rate_comment', 'Tell us more (optional)'))
+                .attr('aria-label', t('rate_comment', 'Tell us more (optional)'));
+            const send = $('<button type="button" class="nafcorp-rate-send"></button>').text(t('form_send', 'Send'));
+            send.on('click', function() {
+                const text = String(comment.val() || '').trim().slice(0, 500);
+                if (!reason && !text) {
+                    thanks();
+                    return;
+                }
+                send.prop('disabled', true);
+                // A comment on its own keeps the rating (and reason) saved before.
+                sendRating(rate, reason ? { score: score, reason: reason, comment: text } : { score: '', comment: text }).always(thanks);
+            });
+            more.append(comment, send);
+            skip.before(more);
+        }
+
+        ['bad', 'okay', 'good'].forEach(function(score) {
+            const button = $('<button type="button" class="nafcorp-rate-btn" aria-pressed="false"></button>')
+                .attr('data-score', score)
+                .text(t('rate_' + score, RATE_FALLBACK[score]));
+            button.on('click', function() {
+                scores.find('button').prop('disabled', true);
+                sendRating(rate, { score: score })
+                    .done(function(response) {
+                        scores.find('button').prop('disabled', false);
+                        if (!response || !response.success) return;
+                        scores.find('button').removeClass('is-selected').attr('aria-pressed', 'false');
+                        button.addClass('is-selected').attr('aria-pressed', 'true');
+                        if (score === 'good') {
+                            thanks();
+                            return;
+                        }
+                        showMore(score);
+                    })
+                    .fail(function() {
+                        scores.find('button').prop('disabled', false);
+                    });
+            });
+            scores.append(button);
+        });
+        skip.on('click', function() {
+            card.remove();
+            inputBox.trigger('focus');
+        });
+
+        card.append($('<p class="nafcorp-rate-q"></p>').text(question), scores, skip);
+        chatBox.append(card);
+        chatBox.animate({ scrollTop: chatBox.prop('scrollHeight') }, 300);
+    }
+
+    const THUMB_UP_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h3Zm0 0 4-7a2.5 2.5 0 0 1 3 2.6L13.4 10H19a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 21H7" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+    const THUMB_DOWN_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17 14V3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-3Zm0 0-4 7a2.5 2.5 0 0 1-3-2.6l.6-4.4H5a2 2 0 0 1-2-2.3l1.2-7A2 2 0 0 1 6.2 3H17" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+
+    // Pressing the chosen one again takes the mark back.
+    function addFeedbackButtons(messageNode, replyId) {
+        replyId = parseInt(replyId, 10) || 0;
+        if (!config.replyFeedback || !replyId || !messageNode || messageNode.find('.nafcorp-feedback').length) return;
+        let current = 'none';
+        const row = $('<div class="nafcorp-feedback"></div>');
+        function paint() {
+            row.children().each(function() {
+                const on = $(this).attr('data-rating') === current;
+                $(this).toggleClass('is-selected', on).attr('aria-pressed', on ? 'true' : 'false');
+            });
+        }
+        [['up', THUMB_UP_ICON, t('helpful', 'Helpful')], ['down', THUMB_DOWN_ICON, t('not_helpful', 'Not helpful')]].forEach(function(item) {
+            const button = $('<button type="button" class="nafcorp-feedback-btn" aria-pressed="false"></button>')
+                .attr('data-rating', item[0])
+                .attr('title', item[2])
+                .attr('aria-label', item[2])
+                .html(item[1]);
+            button.on('click', function() {
+                const previous = current;
+                current = current === item[0] ? 'none' : item[0];
+                paint();
+                postChatAjax({ action: 'nafcorp_chat_feedback', reply_id: replyId, rating: current })
+                    .done(function(response) {
+                        if (!response || !response.success) {
+                            current = previous;
+                            paint();
+                        }
+                    })
+                    .fail(function() {
+                        current = previous;
+                        paint();
+                    });
+            });
+            row.append(button);
+        });
+        messageNode.append(row);
+    }
 
     // ============================================
     // TEAM REPLIES (Conversations inbox)
@@ -1339,6 +1479,13 @@ function showTypingIndicator() {
                 const d = response.data || {};
                 if (!d.conversation) {
                     setTeamMode(false);
+                    if (d.closed) {
+                        // The team closed the chat: say so once and ask for a rating.
+                        saveTeamSeen(0, 0);
+                        showAgentTyping('');
+                        addMessage(t('team_closed', 'The team closed this chat. Write again any time.'), 'system');
+                        showRatingCard(d.rate);
+                    }
                     return;
                 }
                 (d.messages || []).forEach(addTeamMessage);
@@ -1696,6 +1843,7 @@ function showTypingIndicator() {
                 chatBox.empty();
 
                 addMessage(response.data.message || t('chat_ended', 'Chat ended.'), 'system');
+                showRatingCard(response.data.rate);
 
                 if (response.data.opening) {
                     setTimeout(function() {

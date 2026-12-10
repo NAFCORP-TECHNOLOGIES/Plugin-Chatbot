@@ -1770,3 +1770,161 @@ body.nafcorp-chat-fullscreen .nafcorp-footer-controls {
     opacity: 0.6;
     cursor: default;
 }
+
+/* Rate the chat (Bad / Okay / Good) */
+#nafcorp-chat-widget .nafcorp-rate-card {
+    align-self: stretch;
+    display: grid;
+    gap: 10px;
+    margin: 4px 0 10px;
+    padding: 14px;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: 14px;
+    background: var(--nafcorp-glass-bg);
+    color: var(--nafcorp-text-primary);
+    font-size: 13px;
+    text-align: center;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-q,
+#nafcorp-chat-widget .nafcorp-rate-sub,
+#nafcorp-chat-widget .nafcorp-rate-thanks {
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-sub {
+    font-weight: 500;
+    color: var(--nafcorp-text-secondary);
+}
+
+#nafcorp-chat-widget .nafcorp-rate-scores,
+#nafcorp-chat-widget .nafcorp-rate-reasons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-more {
+    display: grid;
+    gap: 8px;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-btn,
+#nafcorp-chat-widget .nafcorp-rate-reason {
+    min-height: 34px;
+    padding: 6px 14px;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--nafcorp-text-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-btn {
+    min-width: 72px;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-reason {
+    min-height: 30px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-btn:hover,
+#nafcorp-chat-widget .nafcorp-rate-reason:hover,
+#nafcorp-chat-widget .nafcorp-rate-btn.is-selected,
+#nafcorp-chat-widget .nafcorp-rate-reason.is-selected {
+    border-color: var(--nafcorp-accent-primary);
+    background: var(--nafcorp-accent-soft);
+}
+
+#nafcorp-chat-widget .nafcorp-rate-btn:focus-visible,
+#nafcorp-chat-widget .nafcorp-rate-reason:focus-visible,
+#nafcorp-chat-widget .nafcorp-rate-send:focus-visible,
+#nafcorp-chat-widget .nafcorp-rate-skip:focus-visible,
+#nafcorp-chat-widget .nafcorp-feedback-btn:focus-visible {
+    outline: 2px solid var(--nafcorp-accent-primary);
+    outline-offset: 2px;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-comment {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: 10px;
+    background: var(--nafcorp-bg-elevated);
+    color: var(--nafcorp-text-primary);
+    font: inherit;
+    font-size: 14px;
+    resize: vertical;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-send {
+    justify-self: center;
+    min-height: 34px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--nafcorp-accent-primary);
+    color: var(--nafcorp-ink, #000);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-send[disabled],
+#nafcorp-chat-widget .nafcorp-rate-btn[disabled] {
+    opacity: 0.6;
+    cursor: default;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-skip {
+    justify-self: center;
+    padding: 2px 8px;
+    border: 0;
+    background: transparent;
+    color: var(--nafcorp-text-muted);
+    font: inherit;
+    font-size: 12px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* Helpful / not helpful under an AI answer */
+#nafcorp-chat-widget .nafcorp-feedback {
+    display: flex;
+    gap: 4px;
+    margin-top: 8px;
+}
+
+#nafcorp-chat-widget .nafcorp-feedback-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--nafcorp-text-muted);
+    cursor: pointer;
+}
+
+#nafcorp-chat-widget .nafcorp-feedback-btn:hover {
+    color: var(--nafcorp-text-primary);
+}
+
+#nafcorp-chat-widget .nafcorp-feedback-btn.is-selected {
+    border-color: var(--nafcorp-accent-primary);
+    background: var(--nafcorp-accent-soft);
+    color: var(--nafcorp-text-primary);
+}

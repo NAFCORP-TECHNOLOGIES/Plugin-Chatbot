@@ -524,6 +524,24 @@ if ( ! function_exists( 'nafcorp_builder_step_look' ) ) {
         </div>
         <?php
         nafcorp_builder_card_close();
+
+        nafcorp_builder_card_open( 'thumbsUp', __( 'Feedback from visitors', 'plug-chatbot' ), __( 'Ratings show on the Dashboard; chats rated Bad show under Unhappy in Conversations.', 'plug-chatbot' ), 'amber' );
+        nafcorp_builder_switch( 'csat_enabled', (bool) nafcorp_setting( $s, 'csat_enabled' ), __( 'Ask “How was your chat?”', 'plug-chatbot' ), __( 'Bad, Okay or Good, with a reason when it was Bad. Asked once per chat, after at least 2 messages.', 'plug-chatbot' ) );
+        ?>
+        <div data-show-when="csat_enabled=1">
+            <p class="nafcorp-ui-field">
+                <label for="nafcorp-b-csat-question"><?php esc_html_e( 'Question', 'plug-chatbot' ); ?></label>
+                <input type="text" id="nafcorp-b-csat-question" name="csat_question" maxlength="120" placeholder="<?php esc_attr_e( 'How was your chat?', 'plug-chatbot' ); ?>" value="<?php echo esc_attr( (string) nafcorp_setting( $s, 'csat_question' ) ); ?>">
+                <?php nafcorp_builder_count( 'nafcorp-b-csat-question', 120 ); ?>
+            </p>
+            <?php
+            nafcorp_builder_switch( 'csat_on_end', (bool) nafcorp_setting( $s, 'csat_on_end' ), __( 'When the visitor ends the chat', 'plug-chatbot' ) );
+            nafcorp_builder_switch( 'csat_on_team_close', (bool) nafcorp_setting( $s, 'csat_on_team_close' ), __( 'When your team closes a live chat', 'plug-chatbot' ) );
+            ?>
+        </div>
+        <?php
+        nafcorp_builder_switch( 'reply_feedback', (bool) nafcorp_setting( $s, 'reply_feedback' ), __( 'Helpful / not helpful buttons under answers', 'plug-chatbot' ), __( 'Visitors can mark each AI answer. The Dashboard shows the share marked helpful.', 'plug-chatbot' ) );
+        nafcorp_builder_card_close();
     }
 }
 
@@ -1203,6 +1221,11 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $settings['primary_color'] = $color ? $color : '#1DFF85';
         $settings['position']      = nafcorp_sanitize_allowed_key( $text( 'position', 'right' ), array( 'right', 'left', 'top_right', 'top_left' ), 'right' );
         $settings['widget_size']   = nafcorp_sanitize_allowed_key( $text( 'widget_size', 'medium' ), array( 'small', 'medium', 'large', 'custom' ), 'medium' );
+        $settings['csat_enabled']       = $on( 'csat_enabled' );
+        $settings['csat_question']      = nafcorp_cut( trim( $text( 'csat_question', '' ) ), 120 );
+        $settings['csat_on_end']        = $on( 'csat_on_end' );
+        $settings['csat_on_team_close'] = $on( 'csat_on_team_close' );
+        $settings['reply_feedback']     = $on( 'reply_feedback' );
         $width                     = (int) round( (int) $text( 'widget_width', '400' ) / 10 ) * 10;
         $height                    = (int) round( (int) $text( 'widget_height', '680' ) / 10 ) * 10;
         $settings['widget_width']  = max( 320, min( 520, $width ) );

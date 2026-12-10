@@ -25,6 +25,7 @@ if ( ! function_exists( 'nafcorp_inbox_views' ) ) {
             'waiting'  => __( 'Waiting', 'plug-chatbot' ),
             'assigned' => __( 'Assigned', 'plug-chatbot' ),
             'closed'   => __( 'Closed', 'plug-chatbot' ),
+            'unhappy'  => __( 'Unhappy', 'plug-chatbot' ),
         );
     }
 }
@@ -52,6 +53,10 @@ if ( ! function_exists( 'nafcorp_inbox_where' ) ) {
                 break;
             case 'unassigned':
                 $where[] = "status = 'open' AND handled_by = 'team' AND assignee_id = 0";
+                break;
+            case 'unhappy':
+                // Chats the visitor rated Bad.
+                $where[] = "rating = 'bad'";
                 break;
             case 'open':
             case 'closed':
@@ -294,13 +299,13 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
 
         $per_page = 25;
         $table    = nafcorp_table( 'conversations' );
-        $order    = 'waiting' === $view ? 'waiting_since ASC, id ASC' : 'last_message_at DESC, id DESC';
+        $order    = 'waiting' === $view ? 'waiting_since ASC, id ASC' : ( 'unhappy' === $view ? 'rated_at DESC, id DESC' : 'last_message_at DESC, id DESC' );
         list( $where, $values ) = nafcorp_inbox_where( $view, $filters );
 
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $items = (array) $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT id, status, handled_by, assignee_id, priority, waiting_since, visitor_name, visitor_email, visitor_phone, last_message, last_message_at FROM %i WHERE {$where} ORDER BY {$order} LIMIT %d OFFSET %d",
+                "SELECT id, status, handled_by, assignee_id, priority, waiting_since, visitor_name, visitor_email, visitor_phone, last_message, last_message_at, rating, rating_reason FROM %i WHERE {$where} ORDER BY {$order} LIMIT %d OFFSET %d",
                 array_merge( array( $table ), $values, array( $per_page + 1, ( $page - 1 ) * $per_page ) )
             ),
             ARRAY_A
@@ -463,6 +468,8 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                                     esc_html_e( 'Nobody is waiting', 'plug-chatbot' );
                                 } elseif ( 'mine' === $view ) {
                                     esc_html_e( 'No open chats assigned to you', 'plug-chatbot' );
+                                } elseif ( 'unhappy' === $view ) {
+                                    esc_html_e( 'No chats rated Bad', 'plug-chatbot' );
                                 } else {
                                     esc_html_e( 'No conversations yet', 'plug-chatbot' );
                                 }
@@ -494,6 +501,15 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                                                     <?php endif; ?>
                                                     <?php echo esc_html( $state_label ); ?>
                                                 </span>
+                                                <?php if ( 'bad' === $item['rating'] ) : ?>
+                                                    <span class="nafcorp-ib-state is-bad">
+                                                        <?php
+                                                        $bad_reason = nafcorp_csat_reasons()[ $item['rating_reason'] ] ?? '';
+                                                        /* translators: %s: reason such as "Wrong answer". */
+                                                        echo esc_html( '' !== $bad_reason ? sprintf( __( 'Rated Bad: %s', 'plug-chatbot' ), $bad_reason ) : __( 'Rated Bad', 'plug-chatbot' ) );
+                                                        ?>
+                                                    </span>
+                                                <?php endif; ?>
                                                 <?php if ( in_array( $item['priority'], array( 'high', 'urgent' ), true ) ) : ?>
                                                     <span class="nafcorp-ib-state is-<?php echo esc_attr( $item['priority'] ); ?>"><?php echo esc_html( nafcorp_inbox_priorities()[ $item['priority'] ] ); ?></span>
                                                 <?php endif; ?>
@@ -868,6 +884,25 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
                     </ul>
                 <?php endif; ?>
             </div>
+
+            <?php if ( '' !== (string) $conversation['rating'] && isset( nafcorp_csat_score_labels()[ $conversation['rating'] ] ) ) : ?>
+                <div class="nafcorp-ib-section nafcorp-ib-rating">
+                    <span class="nafcorp-ib-label"><?php esc_html_e( 'Visitor rating', 'plug-chatbot' ); ?></span>
+                    <div class="nafcorp-ib-rows">
+                        <div><span><?php esc_html_e( 'Rating', 'plug-chatbot' ); ?></span><b class="nafcorp-ib-score is-<?php echo esc_attr( $conversation['rating'] ); ?>"><?php echo esc_html( nafcorp_csat_score_labels()[ $conversation['rating'] ] ); ?></b></div>
+                        <?php if ( isset( nafcorp_csat_reasons()[ $conversation['rating_reason'] ] ) ) : ?>
+                            <div><span><?php esc_html_e( 'Reason', 'plug-chatbot' ); ?></span><b><?php echo esc_html( nafcorp_csat_reasons()[ $conversation['rating_reason'] ] ); ?></b></div>
+                        <?php endif; ?>
+                        <div><span><?php esc_html_e( 'Handled by', 'plug-chatbot' ); ?></span><b><?php echo 'team' === $conversation['rating_by'] ? esc_html__( 'Team', 'plug-chatbot' ) : esc_html__( 'AI', 'plug-chatbot' ); ?></b></div>
+                        <?php if ( ! empty( $conversation['rated_at'] ) ) : ?>
+                            <div><span><?php esc_html_e( 'Rated', 'plug-chatbot' ); ?></span><b><?php echo esc_html( nafcorp_app_when( $conversation['rated_at'] ) ); ?></b></div>
+                        <?php endif; ?>
+                    </div>
+                    <?php if ( '' !== (string) $conversation['rating_comment'] ) : ?>
+                        <blockquote class="nafcorp-ib-rating-comment"><?php echo esc_html( $conversation['rating_comment'] ); ?></blockquote>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
 
             <div class="nafcorp-ib-section">
                 <span class="nafcorp-ib-label"><?php esc_html_e( 'Context', 'plug-chatbot' ); ?></span>

@@ -54,6 +54,7 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/knowledge-write.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/platform.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/inbox.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/tickets.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/csat.php';
 
 if ( is_admin() ) {
     require_once plugin_dir_path( __FILE__ ) . 'includes/admin/app-pages.php';

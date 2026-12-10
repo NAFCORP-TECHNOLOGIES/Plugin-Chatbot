@@ -486,8 +486,11 @@ if ( ! $nafcorp_pro_is_active ) :
             }
         }
 
+        // Ask for a rating after a real chat ended by the visitor.
+        $ended_conversation = nafcorp_current_conversation_id( false );
         nafcorp_close_current_conversation();
         nafcorp_clear_state();
+        $rate = ( $is_end_chat && $ended_conversation > 0 && function_exists( 'nafcorp_csat_offer' ) ) ? nafcorp_csat_offer( $ended_conversation, 'end', $settings ) : null;
 
         $opening = ! empty( $settings['opening_message'] )
             ? sanitize_text_field( (string) $settings['opening_message'] )
@@ -501,6 +504,7 @@ if ( ! $nafcorp_pro_is_active ) :
                     'mail_failures' => count( $mail_failures ),
                     'reset'         => true,
                     'opening'       => $opening,
+                    'rate'          => $rate,
                 )
             );
             return;
@@ -511,6 +515,7 @@ if ( ! $nafcorp_pro_is_active ) :
                 'message' => 'Chat finalized successfully.',
                 'reset'   => true,
                 'opening' => $opening,
+                'rate'    => $rate,
             )
         );
     }

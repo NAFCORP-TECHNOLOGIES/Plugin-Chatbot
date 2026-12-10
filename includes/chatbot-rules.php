@@ -52,6 +52,11 @@ if ( ! function_exists( 'nafcorp_builder_defaults' ) ) {
             'live_chat_days'       => array( 'mon', 'tue', 'wed', 'thu', 'fri' ),
             'live_chat_start'      => '09:00',
             'live_chat_end'        => '18:00',
+            'csat_enabled'         => true,
+            'csat_question'        => '',
+            'csat_on_end'          => true,
+            'csat_on_team_close'   => true,
+            'reply_feedback'       => true,
         );
     }
 }

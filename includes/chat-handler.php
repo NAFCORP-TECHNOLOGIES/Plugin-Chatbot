@@ -680,6 +680,7 @@ if ( ! $nafcorp_pro_is_active ) :
         $tts_result = nafcorp_build_tts_audio_url( $assistant_message, $enable_tts, $tts_api_key, $voice );
 
         nafcorp_chat_history_add( 'assistant', $assistant_message );
+        $reply_id = function_exists( 'nafcorp_last_recorded_message' ) ? nafcorp_last_recorded_message() : 0;
 
         // Tickets: buttons to show under this reply, and remember an urgent
         // skill so the ticket left next is marked urgent.
@@ -708,6 +709,7 @@ if ( ! $nafcorp_pro_is_active ) :
             'offer_call'   => $ticket_offers['call'],
             'sources'      => function_exists( 'nafcorp_response_sources' ) ? nafcorp_response_sources( $result ) : array(),
             'no_answer'    => nafcorp_reply_is_unanswered( $assistant_message ),
+            'reply_id'     => $reply_id,
         ] );
     }
 

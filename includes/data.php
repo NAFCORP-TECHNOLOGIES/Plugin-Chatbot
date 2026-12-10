@@ -85,6 +85,11 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 waiting_since datetime DEFAULT NULL,
                 team_seen_id bigint(20) unsigned NOT NULL DEFAULT 0,
                 ticket_message_id bigint(20) unsigned NOT NULL DEFAULT 0,
+                rating_reason varchar(20) NOT NULL DEFAULT '',
+                rating_comment varchar(500) NOT NULL DEFAULT '',
+                rated_at datetime DEFAULT NULL,
+                rating_by varchar(10) NOT NULL DEFAULT '',
+                rating_agent bigint(20) unsigned NOT NULL DEFAULT 0,
                 PRIMARY KEY  (id),
                 KEY visitor_key (visitor_key),
                 KEY handled_status (handled_by, status, last_message_at),
@@ -95,7 +100,8 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 KEY created_at (created_at),
                 KEY status_last (status, last_message_at),
                 KEY visitor_email (visitor_email),
-                KEY legacy_log_id (legacy_log_id)
+                KEY legacy_log_id (legacy_log_id),
+                KEY rating_rated (rating, rated_at)
             ) {$charset};",
             "CREATE TABLE {$messages} (
                 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -105,11 +111,13 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 body longtext NOT NULL,
                 meta longtext NULL,
                 flag varchar(20) NOT NULL DEFAULT '',
+                feedback varchar(5) NOT NULL DEFAULT '',
                 created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
                 PRIMARY KEY  (id),
                 KEY conversation_id (conversation_id, id),
                 KEY created_at (created_at),
-                KEY flag_created (flag, created_at)
+                KEY flag_created (flag, created_at),
+                KEY feedback_created (feedback, created_at)
             ) {$charset};",
             "CREATE TABLE {$leads} (
                 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -498,6 +506,9 @@ if ( ! function_exists( 'nafcorp_record_chat_message' ) ) {
             ),
             array( '%d', '%s', '%d', '%s', '%s' )
         );
+        if ( function_exists( 'nafcorp_last_recorded_message' ) ) {
+            nafcorp_last_recorded_message( (int) $wpdb->insert_id );
+        }
 
         // A reply that says it could not answer marks the visitor's question,
         // so the Dashboard can list questions to add knowledge for.
@@ -964,6 +975,8 @@ if ( ! function_exists( 'nafcorp_privacy_export_conversations' ) ) {
                     array( 'name' => __( 'Phone', 'plug-chatbot' ), 'value' => $conversation['visitor_phone'] ),
                     array( 'name' => __( 'Page', 'plug-chatbot' ), 'value' => $conversation['source_url'] ),
                     array( 'name' => __( 'Messages', 'plug-chatbot' ), 'value' => implode( "\n", $lines ) ),
+                    array( 'name' => __( 'Rating', 'plug-chatbot' ), 'value' => trim( (string) ( $conversation['rating'] ?? '' ) . ' ' . (string) ( $conversation['rating_reason'] ?? '' ) ) ),
+                    array( 'name' => __( 'Rating comment', 'plug-chatbot' ), 'value' => (string) ( $conversation['rating_comment'] ?? '' ) ),
                 ),
             );
         }

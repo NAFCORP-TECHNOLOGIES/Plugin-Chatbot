@@ -649,6 +649,22 @@ if ( ! function_exists( 'nafcorp_inbox_visitor_payload' ) ) {
     function nafcorp_inbox_visitor_payload( $known_conversation, $after ) {
         $id = nafcorp_current_conversation_id( false );
         if ( $id <= 0 ) {
+            // The team closed the chat the widget was showing: say so once,
+            // with the rating card when it is turned on.
+            $known = absint( $known_conversation );
+            if ( $known > 0 && $known === (int) nafcorp_state_get( 'nafcorp_conversation_id', 0 ) ) {
+                $closed = nafcorp_inbox_get( $known );
+                if ( $closed && 'closed' === $closed['status'] && (int) $closed['agent_message_count'] > 0 ) {
+                    return array(
+                        'conversation' => 0,
+                        'team'         => false,
+                        'messages'     => array(),
+                        'lastId'       => 0,
+                        'closed'       => true,
+                        'rate'         => function_exists( 'nafcorp_csat_offer' ) ? nafcorp_csat_offer( $known, 'team_close' ) : null,
+                    );
+                }
+            }
             return array( 'conversation' => 0, 'team' => false, 'messages' => array(), 'lastId' => 0 );
         }
         $conversation = nafcorp_inbox_get( $id );
