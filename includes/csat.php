@@ -64,7 +64,11 @@ if ( ! defined( 'NAFCORP_CSAT_MIN_MESSAGES' ) ) {
 if ( ! function_exists( 'nafcorp_csat_question' ) ) {
     function nafcorp_csat_question( $settings ) {
         $q = trim( (string) nafcorp_setting( $settings, 'csat_question' ) );
-        return '' !== $q ? $q : __( 'How was your chat?', 'plug-chatbot' );
+        if ( '' !== $q ) {
+            return $q;
+        }
+        // The default question follows the visitor's language.
+        return function_exists( 'nafcorp_vl_text' ) ? nafcorp_vl_text( 'csat_question', __( 'How was your chat?', 'plug-chatbot' ) ) : __( 'How was your chat?', 'plug-chatbot' );
     }
 }
 

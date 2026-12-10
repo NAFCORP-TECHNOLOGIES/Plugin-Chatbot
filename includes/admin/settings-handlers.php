@@ -486,11 +486,12 @@ if ( ! $nafcorp_pro_is_active ) :
             }
         }
 
-        // Ask for a rating after a real chat ended by the visitor.
+        // Ask for a rating after a real chat ended by the visitor (worked
+        // out before the state is cleared, so it is in their language).
         $ended_conversation = nafcorp_current_conversation_id( false );
+        $rate               = ( $is_end_chat && $ended_conversation > 0 && function_exists( 'nafcorp_csat_offer' ) ) ? nafcorp_csat_offer( $ended_conversation, 'end', $settings ) : null;
         nafcorp_close_current_conversation();
         nafcorp_clear_state();
-        $rate = ( $is_end_chat && $ended_conversation > 0 && function_exists( 'nafcorp_csat_offer' ) ) ? nafcorp_csat_offer( $ended_conversation, 'end', $settings ) : null;
 
         $opening = ! empty( $settings['opening_message'] )
             ? sanitize_text_field( (string) $settings['opening_message'] )

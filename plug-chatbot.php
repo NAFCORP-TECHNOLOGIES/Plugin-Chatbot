@@ -56,6 +56,7 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/inbox.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/tickets.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/csat.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/follow-ups.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/visitor-language.php';
 
 if ( is_admin() ) {
     require_once plugin_dir_path( __FILE__ ) . 'includes/admin/app-pages.php';

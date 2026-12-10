@@ -37,6 +37,9 @@ if ( ! $nafcorp_pro_is_active ) :
             return;
         }
 
+        // The visitor's language, for the fixed lines below.
+        $visitor_lang = function_exists( 'nafcorp_visitor_language_update' ) ? nafcorp_visitor_language_update( $user_message ) : '';
+
         $voice      = isset( $settings['voice'] ) ? sanitize_key( (string) $settings['voice'] ) : 'alloy';
         $enable_tts = 'openai' === $provider && ! empty( $settings['enable_tts'] );
 
@@ -71,19 +74,18 @@ if ( ! $nafcorp_pro_is_active ) :
                         nafcorp_set_visitor_profile( $parsed['name'], $parsed['email'], $parsed['phone'] );
                         nafcorp_state_set( 'nafcorp_capture_step', 'done' );
 
-                        $msg       = "Perfect — thanks {$parsed['name']}! ✅ How can I help you today?";
+                        $msg       = nafcorp_vl_text( 'capture_done', 'Perfect — thanks {name}! ✅ How can I help you today?', null, array( 'name' => $parsed['name'] ) );
                         $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                         nafcorp_chat_history_add( 'assistant', $msg );
-                        wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'capture_complete' => true ] );
+                        wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'capture_complete' => true ] );
                         return;
                     }
 
                     nafcorp_state_set( 'nafcorp_capture_step', 'await_name' );
-                    $prompt    = $settings['visitor_capture_prompt']
-                        ?? "Welcome! To help you better, please share your name and email address. Your phone number is optional.";
+                    $prompt    = nafcorp_vl_capture_prompt( (string) ( $settings['visitor_capture_prompt'] ?? '' ) );
                     $audio_url = nafcorp_tts_url_only( $prompt, $enable_tts, $tts_api_key, $voice );
                     nafcorp_chat_history_add( 'assistant', $prompt );
-                    wp_send_json_success( [ 'reply' => $prompt, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_name' ] );
+                    wp_send_json_success( [ 'reply' => $prompt, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_name' ] );
                     return;
                 }
 
@@ -95,20 +97,20 @@ if ( ! $nafcorp_pro_is_active ) :
                         nafcorp_state_set( 'nafcorp_capture_step', 'done' );
                         nafcorp_state_delete_keys( array( 'nafcorp_capture_name', 'nafcorp_capture_email' ) );
 
-                        $msg       = "Perfect — thanks {$parsed['name']}! ✅ How can I help you today?";
+                        $msg       = nafcorp_vl_text( 'capture_done', 'Perfect — thanks {name}! ✅ How can I help you today?', null, array( 'name' => $parsed['name'] ) );
                         $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                         nafcorp_chat_history_add( 'assistant', $msg );
-                        wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'capture_complete' => true ] );
+                        wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'capture_complete' => true ] );
                         return;
                     }
 
                     $name = sanitize_text_field( trim( (string) ( $parsed['name'] ?: $user_message ) ) );
 
                     if ( $name === '' || strlen( $name ) < 2 ) {
-                        $msg       = "Please type your full name.";
+                        $msg       = nafcorp_vl_text( 'ask_full_name', 'Please type your full name.' );
                         $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                         nafcorp_chat_history_add( 'assistant', $msg );
-                        wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_name' ] );
+                        wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_name' ] );
                         return;
                     }
 
@@ -121,18 +123,18 @@ if ( ! $nafcorp_pro_is_active ) :
                         nafcorp_state_set( 'nafcorp_capture_step', 'done' );
                         nafcorp_state_delete_keys( array( 'nafcorp_capture_name', 'nafcorp_capture_email' ) );
 
-                        $msg       = "Perfect — thanks {$name}! ✅ How can I help you today?";
+                        $msg       = nafcorp_vl_text( 'capture_done', 'Perfect — thanks {name}! ✅ How can I help you today?', null, array( 'name' => $name ) );
                         $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                         nafcorp_chat_history_add( 'assistant', $msg );
-                        wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'capture_complete' => true ] );
+                        wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'capture_complete' => true ] );
                         return;
                     }
 
                     nafcorp_state_set( 'nafcorp_capture_step', 'await_email' );
-                    $msg       = "Thanks, {$name}! Now please enter your email address.";
+                    $msg       = nafcorp_vl_text( 'ask_email', 'Thanks, {name}! Now please enter your email address.', null, array( 'name' => $name ) );
                     $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                     nafcorp_chat_history_add( 'assistant', $msg );
-                    wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_email' ] );
+                    wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_email' ] );
                     return;
                 }
 
@@ -141,10 +143,10 @@ if ( ! $nafcorp_pro_is_active ) :
                     $email  = $parsed['email'] ?: sanitize_email( (string) $user_message );
 
                     if ( $email === '' || ! is_email( $email ) ) {
-                        $msg       = "That doesn't look like a valid email. Please enter a valid email address.";
+                        $msg       = nafcorp_vl_text( 'bad_email', "That doesn't look like a valid email. Please enter a valid email address." );
                         $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                         nafcorp_chat_history_add( 'assistant', $msg );
-                        wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_email' ] );
+                        wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_email' ] );
                         return;
                     }
 
@@ -153,10 +155,10 @@ if ( ! $nafcorp_pro_is_active ) :
 
                     if ( '' === $name ) {
                         nafcorp_state_set( 'nafcorp_capture_step', 'await_name' );
-                        $msg       = "Thanks. Please type your full name.";
+                        $msg       = nafcorp_vl_text( 'name_again', 'Thanks. Please type your full name.' );
                         $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                         nafcorp_chat_history_add( 'assistant', $msg );
-                        wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_name' ] );
+                        wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_name' ] );
                         return;
                     }
 
@@ -164,10 +166,10 @@ if ( ! $nafcorp_pro_is_active ) :
                     nafcorp_state_set( 'nafcorp_capture_step', 'done' );
                     nafcorp_state_delete_keys( array( 'nafcorp_capture_name', 'nafcorp_capture_email' ) );
 
-                    $msg       = "Perfect — thanks {$name}! ✅ How can I help you today?";
+                    $msg       = nafcorp_vl_text( 'capture_done', 'Perfect — thanks {name}! ✅ How can I help you today?', null, array( 'name' => $name ) );
                     $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                     nafcorp_chat_history_add( 'assistant', $msg );
-                    wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'capture_complete' => true ] );
+                    wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'capture_complete' => true ] );
                     return;
                 }
 
@@ -183,10 +185,10 @@ if ( ! $nafcorp_pro_is_active ) :
                     }
 
                     if ( ! $skip_phone && '' === $phone ) {
-                        $msg       = "Please enter a valid phone number, or type skip to continue without one.";
+                        $msg       = nafcorp_vl_text( 'bad_phone_skip', 'Please enter a valid phone number, or type skip to continue without one.' );
                         $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                         nafcorp_chat_history_add( 'assistant', $msg );
-                        wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_phone' ] );
+                        wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_phone' ] );
                         return;
                     }
 
@@ -197,10 +199,10 @@ if ( ! $nafcorp_pro_is_active ) :
                         nafcorp_state_set( 'nafcorp_capture_step', 'await_name' );
                         nafcorp_state_delete_keys( array( 'nafcorp_capture_name', 'nafcorp_capture_email' ) );
 
-                        $msg       = "Let's try again. Please type your full name.";
+                        $msg       = nafcorp_vl_text( 'lost_name', "Let's try again. Please type your full name." );
                         $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                         nafcorp_chat_history_add( 'assistant', $msg );
-                        wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_name' ] );
+                        wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_name' ] );
                         return;
                     }
 
@@ -208,10 +210,10 @@ if ( ! $nafcorp_pro_is_active ) :
                     nafcorp_state_set( 'nafcorp_capture_step', 'done' );
                     nafcorp_state_delete_keys( array( 'nafcorp_capture_name', 'nafcorp_capture_email' ) );
 
-                    $msg       = "Perfect — thanks {$name}! ✅ How can I help you today?";
+                    $msg       = nafcorp_vl_text( 'capture_done', 'Perfect — thanks {name}! ✅ How can I help you today?', null, array( 'name' => $name ) );
                     $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                     nafcorp_chat_history_add( 'assistant', $msg );
-                    wp_send_json_success( [ 'reply' => $msg, 'audio_url' => $audio_url, 'capture_complete' => true ] );
+                    wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'capture_complete' => true ] );
                     return;
                 }
             }
@@ -225,7 +227,7 @@ if ( ! $nafcorp_pro_is_active ) :
             if ( empty( $form_visitor['email'] ) || ! is_email( $form_visitor['email'] ) ) {
                 wp_send_json_success(
                     array(
-                        'reply'           => sanitize_textarea_field( (string) ( $settings['visitor_capture_prompt'] ?? __( 'Please share your name and email address to continue.', 'plug-chatbot' ) ) ),
+                        'reply'           => sanitize_textarea_field( nafcorp_vl_capture_prompt( (string) ( $settings['visitor_capture_prompt'] ?? '' ) ) ),
                         'require_capture' => true,
                         'capture_step'    => 'form',
                     )
@@ -715,6 +717,7 @@ if ( ! $nafcorp_pro_is_active ) :
             'no_answer'    => nafcorp_reply_is_unanswered( $assistant_message ),
             'reply_id'     => $reply_id,
             'suggestions'  => nafcorp_reply_is_unanswered( $assistant_message ) ? array() : $suggestions,
+            'lang'         => $visitor_lang,
         ] );
     }
 

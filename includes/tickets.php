@@ -335,9 +335,16 @@ if ( ! function_exists( 'nafcorp_ticket_create' ) ) {
 if ( ! function_exists( 'nafcorp_ticket_thanks' ) ) {
     function nafcorp_ticket_thanks( $t ) {
         $first = strtok( (string) $t['name'], ' ' );
+        $lang  = function_exists( 'nafcorp_chat_language' ) ? nafcorp_chat_language() : '';
         if ( 'call' === $t['kind'] ) {
+            if ( '' !== $lang && 'en' !== $lang ) {
+                return nafcorp_vl_text( 'ticket_done_call', '', $lang, array( 'name' => $first, 'phone' => $t['phone'] ) );
+            }
             /* translators: 1: visitor first name, 2: phone number. */
             return sprintf( __( 'Thanks, %1$s. We got your request and will call you at %2$s.', 'plug-chatbot' ), $first, $t['phone'] );
+        }
+        if ( '' !== $lang && 'en' !== $lang ) {
+            return nafcorp_vl_text( 'ticket_done_message', '', $lang, array( 'name' => $first, 'email' => $t['email'] ) );
         }
         /* translators: 1: visitor first name, 2: email address. */
         return sprintf( __( 'Thanks, %1$s. We got your message and will reply to %2$s.', 'plug-chatbot' ), $first, $t['email'] );

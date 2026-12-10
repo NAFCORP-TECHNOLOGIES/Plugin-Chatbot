@@ -759,7 +759,7 @@ if ( ! function_exists( 'nafcorp_inbox_request_person' ) ) {
         }
         if ( function_exists( 'nafcorp_within_live_chat_hours' ) && ! nafcorp_within_live_chat_hours( $settings ) ) {
             $text = trim( (string) nafcorp_setting( $settings, 'offline_text' ) );
-            return new WP_Error( 'offline', '' !== $text ? $text : nafcorp_offline_text_default() );
+            return new WP_Error( 'offline', '' !== $text ? $text : nafcorp_vl_text( 'offline_default', nafcorp_offline_text_default() ) );
         }
         $id = nafcorp_current_conversation_id( true );
         if ( $id <= 0 ) {
@@ -767,7 +767,7 @@ if ( ! function_exists( 'nafcorp_inbox_request_person' ) ) {
         }
         $conversation = nafcorp_inbox_get( $id );
         $message      = trim( (string) nafcorp_setting( $settings, 'person_message' ) );
-        $message      = '' !== $message ? $message : nafcorp_person_message_default();
+        $message      = '' !== $message ? $message : nafcorp_vl_text( 'person_wait', nafcorp_person_message_default() );
         if ( 0 !== (int) $conversation['ai_enabled'] ) {
             nafcorp_inbox_update(
                 $id,

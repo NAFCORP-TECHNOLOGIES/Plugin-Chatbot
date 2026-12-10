@@ -264,7 +264,12 @@ jQuery(document).ready(function($) {
         }
     })();
 
+    // Labels in the visitor's language (when it differs from the site's).
+    let uiLabels = null;
     const t = (key, fallback) => {
+        if (uiLabels && Object.prototype.hasOwnProperty.call(uiLabels, key)) {
+            return String(uiLabels[key]);
+        }
         if (config && config.strings && Object.prototype.hasOwnProperty.call(config.strings, key)) {
             return String(config.strings[key]);
         }
@@ -1089,6 +1094,7 @@ function showTypingIndicator() {
     if (response.success) {
 
         // ✅ Handle visitor capture FIRST (chat + form both)
+        if (response.data && response.data.lang) setUiLanguage(response.data.lang);
         if (response.data && response.data.require_capture) {
 
             // show reply
@@ -1124,6 +1130,7 @@ function showTypingIndicator() {
         const botMessage = addMessage(response.data.reply, 'bot');
         addFeedbackButtons(botMessage, response.data.reply_id);
         showSuggestions(botMessage, response.data.suggestions);
+        if (response.data.lang) setUiLanguage(response.data.lang);
         renderStoreExtras(response.data);
         if (response.data && response.data.offer_person) offerPerson();
         if (response.data && response.data.offer_ticket) offerTicket('message');
@@ -1905,6 +1912,57 @@ function showTypingIndicator() {
         });
     });
     
+    // ============================================
+    // VISITOR LANGUAGE: the buttons, forms and rating card follow the
+    // language the visitor writes in (14 languages), starting from the
+    // browser's language. The words come from the site, once per language.
+    // ============================================
+    const VISITOR_LANGS = ['en', 'es', 'fr', 'de', 'pt', 'it', 'id', 'vi', 'ar', 'bn', 'hi', 'zh', 'ja', 'ko'];
+    const siteLang = String(config.siteLang || 'en').toLowerCase().slice(0, 2);
+    const labelCache = {};
+    let uiLang = siteLang;
+
+    function relabelWidget() {
+        personBtn.text(t('talk_to_person', 'Talk to a person'));
+        leaveBtn.text(t('leave_message', 'Leave a message'));
+        callBtn.text(t('request_call', 'Request a call'));
+        teamBanner.text(t('with_team', 'You are chatting with our team.'));
+        inputBox.attr('placeholder', t('type_your_message', 'Type your message...'));
+        chatBox.find('.nafcorp-feedback-btn').each(function() {
+            const label = $(this).attr('data-rating') === 'up' ? t('helpful', 'Helpful') : t('not_helpful', 'Not helpful');
+            $(this).attr('title', label).attr('aria-label', label);
+        });
+    }
+
+    function setUiLanguage(lang) {
+        lang = String(lang || '').toLowerCase().slice(0, 2);
+        if (VISITOR_LANGS.indexOf(lang) === -1 || lang === uiLang) return;
+        uiLang = lang;
+        if (lang === siteLang) {
+            uiLabels = null;
+            relabelWidget();
+            return;
+        }
+        if (labelCache[lang]) {
+            uiLabels = labelCache[lang];
+            relabelWidget();
+            return;
+        }
+        $.ajax({ url: ajaxUrl, method: 'GET', dataType: 'json', data: { action: 'nafcorp_widget_labels', lang: lang } })
+            .done(function(response) {
+                if (!response || !response.success || !response.data || typeof response.data.labels !== 'object') return;
+                labelCache[lang] = response.data.labels;
+                if (uiLang === lang) {
+                    uiLabels = labelCache[lang];
+                    relabelWidget();
+                }
+            });
+    }
+
+    try {
+        setUiLanguage((navigator.languages && navigator.languages[0]) || navigator.language || '');
+    } catch (e) {}
+
     // ============================================
     // INITIALIZATION COMPLETE
     // ============================================
