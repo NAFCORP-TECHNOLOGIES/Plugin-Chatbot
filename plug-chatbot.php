@@ -1831,6 +1831,8 @@ if ( ! $nafcorp_pro_is_active ) :
                     'talk_to_person'        => __( 'Talk to a person', 'plug-chatbot' ),
                     'with_team'             => __( 'You are chatting with our team.', 'plug-chatbot' ),
                     'team_member'           => __( 'Team', 'plug-chatbot' ),
+                    /* translators: %s: team member name. */
+                    'is_typing'             => __( '%s is typing…', 'plug-chatbot' ),
                     'status_online'         => __( 'Online', 'plug-chatbot' ),
                     'ai_voice_disclosure'   => __( 'AI-generated voice', 'plug-chatbot' ),
                     'fullscreen'            => __( 'Fullscreen', 'plug-chatbot' ),
@@ -2741,6 +2743,10 @@ if ( ! $nafcorp_pro_is_active ) :
         // Instructions from the AI Builder: prompt, tone, answer mode,
         // fallback, business details, qualifying questions and skills.
         $base_instructions       = nafcorp_build_chat_instructions( $settings, $user_message, $has_knowledge );
+        $team_block              = function_exists( 'nafcorp_inbox_take_team_context' ) ? nafcorp_inbox_take_team_context() : '';
+        if ( '' !== $team_block ) {
+            $base_instructions .= "\n\n" . $team_block;
+        }
         $memory_block            = nafcorp_memory_prompt_for_visitor( $settings );
         if ( '' !== $memory_block ) {
             $base_instructions .= "
@@ -2996,6 +3002,7 @@ if ( ! $nafcorp_pro_is_active ) :
             'products'    => $store_extras['products'] ?? array(),
             'compare'     => $store_extras['compare'] ?? null,
             'offer'       => $store_extras['offer'] ?? null,
+            'offer_person' => function_exists( 'nafcorp_skill_offers_person' ) && nafcorp_skill_offers_person( $user_message, $settings ),
         ] );
     }
 

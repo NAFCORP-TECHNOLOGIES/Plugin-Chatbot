@@ -63,6 +63,10 @@ if ( ! function_exists( 'nafcorp_inbox_where' ) ) {
             $where[]  = 'priority = %s';
             $values[] = $filters['priority'];
         }
+        if ( ! empty( $filters['agent'] ) ) {
+            $where[]  = 'assignee_id = %d';
+            $values[] = absint( $filters['agent'] );
+        }
         if ( ! empty( $filters['tag'] ) ) {
             $where[]  = 'id IN (SELECT conversation_id FROM ' . esc_sql( nafcorp_table( 'conversation_tags' ) ) . ' WHERE tag_id = %d)';
             $values[] = absint( $filters['tag'] );
@@ -276,6 +280,7 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
             's'        => isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '',
             'priority' => isset( $_GET['priority'] ) ? sanitize_key( wp_unslash( $_GET['priority'] ) ) : '',
             'tag'      => isset( $_GET['tag'] ) ? absint( $_GET['tag'] ) : 0,
+            'agent'    => isset( $_GET['agent'] ) ? absint( $_GET['agent'] ) : 0,
         );
         $page    = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
         $current = isset( $_GET['conversation'] ) ? absint( $_GET['conversation'] ) : 0;
@@ -330,13 +335,15 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
             's'        => $filters['s'],
             'priority' => $filters['priority'],
             'tag'      => $filters['tag'],
+            'agent'    => $filters['agent'],
         );
         $return    = nafcorp_inbox_url( array_merge( $base_args, array( 'paged' => $page > 1 ? $page : 0, 'conversation' => $current ) ) );
         $counts    = array(
             'waiting' => nafcorp_inbox_count( 'waiting' ),
             'mine'    => nafcorp_inbox_count( 'mine' ),
         );
-        $filtered  = $filters['priority'] || $filters['tag'];
+        $filtered  = $filters['priority'] || $filters['tag'] || $filters['agent'];
+        $members   = nafcorp_inbox_team_members();
 
         // Tags on the listed conversations, in one query.
         $list_tags = array();
@@ -402,7 +409,7 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                     <details class="nafcorp-ib-filter"<?php echo $filtered ? ' open' : ''; ?>>
                         <summary title="<?php esc_attr_e( 'Filter', 'plug-chatbot' ); ?>">
                             <?php echo nafcorp_app_icon( 'filter', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
-                            <span class="screen-reader-text"><?php esc_html_e( 'Filter by priority or tag', 'plug-chatbot' ); ?></span>
+                            <span class="screen-reader-text"><?php esc_html_e( 'Filter by priority, tag or agent', 'plug-chatbot' ); ?></span>
                             <?php if ( $filtered ) : ?>
                                 <i class="nafcorp-ib-dot" aria-hidden="true"></i>
                             <?php endif; ?>
@@ -420,6 +427,13 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                                 <option value="0"><?php esc_html_e( 'Any tag', 'plug-chatbot' ); ?></option>
                                 <?php foreach ( $tags as $tag ) : ?>
                                     <option value="<?php echo (int) $tag['id']; ?>" <?php selected( $filters['tag'], (int) $tag['id'] ); ?>><?php echo esc_html( $tag['name'] ); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <label for="nafcorp-conv-agent"><?php esc_html_e( 'Assigned to', 'plug-chatbot' ); ?></label>
+                            <select id="nafcorp-conv-agent" name="agent" data-autosubmit>
+                                <option value="0"><?php esc_html_e( 'Anyone', 'plug-chatbot' ); ?></option>
+                                <?php foreach ( $members as $member_id => $member_name ) : ?>
+                                    <option value="<?php echo (int) $member_id; ?>" <?php selected( $filters['agent'], (int) $member_id ); ?>><?php echo esc_html( $member_name ); ?></option>
                                 <?php endforeach; ?>
                             </select>
                             <noscript><button type="submit" class="nafcorp-ui-btn"><?php esc_html_e( 'Apply', 'plug-chatbot' ); ?></button></noscript>
@@ -597,6 +611,8 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                             <?php nafcorp_inbox_render_message( $message ); ?>
                         <?php endforeach; ?>
                     </ol>
+
+                    <p class="nafcorp-ib-typing" data-inbox-typing hidden><span aria-hidden="true"><i></i><i></i><i></i></span> <?php esc_html_e( 'The visitor is typing…', 'plug-chatbot' ); ?></p>
 
                     <?php nafcorp_inbox_action_form( 'reply', $conv_id, $return, 'nafcorp-ui-reply nafcorp-ib-composer' ); ?>
                         <?php if ( ! $is_team ) : ?>
@@ -1036,6 +1052,7 @@ if ( ! function_exists( 'nafcorp_inbox_poll_payload' ) ) {
                 nafcorp_inbox_update( $id, array( 'team_seen_id' => (int) end( $out['messages'] )['id'] ) );
             }
         }
+        $out['visitorTyping'] = $conversation && null !== nafcorp_inbox_typing( $id, 'visitor' );
         $latest              = nafcorp_inbox_latest_activity();
         $out['since']        = $latest;
         $out['listChanged']  = '' !== $since && '' !== $latest && $latest > $since;
@@ -1063,6 +1080,24 @@ if ( ! function_exists( 'nafcorp_inbox_ajax_poll' ) ) {
     }
 }
 add_action( 'wp_ajax_nafcorp_inbox_poll', 'nafcorp_inbox_ajax_poll' );
+
+if ( ! function_exists( 'nafcorp_inbox_ajax_typing' ) ) {
+    /**
+     * The agent is typing a reply (sent at most every 3 seconds).
+     */
+    function nafcorp_inbox_ajax_typing() {
+        if ( ! current_user_can( nafcorp_inbox_capability() ) ) {
+            wp_send_json_error( array(), 403 );
+        }
+        check_ajax_referer( 'nafcorp_inbox', 'nonce' );
+        $id = isset( $_POST['conversation'] ) ? absint( $_POST['conversation'] ) : 0;
+        if ( $id > 0 && nafcorp_inbox_get( $id ) ) {
+            nafcorp_inbox_set_typing( $id, 'agent', nafcorp_inbox_agent_name( get_current_user_id() ) );
+        }
+        wp_send_json_success();
+    }
+}
+add_action( 'wp_ajax_nafcorp_inbox_typing', 'nafcorp_inbox_ajax_typing' );
 
 /* ------------------------------------------------------------------ Settings: saved replies + tags */
 

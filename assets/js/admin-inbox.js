@@ -156,6 +156,10 @@
 		if ( data.since ) {
 			since = data.since;
 		}
+		var typing = document.querySelector( '[data-inbox-typing]' );
+		if ( typing ) {
+			typing.hidden = ! data.visitorTyping;
+		}
 		updatedAt = Date.now();
 		showUpdated();
 	}
@@ -258,6 +262,16 @@
 				button.disabled = false;
 				box.focus();
 			} );
+		} );
+
+		// Tell the visitor we are typing (at most every 3 seconds).
+		var typedAt = 0;
+		box.addEventListener( 'input', function () {
+			if ( Date.now() - typedAt < 3000 || ! box.value.trim() || '/' === box.value.charAt( 0 ) ) {
+				return;
+			}
+			typedAt = Date.now();
+			post( 'nafcorp_inbox_typing', { nonce: cfg.nonce, conversation: cfg.conversation } ).catch( function () {} );
 		} );
 
 		box.addEventListener( 'keydown', function ( e ) {

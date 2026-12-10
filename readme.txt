@@ -193,6 +193,9 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 * New Conversations inbox: reply to visitors yourself, take a chat over from the AI and hand it back, assign chats, set priority, add private notes and tags, use saved replies, see the visitor's details, lead score and earlier chats, and get new messages without reloading. Views for Waiting, Mine, Unassigned, Open and Closed. Your replies show up in the visitor's chat within a few seconds, and while your team has a chat the AI does not answer. Optional "Talk to a person" button in the chat (AI Builder → Actions).
 * New Settings tabs for Saved replies (up to 100) and Conversation tags (up to 50, 8 colours): add, edit and delete them, and see how many chats use each tag.
 * New "Write an AI summary" in a conversation's Private notes: your AI service reads the chat and saves a short summary for your team as a note (up to 20 a day).
+* Conversations inbox now looks like the PluginChatBot app: full-width, chat bubbles, notes and status in the right panel, filter by agent, and "is typing…" both ways (team and visitor).
+* After your team hands a chat back to the AI, the AI knows what your team said.
+* The "Offer to connect them with a person" skill now works when "Talk to a person" is on: the AI offers a person and the button lights up.
 * New Leads page: search, filter by status, mark Qualified or Not qualified, and download a CSV.
 * Chats saved by earlier versions are copied into the new pages automatically.
 * The privacy exporter and eraser, retention clean-up and uninstall cover the new tables.

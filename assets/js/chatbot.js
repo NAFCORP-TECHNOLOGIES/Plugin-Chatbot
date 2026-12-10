@@ -1064,6 +1064,7 @@ function showTypingIndicator() {
         // ✅ Normal success flow
         addMessage(response.data.reply, 'bot');
         renderStoreExtras(response.data);
+        if (response.data && response.data.offer_person) offerPerson();
         scheduleTeamPoll(teamMode ? 1500 : 8000);
 
         if (response.data.audio_url) {
@@ -1144,6 +1145,13 @@ function showTypingIndicator() {
         teamBanner.after(personBar);
     }
 
+    // A skill offered a person: show the button and draw the eye to it.
+    function offerPerson() {
+        if (teamMode || !config.personEnabled) return;
+        personBar.show().addClass('is-offered');
+        window.setTimeout(function() { personBar.removeClass('is-offered'); }, 6000);
+    }
+
     function setTeamMode(on) {
         teamMode = !!on;
         teamBanner.toggle(teamMode);
@@ -1161,6 +1169,30 @@ function showTypingIndicator() {
         const msg = addMessage(m.body, 'bot').addClass('agent').attr('data-team-id', m.id);
         msg.prepend($('<span class="nafcorp-agent-name"></span>').text((m.who || t('team_member', 'Team')) + ' · ' + t('team_member', 'Team')));
     }
+
+    // "Sam is typing…" while the team writes a reply.
+    let visitorTypedAt = 0;
+    const agentTyping = $('<div class="nafcorp-agent-typing" role="status"></div>').hide();
+    function showAgentTyping(name) {
+        if (!teamMode || !name) {
+            agentTyping.hide();
+            return;
+        }
+        agentTyping.text(t('is_typing', '%s is typing…').replace('%s', name));
+        chatBox.append(agentTyping.show());
+        chatBox.scrollTop(chatBox[0].scrollHeight);
+    }
+    inputBox.on('input', function() {
+        if (!teamMode) return;
+        if (!String(inputBox.val() || '').trim()) {
+            visitorTypedAt = 0;
+            return;
+        }
+        const first = Date.now() - visitorTypedAt > 5000;
+        visitorTypedAt = Date.now();
+        // Let the team see it soon, not only at the next regular poll.
+        if (first && !teamBusy) scheduleTeamPoll(300);
+    });
 
     function stopTeamPoll() {
         if (teamTimer) {
@@ -1189,7 +1221,8 @@ function showTypingIndicator() {
         }
         teamBusy = true;
         const seen = teamSeen();
-        postChatAjax({ action: 'nafcorp_chat_poll', conv: seen.c, after: seen.id })
+        const typing = teamMode && Date.now() - visitorTypedAt < 5000 ? 1 : 0;
+        postChatAjax({ action: 'nafcorp_chat_poll', conv: seen.c, after: seen.id, typing: typing })
             .done(function(response) {
                 if (!response || !response.success) {
                     return;
@@ -1200,6 +1233,7 @@ function showTypingIndicator() {
                     return;
                 }
                 (d.messages || []).forEach(addTeamMessage);
+                showAgentTyping(d.typing || '');
                 saveTeamSeen(d.conversation, d.lastId || 0);
                 setTeamMode(!!d.team);
                 scheduleTeamPoll(teamMode ? (isChatOpen ? 4000 : 10000) : 12000);

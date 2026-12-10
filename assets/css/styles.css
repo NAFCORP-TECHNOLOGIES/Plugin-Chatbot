@@ -1638,3 +1638,26 @@ body.nafcorp-chat-fullscreen .nafcorp-footer-controls {
     opacity: 0.6;
     cursor: wait;
 }
+
+.nafcorp-person-bar.is-offered .nafcorp-person-btn {
+	animation: nafcorp-person-pulse 1.2s ease-in-out 3;
+	box-shadow: 0 0 0 3px rgba(217, 47, 36, 0.25);
+}
+
+@keyframes nafcorp-person-pulse {
+	50% { transform: scale(1.04); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+.nafcorp-person-bar.is-offered .nafcorp-person-btn {
+		animation: none;
+	}
+}
+
+.nafcorp-agent-typing {
+	align-self: flex-start;
+	margin: 2px 0 8px;
+	color: #6b6a72;
+	font-size: 12px;
+	font-style: italic;
+}

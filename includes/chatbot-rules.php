@@ -576,6 +576,27 @@ if ( ! function_exists( 'nafcorp_skill_kinds' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_skill_person_ready' ) ) {
+    /**
+     * "Offer a person" works when Talk to a person is on (AI Builder, Actions)
+     * and conversations are saved, so the team can see the chat.
+     */
+    function nafcorp_skill_person_ready( $settings = null ) {
+        $settings = is_array( $settings ) ? $settings : get_option( 'nafcorp_ai_intake_settings', array() );
+        return (bool) nafcorp_setting( $settings, 'person_enabled' ) && ( ! function_exists( 'nafcorp_saving_conversations' ) || nafcorp_saving_conversations() );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_skill_offers_person' ) ) {
+    /**
+     * Whether this message matched a rule that offers a person (and it can).
+     */
+    function nafcorp_skill_offers_person( $message, $settings ) {
+        $rule = nafcorp_match_skill( $message, nafcorp_setting( $settings, 'skills' ) );
+        return is_array( $rule ) && 'offer_person' === ( $rule['action'] ?? '' ) && nafcorp_skill_person_ready( $settings );
+    }
+}
+
 if ( ! function_exists( 'nafcorp_skill_actions' ) ) {
     /**
      * THEN options. "ready" is false for actions WordPress cannot do yet;
@@ -584,7 +605,7 @@ if ( ! function_exists( 'nafcorp_skill_actions' ) ) {
     function nafcorp_skill_actions() {
         return array(
             'priority_ticket' => array( 'label' => __( 'Say sorry and open an urgent ticket', 'plug-chatbot' ), 'ready' => false ),
-            'offer_person'    => array( 'label' => __( 'Offer to connect them with a person', 'plug-chatbot' ), 'ready' => false ),
+            'offer_person'    => array( 'label' => __( 'Offer to connect them with a person', 'plug-chatbot' ), 'ready' => nafcorp_skill_person_ready() ),
             'share_offer'     => array( 'label' => __( 'Share a store offer', 'plug-chatbot' ), 'ready' => function_exists( 'nafcorp_store_active' ) && nafcorp_store_active() ),
             'ask_questions'   => array( 'label' => __( 'Ask a few questions, then show products', 'plug-chatbot' ), 'ready' => function_exists( 'nafcorp_store_active' ) && nafcorp_store_active() ),
             'collect_details' => array( 'label' => __( 'Ask for their name and email', 'plug-chatbot' ), 'ready' => true ),
@@ -745,6 +766,10 @@ if ( ! function_exists( 'nafcorp_skill_instruction' ) ) {
         // Store actions, when the store is on.
         $store  = function_exists( 'nafcorp_store_settings' ) ? nafcorp_store_settings( $settings ) : array( 'ready' => false );
         $action = (string) ( $rule['action'] ?? '' );
+        if ( 'offer_person' === $action && nafcorp_skill_person_ready( $settings ) ) {
+            $do = ( 'complaint' === $rule['kind'] ? 'Say sorry briefly and sincerely. ' : '' )
+                . 'Tell them a person from the team can help with this and that they can tap the "Talk to a person" button under the chat. Keep it short. Do not ask for their name or email first.';
+        }
         if ( 'ask_questions' === $action && $store['ready'] ) {
             $do = 'Act as a personal shopper: ask at most two short questions (who it is for, budget or style), then call search_products.';
         } elseif ( 'share_offer' === $action && $store['ready'] && nafcorp_store_live_offers( $store ) ) {

@@ -222,9 +222,57 @@ if ( ! function_exists( 'nafcorp_inbox_return_to_ai' ) ) {
             )
         );
         if ( 'ai' !== $conversation['handled_by'] ) {
+            nafcorp_inbox_save_team_context( $id );
             nafcorp_inbox_add_message( $id, 'system', __( 'The AI assistant is answering again.', 'plug-chatbot' ) );
         }
         return true;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_save_team_context' ) ) {
+    /**
+     * When the team hands a chat back, keep what was said since the AI last
+     * answered (max 12 messages x 500 characters) so the AI's next reply knows
+     * it. Used once, kept 2 days.
+     */
+    function nafcorp_inbox_save_team_context( $id ) {
+        global $wpdb;
+        $table = nafcorp_table( 'messages' );
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $after = (int) $wpdb->get_var( $wpdb->prepare( "SELECT MAX(id) FROM %i WHERE conversation_id = %d AND sender = 'ai'", $table, absint( $id ) ) );
+        $rows  = array_reverse( (array) $wpdb->get_results( $wpdb->prepare( "SELECT sender, user_id, body FROM %i WHERE conversation_id = %d AND id > %d AND sender IN ('visitor','agent') ORDER BY id DESC LIMIT 12", $table, absint( $id ), $after ), ARRAY_A ) );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        if ( ! in_array( 'agent', wp_list_pluck( $rows, 'sender' ), true ) ) {
+            delete_transient( 'nafcorp_team_ctx_' . absint( $id ) );
+            return '';
+        }
+        $lines = array();
+        foreach ( $rows as $row ) {
+            $who     = 'agent' === $row['sender'] ? 'Team (' . nafcorp_inbox_agent_name( (int) $row['user_id'] ) . ')' : 'Visitor';
+            $lines[] = $who . ': ' . nafcorp_truncate_text( trim( preg_replace( '/\s+/', ' ', (string) $row['body'] ) ), 500 );
+        }
+        $text = implode( "\n", $lines );
+        set_transient( 'nafcorp_team_ctx_' . absint( $id ), $text, 2 * DAY_IN_SECONDS );
+        return $text;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_take_team_context' ) ) {
+    /**
+     * The saved team part of this visitor's chat as an instruction block, once.
+     */
+    function nafcorp_inbox_take_team_context( $id = 0 ) {
+        $id = $id > 0 ? absint( $id ) : ( function_exists( 'nafcorp_current_conversation_id' ) ? (int) nafcorp_current_conversation_id( false ) : 0 );
+        if ( $id <= 0 ) {
+            return '';
+        }
+        $text = get_transient( 'nafcorp_team_ctx_' . $id );
+        if ( ! is_string( $text ) || '' === $text ) {
+            return '';
+        }
+        delete_transient( 'nafcorp_team_ctx_' . $id );
+        return "WHILE A PERSON FROM THE TEAM HANDLED THIS CHAT, these messages were exchanged. The visitor already saw them. Continue from here, keep any promise the team made, and do not repeat them:\n<team_chat>\n"
+            . str_ireplace( array( '<team_chat>', '</team_chat>' ), '', $text ) . "\n</team_chat>";
     }
 }
 
@@ -626,7 +674,33 @@ if ( ! function_exists( 'nafcorp_inbox_visitor_payload' ) ) {
             'team'         => 0 === (int) $conversation['ai_enabled'],
             'messages'     => $out,
             'lastId'       => $last,
+            'typing'       => 0 === (int) $conversation['ai_enabled'] ? (string) nafcorp_inbox_typing( $id, 'agent' ) : '',
         );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_set_typing' ) ) {
+    /**
+     * Mark that the agent or the visitor is typing in a conversation.
+     * Kept 15 seconds; shown for 6.
+     */
+    function nafcorp_inbox_set_typing( $id, $who, $name = '' ) {
+        $who = 'agent' === $who ? 'agent' : 'visitor';
+        set_transient( 'nafcorp_typing_' . $who . '_' . absint( $id ), array( 't' => time(), 'name' => (string) $name ), 15 );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_typing' ) ) {
+    /**
+     * Who is typing right now (the name, or "" for the visitor), or null.
+     */
+    function nafcorp_inbox_typing( $id, $who ) {
+        $who  = 'agent' === $who ? 'agent' : 'visitor';
+        $data = get_transient( 'nafcorp_typing_' . $who . '_' . absint( $id ) );
+        if ( ! is_array( $data ) || time() - (int) ( $data['t'] ?? 0 ) > 6 ) {
+            return null;
+        }
+        return (string) ( $data['name'] ?? '' );
     }
 }
 
@@ -640,9 +714,14 @@ if ( ! function_exists( 'nafcorp_inbox_visitor_poll' ) ) {
         if ( ! nafcorp_rate_limit_check( 'chat_poll', 40, 60 ) ) {
             wp_send_json_error( array( 'error' => 'slow_down' ), 429 );
         }
-        $conv  = isset( $_POST['conv'] ) ? absint( $_POST['conv'] ) : 0;
-        $after = isset( $_POST['after'] ) ? absint( $_POST['after'] ) : 0;
-        wp_send_json_success( nafcorp_inbox_visitor_payload( $conv, $after ) );
+        $conv    = isset( $_POST['conv'] ) ? absint( $_POST['conv'] ) : 0;
+        $after   = isset( $_POST['after'] ) ? absint( $_POST['after'] ) : 0;
+        $payload = nafcorp_inbox_visitor_payload( $conv, $after );
+        // The visitor is typing to the team: tell the inbox.
+        if ( ! empty( $_POST['typing'] ) && $payload['team'] && $payload['conversation'] > 0 ) {
+            nafcorp_inbox_set_typing( $payload['conversation'], 'visitor' );
+        }
+        wp_send_json_success( $payload );
     }
 }
 add_action( 'wp_ajax_nafcorp_chat_poll', 'nafcorp_inbox_visitor_poll' );

@@ -1009,7 +1009,7 @@ if ( ! function_exists( 'nafcorp_builder_step_actions' ) ) {
         }
         echo '</div>';
         ?>
-        <p class="nafcorp-ui-help"><?php esc_html_e( 'Offers and product suggestions work when the Store step is on. Urgent tickets and offering a person arrive in later updates; until then those rules ask the visitor for their name and email so your team can follow up.', 'plug-chatbot' ); ?></p>
+        <p class="nafcorp-ui-help"><?php esc_html_e( 'Offers and product suggestions work when the Store step is on. Offering a person works when "Talk to a person" is on (below). Urgent tickets arrive in a later update; until then that rule asks the visitor for their name and email so your team can follow up.', 'plug-chatbot' ); ?></p>
         <?php
         nafcorp_builder_card_close();
 
