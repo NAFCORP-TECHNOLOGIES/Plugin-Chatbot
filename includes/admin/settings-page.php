@@ -783,6 +783,33 @@ if ( ! function_exists( 'nafcorp_admin_render_knowledge' ) ) {
                     </div>
                 </article>
 
+                <article class="nafcorp-settings-card" id="nafcorp-kb-write">
+                    <div class="nafcorp-card-heading">
+                        <span class="nafcorp-card-icon"><span class="dashicons dashicons-edit-page" aria-hidden="true"></span></span>
+                        <div><h2><?php esc_html_e( 'Write a Knowledge Page', 'plug-chatbot' ); ?></h2><p><?php esc_html_e( 'No file? Type rough notes and let your AI service turn them into a clear page, or write the page yourself. Review it, then add it.', 'plug-chatbot' ); ?></p></div>
+                    </div>
+                    <p class="nafcorp-kb-write-field">
+                        <label for="nafcorp-kb-notes"><strong><?php esc_html_e( 'Your notes', 'plug-chatbot' ); ?></strong></label>
+                        <textarea id="nafcorp-kb-notes" rows="5" maxlength="4000" placeholder="<?php esc_attr_e( 'For example: open Mon-Fri 9-6, free delivery over $50 in Dhaka, returns within 14 days with receipt…', 'plug-chatbot' ); ?>"></textarea>
+                        <small><?php esc_html_e( '20 to 4,000 characters. Only facts from your notes are used. Up to 10 pages a day.', 'plug-chatbot' ); ?></small>
+                    </p>
+                    <p><button id="nafcorp-kb-write-ai" type="button" class="button"><span class="dashicons dashicons-admin-customizer" aria-hidden="true"></span><?php esc_html_e( 'Write with AI', 'plug-chatbot' ); ?></button></p>
+                    <div id="nafcorp-kb-missing" class="nafcorp-callout is-info" hidden>
+                        <span class="dashicons dashicons-lightbulb" aria-hidden="true"></span>
+                        <div><strong><?php esc_html_e( 'Customers may also ask about', 'plug-chatbot' ); ?></strong><ul></ul></div>
+                    </div>
+                    <p class="nafcorp-kb-write-field">
+                        <label for="nafcorp-kb-page-title"><strong><?php esc_html_e( 'Page title', 'plug-chatbot' ); ?></strong></label>
+                        <input id="nafcorp-kb-page-title" type="text" maxlength="120">
+                    </p>
+                    <p class="nafcorp-kb-write-field">
+                        <label for="nafcorp-kb-page-text"><strong><?php esc_html_e( 'Page text', 'plug-chatbot' ); ?></strong></label>
+                        <textarea id="nafcorp-kb-page-text" rows="10" maxlength="8000"></textarea>
+                        <small><?php esc_html_e( 'Up to 8,000 characters. Check every fact before adding it.', 'plug-chatbot' ); ?></small>
+                    </p>
+                    <p><button id="nafcorp-kb-save-text" type="button" class="button button-primary nafcorp-primary-button"><?php esc_html_e( 'Add to knowledge', 'plug-chatbot' ); ?></button></p>
+                </article>
+
                 <article class="nafcorp-settings-card">
                     <div class="nafcorp-card-heading with-action">
                         <span class="nafcorp-card-icon"><span class="dashicons dashicons-media-document" aria-hidden="true"></span></span>

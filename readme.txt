@@ -44,6 +44,10 @@ OpenAI may receive:
 * Business files uploaded under the OpenAI Business Knowledge view
 * Optional content-safety requests when OpenAI is active
 * Optional text sent for voice generation when OpenAI is active
+* When lead scoring is on: the newest messages of a chat that has a lead, to note the budget, timeline and need the visitor mentioned (sent with `store` off)
+* When visitor memory is on and the visitor agreed: the newest chat messages, to note the visitor's name, preferred contact and what they asked about (sent with `store` off)
+* When the Store step is on: product names and prices from your WooCommerce store that match the visitor's question (links, images and stock data stay on your site)
+* Notes you type in "Write a Knowledge Page", to draft the page (sent with `store` off)
 
 Chat requests are sent with OpenAI's `store` option turned on, so OpenAI keeps the conversation on its side to continue it on the next message (OpenAI's own data-retention rules apply).
 
@@ -162,7 +166,11 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 * New Templates page: save several chatbots (name, model, instructions, look, lead capture), edit one without changing your live chatbot, set any of them as active, rename, and delete with 30 days to restore. API keys, knowledge, limits and email settings are shared by all templates.
 * New AI Builder: set up each chatbot in 8 steps (Basics, Look, Knowledge, Store, Behaviour, Leads & Memory, Actions, Install) with a live preview. Adds a profile image, greetings by page, chat size, answer mode (Strict, Balanced, General), tone, reply length, fallback message, business hours and holidays, qualifying questions, keyword skills, and choosing which pages show the chat.
 * New Settings page for the API keys and limits shared by all templates.
-* New lead score (0-100, Hot, Warm or Cold) on the Leads page.
+* New lead score (0-100, Hot, Warm or Cold) on the Leads page. Your AI service also notes the budget, timeline and need a lead mentions in the chat; they raise the score and show on the Leads page and in the CSV.
+* New visitor memory (off by default): with the visitor's consent ("Remember me"), the chatbot remembers their name, preferred contact and what they asked about, for 30 to 365 days, and greets them by name next time. Visitors can say "Forget me" at any time. Covered by the privacy exporter and eraser.
+* New Store step for WooCommerce: the chatbot searches your products and shows them as cards with picture, price, sale price, View and Add to cart, compares two products side by side, and shares up to 5 store offers (discount codes) with rules. Includes "Try a search" in the AI Builder.
+* Skills can now ask a few questions and then show products, or share a store offer.
+* New "Write a Knowledge Page" on the Knowledge page: turn rough notes into a clear page with your AI service (up to 10 a day), review it, and add it to your knowledge.
 * New: every chat message is saved as it arrives, in new conversation, message and lead tables in your WordPress database.
 * New Dashboard for the last 7, 30, 90 or 180 days or your own dates: conversations, leads, team reply time, resolved by AI, helpful replies, time saved by AI, trends, a daily chart of new and returning visitors, conversion funnel, top questions, questions the chatbot could not answer, chats passed to your team, topics, busiest hours, where leads came from, starter questions, campaigns (utm_campaign), visitor languages and countries, and recent leads. Export it as CSV.
 * New Conversations page: read every chat, filter open or closed, search, and delete.

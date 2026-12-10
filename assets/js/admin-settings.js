@@ -568,6 +568,67 @@
         if (uploadButton) {
             uploadButton.addEventListener('click', uploadSelectedFile);
         }
+
+        // Write a knowledge page (notes -> AI draft -> review -> add).
+        var notesField = qs('#nafcorp-kb-notes');
+        var writeButton = qs('#nafcorp-kb-write-ai');
+        var pageTitle = qs('#nafcorp-kb-page-title');
+        var pageText = qs('#nafcorp-kb-page-text');
+        var saveTextButton = qs('#nafcorp-kb-save-text');
+        var missingBox = qs('#nafcorp-kb-missing');
+
+        if (writeButton && notesField && pageTitle && pageText) {
+            writeButton.addEventListener('click', function () {
+                var label = writeButton.innerHTML;
+                writeButton.disabled = true;
+                writeButton.textContent = 'Writing…';
+                status('Your AI service is writing the page from your notes…', 'info');
+                postAjax('nafcorp_kb_write_ai', { notes: notesField.value }).then(function (draft) {
+                    pageTitle.value = draft.title || '';
+                    pageText.value = draft.text || '';
+                    var list = missingBox ? missingBox.querySelector('ul') : null;
+                    if (list) {
+                        list.textContent = '';
+                        (draft.missing || []).forEach(function (item) {
+                            var li = document.createElement('li');
+                            li.textContent = item;
+                            list.appendChild(li);
+                        });
+                        missingBox.hidden = !(draft.missing || []).length;
+                    }
+                    status('Draft ready. Check it, change anything that is wrong, then click Add to knowledge.', 'info');
+                    pageText.focus();
+                }).catch(function (error) {
+                    status(error.message, 'warning');
+                }).then(function () {
+                    writeButton.disabled = false;
+                    writeButton.innerHTML = label;
+                });
+            });
+        }
+
+        if (saveTextButton && pageTitle && pageText) {
+            saveTextButton.addEventListener('click', function () {
+                saveTextButton.disabled = true;
+                status('Adding the page to your knowledge…', 'info');
+                postAjax('nafcorp_kb_save_text', { provider: provider, title: pageTitle.value, text: pageText.value }).then(function () {
+                    pageTitle.value = '';
+                    pageText.value = '';
+                    if (notesField) {
+                        notesField.value = '';
+                    }
+                    if (missingBox) {
+                        missingBox.hidden = true;
+                    }
+                    status('The page was added. It may take a short time before it is ready for answers.', 'info');
+                    loadFiles();
+                }).catch(function (error) {
+                    status(error.message, 'warning');
+                }).then(function () {
+                    saveTextButton.disabled = false;
+                });
+            });
+        }
         if (fileSearch) {
             fileSearch.addEventListener('change', saveTools);
         }

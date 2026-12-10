@@ -625,3 +625,31 @@
     .nafcorp-kb-file-row { grid-template-columns: 1fr; }
     .nafcorp-kb-file-actions { justify-content: flex-end; }
 }
+
+/* Write a knowledge page */
+.nafcorp-kb-write-field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0 0 14px;
+}
+
+.nafcorp-kb-write-field textarea,
+.nafcorp-kb-write-field input[type="text"] {
+	width: 100%;
+	max-width: none;
+}
+
+.nafcorp-kb-write-field small {
+	color: #50575e;
+}
+
+#nafcorp-kb-write .button .dashicons {
+	margin: 3px 4px 0 -2px;
+	font-size: 16px;
+}
+
+#nafcorp-kb-missing ul {
+	margin: 6px 0 0 18px;
+	list-style: disc;
+}

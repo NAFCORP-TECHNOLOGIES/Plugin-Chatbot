@@ -46,6 +46,7 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/chatbot-rules.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/lead-details.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/visitor-memory.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/store.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/knowledge-write.php';
 
 if ( is_admin() ) {
     require_once plugin_dir_path( __FILE__ ) . 'includes/admin/app-pages.php';
@@ -4886,6 +4887,23 @@ if ( ! $nafcorp_pro_is_active ) :
             return;
         }
 
+        $uploaded = nafcorp_kb_upload_data( $provider, $file_data );
+        if ( is_wp_error( $uploaded ) ) {
+            wp_send_json_error( array( 'error' => sanitize_text_field( $uploaded->get_error_message() ) ) );
+            return;
+        }
+
+        wp_send_json_success( $uploaded );
+    }
+
+    /**
+     * Upload file data to the provider and add it to the knowledge library.
+     *
+     * @param string $provider  openai | xai.
+     * @param array  $file_data name, size, mime, content.
+     * @return array|WP_Error provider, file_id, file_name, upload_date.
+     */
+    function nafcorp_kb_upload_data( $provider, array $file_data ) {
         $multipart = nafcorp_kb_build_multipart_payload( $file_data );
 
         if ( 'xai' === $provider ) {
@@ -4893,19 +4911,16 @@ if ( ! $nafcorp_pro_is_active ) :
             $management_key = nafcorp_get_xai_management_api_key_plain();
 
             if ( '' === $api_key ) {
-                wp_send_json_error( array( 'error' => 'Connect your Grok API key in General & Keys first.' ) );
-                return;
+                return new WP_Error( 'nafcorp_kb_upload', 'Connect your Grok API key in General & Keys first.' );
             }
 
             if ( '' === $management_key ) {
-                wp_send_json_error( array( 'error' => 'Add the xAI Management API Key in General & Keys before uploading business files.' ) );
-                return;
+                return new WP_Error( 'nafcorp_kb_upload', 'Add the xAI Management API Key in General & Keys before uploading business files.' );
             }
 
             $collection_id = nafcorp_kb_get_xai_collection_id( true );
             if ( '' === $collection_id ) {
-                wp_send_json_error( array( 'error' => 'Could not prepare storage for Grok business files.' ) );
-                return;
+                return new WP_Error( 'nafcorp_kb_upload', 'Could not prepare storage for Grok business files.' );
             }
 
             $upload_response = nafcorp_kb_remote_request(
@@ -4918,14 +4933,12 @@ if ( ! $nafcorp_pro_is_active ) :
             $upload_result = nafcorp_kb_response_data( $upload_response );
 
             if ( is_wp_error( $upload_result ) ) {
-                wp_send_json_error( array( 'error' => 'Grok upload error: ' . sanitize_text_field( $upload_result->get_error_message() ) ) );
-                return;
+                return new WP_Error( 'nafcorp_kb_upload', 'Grok upload error: ' . sanitize_text_field( $upload_result->get_error_message() ) );
             }
 
             $file_id = nafcorp_validate_remote_resource_id( (string) ( $upload_result['data']['id'] ?? '' ) );
             if ( '' === $file_id ) {
-                wp_send_json_error( array( 'error' => 'xAI did not return a valid file ID.' ) );
-                return;
+                return new WP_Error( 'nafcorp_kb_upload', 'xAI did not return a valid file ID.' );
             }
 
             $attach_result = nafcorp_kb_response_data(
@@ -4938,8 +4951,7 @@ if ( ! $nafcorp_pro_is_active ) :
 
             if ( is_wp_error( $attach_result ) ) {
                 nafcorp_kb_remote_request( 'https://api.x.ai/v1/files/' . rawurlencode( $file_id ), $api_key, 'DELETE' );
-                wp_send_json_error( array( 'error' => 'Could not prepare the file for Grok customer answers: ' . sanitize_text_field( $attach_result->get_error_message() ) ) );
-                return;
+                return new WP_Error( 'nafcorp_kb_upload', 'Could not prepare the file for Grok customer answers: ' . sanitize_text_field( $attach_result->get_error_message() ) );
             }
 
             $file_name   = sanitize_text_field( (string) ( $upload_result['data']['filename'] ?? $file_data['name'] ) );
@@ -4948,14 +4960,12 @@ if ( ! $nafcorp_pro_is_active ) :
             $api_key = nafcorp_get_openai_api_key_plain();
 
             if ( '' === $api_key ) {
-                wp_send_json_error( array( 'error' => 'Connect your OpenAI API key in General & Keys first.' ) );
-                return;
+                return new WP_Error( 'nafcorp_kb_upload', 'Connect your OpenAI API key in General & Keys first.' );
             }
 
             $store_id = nafcorp_kb_get_vector_store_id( $api_key );
             if ( '' === $store_id ) {
-                wp_send_json_error( array( 'error' => 'Could not prepare storage for OpenAI business files.' ) );
-                return;
+                return new WP_Error( 'nafcorp_kb_upload', 'Could not prepare storage for OpenAI business files.' );
             }
 
             $upload_result = nafcorp_kb_response_data(
@@ -4969,14 +4979,12 @@ if ( ! $nafcorp_pro_is_active ) :
             );
 
             if ( is_wp_error( $upload_result ) ) {
-                wp_send_json_error( array( 'error' => 'OpenAI upload error: ' . sanitize_text_field( $upload_result->get_error_message() ) ) );
-                return;
+                return new WP_Error( 'nafcorp_kb_upload', 'OpenAI upload error: ' . sanitize_text_field( $upload_result->get_error_message() ) );
             }
 
             $file_id = nafcorp_validate_remote_resource_id( (string) ( $upload_result['data']['id'] ?? '' ) );
             if ( '' === $file_id ) {
-                wp_send_json_error( array( 'error' => 'OpenAI did not return a valid file ID.' ) );
-                return;
+                return new WP_Error( 'nafcorp_kb_upload', 'OpenAI did not return a valid file ID.' );
             }
 
             $attach_result = nafcorp_kb_response_data(
@@ -4991,21 +4999,18 @@ if ( ! $nafcorp_pro_is_active ) :
 
             if ( is_wp_error( $attach_result ) ) {
                 nafcorp_kb_openai_delete( 'https://api.openai.com/v1/files/' . rawurlencode( $file_id ), $api_key, false );
-                wp_send_json_error( array( 'error' => 'Could not prepare the file for OpenAI customer answers: ' . sanitize_text_field( $attach_result->get_error_message() ) ) );
-                return;
+                return new WP_Error( 'nafcorp_kb_upload', 'Could not prepare the file for OpenAI customer answers: ' . sanitize_text_field( $attach_result->get_error_message() ) );
             }
 
             $file_name  = sanitize_text_field( (string) ( $upload_result['data']['filename'] ?? $file_data['name'] ) );
             $created_at = absint( $upload_result['data']['created_at'] ?? 0 );
         }
 
-        wp_send_json_success(
-            array(
-                'provider'    => $provider,
-                'file_id'     => $file_id,
-                'file_name'   => $file_name,
-                'upload_date' => $created_at,
-            )
+        return array(
+            'provider'    => $provider,
+            'file_id'     => $file_id,
+            'file_name'   => $file_name,
+            'upload_date' => $created_at,
         );
     }
 
