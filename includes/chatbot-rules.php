@@ -751,6 +751,11 @@ if ( ! function_exists( 'nafcorp_lead_score' ) ) {
         $score += ! empty( $lead['email'] ) ? 15 : 0;
         $score += ! empty( $lead['phone'] ) ? 15 : 0;
         $score += ! empty( $lead['name'] ) ? 5 : 0;
+        $score += ! empty( $lead['budget'] ) ? 20 : 0;
+        $score += ! empty( $lead['need'] ) ? 10 : 0;
+        $buckets = function_exists( 'nafcorp_timeline_buckets' ) ? nafcorp_timeline_buckets() : array();
+        $bucket  = (string) ( $lead['timeline_bucket'] ?? '' );
+        $score  += isset( $buckets[ $bucket ] ) ? $buckets[ $bucket ] : 0;
         $points = array( 'prices' => 10, 'bookings' => 10, 'products' => 5, 'person' => 5 );
         $extra  = 0;
         foreach ( array_unique( (array) $topics ) as $topic ) {
@@ -828,7 +833,7 @@ if ( ! function_exists( 'nafcorp_update_lead_score' ) ) {
         }
         $leads = nafcorp_table( 'leads' );
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-        $lead = $wpdb->get_row( $wpdb->prepare( 'SELECT id, conversation_id, name, email, phone FROM %i WHERE id = %d', $leads, $lead_id ), ARRAY_A );
+        $lead = $wpdb->get_row( $wpdb->prepare( 'SELECT id, conversation_id, name, email, phone, budget, timeline_bucket, need FROM %i WHERE id = %d', $leads, $lead_id ), ARRAY_A );
         if ( ! $lead ) {
             return;
         }

@@ -792,7 +792,7 @@ if ( ! function_exists( 'nafcorp_builder_step_leads' ) ) {
         nafcorp_builder_card_close();
 
         nafcorp_builder_card_open( 'trendingUp', __( 'Lead score', 'plug-chatbot' ), __( 'Each lead gets a score from 0 to 100 and shows as Hot, Warm or Cold on the Leads page.', 'plug-chatbot' ), 'green' );
-        nafcorp_builder_switch( 'lead_score_enabled', (bool) nafcorp_setting( $s, 'lead_score_enabled' ), __( 'Score leads', 'plug-chatbot' ), __( 'Email +15, phone +15, name +5, asked about prices or bookings +10, products or a person +5. Hot is 70 or more, Warm 40 or more.', 'plug-chatbot' ) );
+        nafcorp_builder_switch( 'lead_score_enabled', (bool) nafcorp_setting( $s, 'lead_score_enabled' ), __( 'Score leads', 'plug-chatbot' ), __( 'Email +15, phone +15, name +5, a budget +20, when they want it up to +20, what they need +10, asked about prices or bookings +10, products or a person +5. Hot is 70 or more, Warm 40 or more. Budget, timeline and need are read from the chat by your AI service after the visitor shares their email.', 'plug-chatbot' ) );
         ?>
         <p class="nafcorp-ui-field">
             <label for="nafcorp-b-questions"><?php esc_html_e( 'Qualifying questions', 'plug-chatbot' ); ?></label>

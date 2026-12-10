@@ -438,6 +438,21 @@ if ( ! function_exists( 'nafcorp_app_leads_table' ) ) {
                                     );
                                     ?>
                                     <span class="nafcorp-ui-score is-<?php echo esc_attr( $band ); ?>"><?php echo esc_html( $bands[ $band ] ); ?> <b><?php echo esc_html( number_format_i18n( (int) ( $lead['score'] ?? 0 ) ) ); ?></b></span>
+                                    <?php
+                                    $details = array_filter(
+                                        array(
+                                            /* translators: %s: the budget the visitor mentioned. */
+                                            ! empty( $lead['budget'] ) ? sprintf( __( 'Budget: %s', 'plug-chatbot' ), $lead['budget'] ) : '',
+                                            /* translators: %s: when the visitor wants it. */
+                                            ! empty( $lead['timeline'] ) ? sprintf( __( 'When: %s', 'plug-chatbot' ), $lead['timeline'] ) : '',
+                                            /* translators: %s: what the visitor wants. */
+                                            ! empty( $lead['need'] ) ? sprintf( __( 'Needs: %s', 'plug-chatbot' ), $lead['need'] ) : '',
+                                        )
+                                    );
+                                    foreach ( $details as $detail ) :
+                                        ?>
+                                        <span class="nafcorp-ui-lead-detail"><?php echo esc_html( $detail ); ?></span>
+                                    <?php endforeach; ?>
                                 </td>
                                 <td>
                                     <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="nafcorp-ui-inline-form">
@@ -632,7 +647,7 @@ if ( ! function_exists( 'nafcorp_app_handle_leads_csv' ) ) {
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         $leads = $wpdb->get_results(
-            $wpdb->prepare( 'SELECT name, email, phone, status, source_url, created_at FROM %i ORDER BY created_at DESC LIMIT %d', nafcorp_table( 'leads' ), 5000 ),
+            $wpdb->prepare( 'SELECT name, email, phone, status, score, budget, timeline, need, source_url, created_at FROM %i ORDER BY created_at DESC LIMIT %d', nafcorp_table( 'leads' ), 5000 ),
             ARRAY_A
         );
 
@@ -645,7 +660,7 @@ if ( ! function_exists( 'nafcorp_app_handle_leads_csv' ) ) {
         header( 'X-Content-Type-Options: nosniff' );
 
         $out = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- streaming the download.
-        fputcsv( $out, array( __( 'Name', 'plug-chatbot' ), __( 'Email', 'plug-chatbot' ), __( 'Phone', 'plug-chatbot' ), __( 'Status', 'plug-chatbot' ), __( 'Page', 'plug-chatbot' ), __( 'Captured', 'plug-chatbot' ) ) );
+        fputcsv( $out, array( __( 'Name', 'plug-chatbot' ), __( 'Email', 'plug-chatbot' ), __( 'Phone', 'plug-chatbot' ), __( 'Status', 'plug-chatbot' ), __( 'Score', 'plug-chatbot' ), __( 'Budget', 'plug-chatbot' ), __( 'Timeline', 'plug-chatbot' ), __( 'Need', 'plug-chatbot' ), __( 'Page', 'plug-chatbot' ), __( 'Captured', 'plug-chatbot' ) ) );
         foreach ( (array) $leads as $lead ) {
             fputcsv(
                 $out,
@@ -656,6 +671,10 @@ if ( ! function_exists( 'nafcorp_app_handle_leads_csv' ) ) {
                         $lead['email'],
                         $lead['phone'],
                         $statuses[ $lead['status'] ] ?? $lead['status'],
+                        (int) $lead['score'],
+                        $lead['budget'],
+                        $lead['timeline'],
+                        $lead['need'],
                         $lead['source_url'],
                         nafcorp_app_when( $lead['created_at'] ),
                     )

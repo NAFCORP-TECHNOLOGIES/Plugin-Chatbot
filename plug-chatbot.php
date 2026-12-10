@@ -43,6 +43,7 @@ $nafcorp_pro_is_active = defined( 'NAFCORP_CHATBOT_PRO_ACTIVE' );
 // Conversations, messages, leads and daily counters stored in WordPress.
 require_once plugin_dir_path( __FILE__ ) . 'includes/data.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/chatbot-rules.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/lead-details.php';
 
 if ( is_admin() ) {
     require_once plugin_dir_path( __FILE__ ) . 'includes/admin/app-pages.php';
@@ -2891,6 +2892,9 @@ if ( ! $nafcorp_pro_is_active ) :
 
         nafcorp_chat_history_add( 'assistant', $assistant_message );
 
+        // Learn the lead's budget, timeline and need in the background.
+        nafcorp_queue_lead_details();
+
         wp_send_json_success( [
             'reply'       => $assistant_message,
             'response_id' => $response_id,
@@ -3165,7 +3169,7 @@ if ( ! function_exists( 'nafcorp_ai_intake_activate' ) ) {
 }
 
 if ( ! defined( 'NAFCORP_DB_VERSION' ) ) {
-    define( 'NAFCORP_DB_VERSION', 4 );
+    define( 'NAFCORP_DB_VERSION', 5 );
 }
 
 if ( ! function_exists( 'nafcorp_create_tables' ) ) {
@@ -3266,6 +3270,7 @@ register_deactivation_hook( __FILE__, 'nafcorp_ai_intake_deactivate' );
 if ( ! function_exists( 'nafcorp_ai_intake_deactivate' ) ) {
     function nafcorp_ai_intake_deactivate() {
         wp_clear_scheduled_hook( 'nafcorp_cleanup_audio_files' );
+        wp_unschedule_hook( 'nafcorp_lead_details' );
 
         $upload_dir = wp_upload_dir();
         $audio_dir  = $upload_dir['basedir'] . '/nafcorp-ai/';
