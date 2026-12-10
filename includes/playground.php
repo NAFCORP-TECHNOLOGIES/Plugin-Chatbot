@@ -1,0 +1,381 @@
+<?php
+/**
+ * Playground: admins test a chatbot template before visitors see it.
+ * The test chat uses the same chat code as the widget, with the template's
+ * saved settings, but nothing is saved to Conversations, Leads or the
+ * Dashboard. Saved test questions are graded the same way as the
+ * PluginChatBot app (no extra AI call):
+ *   expect "answer"   it answered (not the fallback) and mentions every
+ *                     must-mention word (any case)
+ *   expect "fallback" it said it does not know
+ *
+ * @package Plug_ChatBot
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+if ( ! defined( 'NAFCORP_TEST_QUESTIONS_MAX' ) ) {
+    define( 'NAFCORP_TEST_QUESTIONS_MAX', 30 );
+}
+
+if ( ! function_exists( 'nafcorp_is_playground' ) ) {
+    /**
+     * Whether this request is a Playground test.
+     *
+     * @param bool|null $set Pass true to mark this request.
+     */
+    function nafcorp_is_playground( $set = null ) {
+        static $on = false;
+        if ( null !== $set ) {
+            $on = (bool) $set;
+        }
+        return $on;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_playground_settings' ) ) {
+    /**
+     * The settings a template runs with: the site settings, the AI Builder
+     * defaults and the template's own saved settings.
+     *
+     * @return array|null
+     */
+    function nafcorp_playground_settings( $template_id ) {
+        $template = nafcorp_template_get( (string) $template_id );
+        if ( ! $template ) {
+            return null;
+        }
+        $live = nafcorp_live_settings_raw();
+        if ( $template_id === nafcorp_template_active_id() ) {
+            return $live;
+        }
+        return array_merge( $live, nafcorp_template_defaults(), (array) $template['settings'] );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_response_sources' ) ) {
+    /**
+     * Files and pages an AI reply cites, for "Sources" under the answer.
+     *
+     * @return array<int, array{title: string, url: string}>
+     */
+    function nafcorp_response_sources( $result ) {
+        $out  = array();
+        $seen = array();
+        foreach ( (array) ( is_array( $result ) ? ( $result['output'] ?? array() ) : array() ) as $item ) {
+            if ( ! is_array( $item ) || 'message' !== ( $item['type'] ?? '' ) ) {
+                continue;
+            }
+            foreach ( (array) ( $item['content'] ?? array() ) as $content ) {
+                foreach ( (array) ( is_array( $content ) ? ( $content['annotations'] ?? array() ) : array() ) as $note ) {
+                    if ( ! is_array( $note ) ) {
+                        continue;
+                    }
+                    $type  = (string) ( $note['type'] ?? '' );
+                    $title = '';
+                    $url   = '';
+                    if ( 'file_citation' === $type ) {
+                        $title = (string) ( $note['filename'] ?? ( $note['file_id'] ?? '' ) );
+                    } elseif ( 'url_citation' === $type ) {
+                        $url   = esc_url_raw( (string) ( $note['url'] ?? '' ), array( 'http', 'https' ) );
+                        $title = (string) ( $note['title'] ?? $url );
+                    }
+                    $title = trim( sanitize_text_field( $title ) );
+                    $key   = strtolower( $title . '|' . $url );
+                    if ( '' === $title || isset( $seen[ $key ] ) ) {
+                        continue;
+                    }
+                    $seen[ $key ] = true;
+                    $out[]        = array(
+                        'title' => substr( $title, 0, 120 ),
+                        'url'   => $url,
+                    );
+                    if ( count( $out ) >= 6 ) {
+                        return $out;
+                    }
+                }
+            }
+        }
+        return $out;
+    }
+}
+
+/* ------------------------------------------------------------------ test questions */
+
+if ( ! function_exists( 'nafcorp_test_must_words' ) ) {
+    /**
+     * Must-mention words: comma separated, at most 10.
+     *
+     * @return string[]
+     */
+    function nafcorp_test_must_words( $value ) {
+        $words = array();
+        foreach ( explode( ',', (string) $value ) as $word ) {
+            $word = trim( preg_replace( '/\s+/u', ' ', sanitize_text_field( $word ) ) );
+            if ( '' !== $word ) {
+                $words[] = $word;
+            }
+        }
+        return array_slice( $words, 0, 10 );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_test_grade' ) ) {
+    /**
+     * Did the reply do what the test question expects? (app rule)
+     */
+    function nafcorp_test_grade( $expect, $must_mention, $answer, $no_answer ) {
+        if ( 'fallback' === $expect ) {
+            return (bool) $no_answer;
+        }
+        if ( $no_answer || '' === trim( (string) $answer ) ) {
+            return false;
+        }
+        $text = function_exists( 'mb_strtolower' ) ? mb_strtolower( (string) $answer ) : strtolower( (string) $answer );
+        foreach ( nafcorp_test_must_words( $must_mention ) as $word ) {
+            $word = function_exists( 'mb_strtolower' ) ? mb_strtolower( $word ) : strtolower( $word );
+            if ( false === strpos( $text, $word ) ) {
+                return false;
+            }
+        }
+        return true;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_test_questions' ) ) {
+    /**
+     * One template's test questions, oldest first.
+     *
+     * @return array<int, array>
+     */
+    function nafcorp_test_questions( $template_id ) {
+        $all = get_option( 'nafcorp_test_questions', array() );
+        $all = is_array( $all ) ? $all : array();
+        $list = isset( $all[ $template_id ] ) && is_array( $all[ $template_id ] ) ? $all[ $template_id ] : array();
+        return array_values( array_slice( $list, 0, NAFCORP_TEST_QUESTIONS_MAX ) );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_test_questions_save' ) ) {
+    function nafcorp_test_questions_save( $template_id, $list ) {
+        $all = get_option( 'nafcorp_test_questions', array() );
+        $all = is_array( $all ) ? $all : array();
+        // Templates that are gone lose their questions.
+        foreach ( array_keys( $all ) as $id ) {
+            if ( ! nafcorp_template_get( (string) $id ) ) {
+                unset( $all[ $id ] );
+            }
+        }
+        if ( $list ) {
+            $all[ $template_id ] = array_values( $list );
+        } else {
+            unset( $all[ $template_id ] );
+        }
+        return update_option( 'nafcorp_test_questions', $all, false );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_test_question_add' ) ) {
+    /**
+     * @return array|WP_Error The saved question.
+     */
+    function nafcorp_test_question_add( $template_id, $question, $expect, $must_mention ) {
+        if ( ! nafcorp_template_get( (string) $template_id ) ) {
+            return new WP_Error( 'template', __( 'Template not found.', 'plug-chatbot' ) );
+        }
+        $question = trim( sanitize_text_field( (string) $question ) );
+        if ( nafcorp_message_length( $question ) < 3 ) {
+            return new WP_Error( 'question', __( 'Write the question to test (at least 3 characters).', 'plug-chatbot' ) );
+        }
+        if ( nafcorp_message_length( $question ) > 500 ) {
+            return new WP_Error( 'question', __( 'Keep the question under 500 characters.', 'plug-chatbot' ) );
+        }
+        $expect = 'fallback' === $expect ? 'fallback' : 'answer';
+        $must   = 'answer' === $expect ? implode( ', ', nafcorp_test_must_words( substr( (string) $must_mention, 0, 300 ) ) ) : '';
+        $list   = nafcorp_test_questions( $template_id );
+        if ( count( $list ) >= NAFCORP_TEST_QUESTIONS_MAX ) {
+            /* translators: %d: maximum number of test questions. */
+            return new WP_Error( 'full', sprintf( __( 'A chatbot can have up to %d test questions. Remove one first.', 'plug-chatbot' ), NAFCORP_TEST_QUESTIONS_MAX ) );
+        }
+        $next = 1;
+        foreach ( $list as $item ) {
+            $next = max( $next, (int) $item['id'] + 1 );
+        }
+        $item   = array(
+            'id'           => $next,
+            'question'     => $question,
+            'expect'       => $expect,
+            'must_mention' => $must,
+            'last_passed'  => null,
+            'last_answer'  => '',
+            'last_run_at'  => '',
+        );
+        $list[] = $item;
+        nafcorp_test_questions_save( $template_id, $list );
+        return $item;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_test_question_remove' ) ) {
+    function nafcorp_test_question_remove( $template_id, $id ) {
+        $list = nafcorp_test_questions( $template_id );
+        $kept = array_values( array_filter( $list, static function ( $item ) use ( $id ) {
+            return (int) $item['id'] !== (int) $id;
+        } ) );
+        if ( count( $kept ) === count( $list ) ) {
+            return false;
+        }
+        nafcorp_test_questions_save( $template_id, $kept );
+        return true;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_test_question_result' ) ) {
+    /**
+     * Grade a reply and keep the result.
+     *
+     * @return bool|WP_Error Passed.
+     */
+    function nafcorp_test_question_result( $template_id, $id, $answer, $no_answer ) {
+        $list = nafcorp_test_questions( $template_id );
+        foreach ( $list as $i => $item ) {
+            if ( (int) $item['id'] !== (int) $id ) {
+                continue;
+            }
+            $answer = nafcorp_truncate_text( sanitize_textarea_field( (string) $answer ), 2000 );
+            $passed = nafcorp_test_grade( $item['expect'], $item['must_mention'], $answer, $no_answer );
+            $list[ $i ]['last_passed'] = $passed;
+            $list[ $i ]['last_answer'] = $answer;
+            $list[ $i ]['last_run_at'] = gmdate( 'Y-m-d H:i:s' );
+            nafcorp_test_questions_save( $template_id, $list );
+            return $passed;
+        }
+        return new WP_Error( 'not_found', __( 'Test question not found.', 'plug-chatbot' ) );
+    }
+}
+
+/* ------------------------------------------------------------------ ajax */
+
+if ( ! function_exists( 'nafcorp_playground_check' ) ) {
+    /**
+     * Admin + nonce + the template. Sends an error and stops if not allowed.
+     *
+     * @return string Template id.
+     */
+    function nafcorp_playground_check() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_send_json_error( array( 'error' => __( 'You are not allowed to do this.', 'plug-chatbot' ) ), 403 );
+        }
+        check_ajax_referer( 'nafcorp_playground', 'pg_nonce' );
+        $template_id = isset( $_POST['template'] ) ? sanitize_key( wp_unslash( $_POST['template'] ) ) : '';
+        if ( ! nafcorp_template_get( $template_id ) ) {
+            wp_send_json_error( array( 'error' => __( 'Template not found.', 'plug-chatbot' ) ), 404 );
+        }
+        return $template_id;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_playground_begin' ) ) {
+    /**
+     * Make this request a Playground test: the template's settings, a test
+     * session of its own and saving switched off. Checks the admin's limit.
+     *
+     * @return array The settings used.
+     */
+    function nafcorp_playground_begin( $template_id ) {
+        $user = get_current_user_id();
+        // 40 a minute and 500 a day for each admin.
+        if ( ! nafcorp_rate_counters_allow( array( array( 'pg_min|' . $user, 40 ) ), MINUTE_IN_SECONDS ) || ! nafcorp_rate_counters_allow( array( array( 'pg_day|' . $user, 500 ) ), DAY_IN_SECONDS ) ) {
+            wp_send_json_error( array( 'error' => __( 'Too many test messages. Please wait a little.', 'plug-chatbot' ) ), 429 );
+        }
+        $session = isset( $_POST['session'] ) ? preg_replace( '/[^a-z0-9]/', '', strtolower( sanitize_text_field( wp_unslash( $_POST['session'] ) ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked in nafcorp_playground_check().
+        if ( strlen( $session ) < 8 ) {
+            wp_send_json_error( array( 'error' => __( 'Please reset the test and try again.', 'plug-chatbot' ) ), 400 );
+        }
+        $settings = nafcorp_playground_settings( $template_id );
+        // Never saved: no conversation, lead, stats or memory.
+        $settings['enable_wp_chat_history'] = false;
+        $settings['memory_enabled']         = false;
+        // Test questions skip the visitor details so the question is answered.
+        if ( ! empty( $_POST['test'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked in nafcorp_playground_check().
+            $settings['visitor_capture_enabled'] = false;
+        }
+        nafcorp_is_playground( true );
+        add_filter(
+            'pre_option_nafcorp_ai_intake_settings',
+            static function ( $pre ) use ( $settings ) {
+                return nafcorp_is_playground() ? $settings : $pre;
+            },
+            999
+        );
+        $_COOKIE[ nafcorp_state_cookie_name() ] = md5( 'nafcorp_pg|' . $user . '|' . substr( $session, 0, 40 ) );
+        $_POST['nonce']    = wp_create_nonce( 'nafcorp_chat_nonce' );
+        $_REQUEST['nonce'] = $_POST['nonce'];
+        return $settings;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_playground_ajax_chat' ) ) {
+    /**
+     * One test message, through the normal chat code.
+     */
+    function nafcorp_playground_ajax_chat() {
+        nafcorp_playground_begin( nafcorp_playground_check() );
+        if ( ! function_exists( 'nafcorp_handle_responses_message' ) ) {
+            wp_send_json_error( array( 'error' => __( 'The chat is not available.', 'plug-chatbot' ) ), 500 );
+        }
+        nafcorp_handle_responses_message();
+    }
+}
+
+if ( ! function_exists( 'nafcorp_playground_ajax_capture' ) ) {
+    /**
+     * The visitor details form (form mode), through the normal form code.
+     * The test visitor is kept only in the test session, never as a lead.
+     */
+    function nafcorp_playground_ajax_capture() {
+        nafcorp_playground_begin( nafcorp_playground_check() );
+        nafcorp_visitor_capture_submit();
+    }
+}
+add_action( 'wp_ajax_nafcorp_playground_capture', 'nafcorp_playground_ajax_capture' );
+add_action( 'wp_ajax_nafcorp_playground_chat', 'nafcorp_playground_ajax_chat' );
+
+if ( ! function_exists( 'nafcorp_playground_ajax_tests' ) ) {
+    function nafcorp_playground_ajax_tests() {
+        $template_id = nafcorp_playground_check();
+        $op          = isset( $_POST['op'] ) ? sanitize_key( wp_unslash( $_POST['op'] ) ) : 'list';
+        if ( 'add' === $op ) {
+            $item = nafcorp_test_question_add(
+                $template_id,
+                isset( $_POST['question'] ) ? sanitize_text_field( wp_unslash( $_POST['question'] ) ) : '',
+                isset( $_POST['expect'] ) ? sanitize_key( wp_unslash( $_POST['expect'] ) ) : 'answer',
+                isset( $_POST['must_mention'] ) ? sanitize_text_field( wp_unslash( $_POST['must_mention'] ) ) : ''
+            );
+            if ( is_wp_error( $item ) ) {
+                wp_send_json_error( array( 'error' => $item->get_error_message() ), 400 );
+            }
+        } elseif ( 'remove' === $op ) {
+            nafcorp_test_question_remove( $template_id, isset( $_POST['id'] ) ? absint( $_POST['id'] ) : 0 );
+        } elseif ( 'result' === $op ) {
+            $passed = nafcorp_test_question_result(
+                $template_id,
+                isset( $_POST['id'] ) ? absint( $_POST['id'] ) : 0,
+                isset( $_POST['answer'] ) ? sanitize_textarea_field( wp_unslash( $_POST['answer'] ) ) : '',
+                isset( $_POST['no_answer'] ) && in_array( sanitize_key( wp_unslash( $_POST['no_answer'] ) ), array( '1', 'true' ), true )
+            );
+            if ( is_wp_error( $passed ) ) {
+                wp_send_json_error( array( 'error' => $passed->get_error_message() ), 404 );
+            }
+        }
+        wp_send_json_success(
+            array(
+                'questions' => nafcorp_test_questions( $template_id ),
+                'max'       => NAFCORP_TEST_QUESTIONS_MAX,
+            )
+        );
+    }
+}
+add_action( 'wp_ajax_nafcorp_playground_tests', 'nafcorp_playground_ajax_tests' );

@@ -204,6 +204,7 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 * New Tickets: when your team is offline (live chat hours in AI Builder → Actions), visitors can "Leave a message", and anyone can "Request a call" with their phone number and the best time. The AI offers these buttons when a visitor asks for a person or a call. Turn this off in AI Builder → Actions.
 * New Tickets page: Open, Replied and Closed tabs, search, My tickets, priority, assign, close, reopen and delete. Your reply is emailed to the visitor with WordPress mail (wp_mail) and shows in the chat; you see if the email was sent or failed and can send it again. The menu shows how many tickets are waiting.
 * The "Say sorry and open an urgent ticket" skill now works: the ticket the visitor leaves is marked urgent.
+* New Playground page: chat with any template (live or not) at desktop or phone width before visitors do, and see the files and pages each answer comes from. Test chats are not saved to Conversations, Leads or the Dashboard. Save up to 30 test questions per template ("should answer and mention these words" or "should say it does not know") and run them all after you change knowledge or settings. A checklist shows what the template has switched on.
 * New Leads page: search, filter by status, mark Qualified or Not qualified, and download a CSV.
 * Chats saved by earlier versions are copied into the new pages automatically.
 * The privacy exporter and eraser, retention clean-up and uninstall cover the new tables.

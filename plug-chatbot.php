@@ -57,6 +57,7 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/tickets.php';
 
 if ( is_admin() ) {
     require_once plugin_dir_path( __FILE__ ) . 'includes/admin/app-pages.php';
+    require_once plugin_dir_path( __FILE__ ) . 'includes/playground.php';
 }
 
 // Core code, split into files (loaded in the original order).

@@ -288,6 +288,7 @@ if ( ! $nafcorp_pro_is_active ) :
                         __( '%s is not set up yet. The site owner can turn on AI in Plug ChatBot → Settings.', 'plug-chatbot' ),
                         $provider_label
                     ),
+                    'flow'  => 'not_ready',
                 )
             );
             return;
@@ -303,6 +304,7 @@ if ( ! $nafcorp_pro_is_active ) :
                         __( '%s model is not selected or is not supported. Choose one in AI Builder → Behaviour.', 'plug-chatbot' ),
                         $provider_label
                     ),
+                    'flow'  => 'not_ready',
                 )
             );
             return;
@@ -704,6 +706,8 @@ if ( ! $nafcorp_pro_is_active ) :
             'offer_person' => function_exists( 'nafcorp_skill_offers_person' ) && nafcorp_skill_offers_person( $user_message, $settings ),
             'offer_ticket' => $ticket_offers['ticket'],
             'offer_call'   => $ticket_offers['call'],
+            'sources'      => function_exists( 'nafcorp_response_sources' ) ? nafcorp_response_sources( $result ) : array(),
+            'no_answer'    => nafcorp_reply_is_unanswered( $assistant_message ),
         ] );
     }
 

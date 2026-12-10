@@ -50,6 +50,10 @@ if ( ! function_exists( 'nafcorp_app_pages' ) ) {
                 'title'  => __( 'AI Builder', 'plug-chatbot' ),
                 'render' => 'nafcorp_app_render_builder',
             ),
+            'nafcorp-ai-intake-playground'    => array(
+                'title'  => __( 'Playground', 'plug-chatbot' ),
+                'render' => 'nafcorp_app_render_playground',
+            ),
             // Knowledge lives in the AI Builder Knowledge step (same as the
             // app). The old address still works and opens that step.
             'nafcorp-ai-intake-knowledge'     => array(
@@ -254,6 +258,8 @@ if ( ! function_exists( 'nafcorp_app_icon' ) ) {
             'megaphone'     => '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
             'tag'           => '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
             'calendar'      => '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+            'monitor'       => '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
+            'phone-device'  => '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
         );
         $inner = isset( $paths[ $name ] ) ? $paths[ $name ] : '<circle cx="12" cy="12" r="2"/>';
         $size  = (int) $size;
@@ -429,6 +435,7 @@ require_once __DIR__ . '/builder.php';
 require_once __DIR__ . '/inbox-page.php';
 require_once __DIR__ . '/leads-page.php';
 require_once __DIR__ . '/tickets-page.php';
+require_once __DIR__ . '/playground-page.php';
 
 /* ------------------------------------------------------------------ leads */
 

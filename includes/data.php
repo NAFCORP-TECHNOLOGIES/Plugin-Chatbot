@@ -248,6 +248,11 @@ if ( ! function_exists( 'nafcorp_stat_bump' ) ) {
     function nafcorp_stat_bump( $metric, $by = 1 ) {
         global $wpdb;
 
+        // Playground tests are not real visitors.
+        if ( function_exists( 'nafcorp_is_playground' ) && nafcorp_is_playground() ) {
+            return;
+        }
+
         $metric = sanitize_key( (string) $metric );
         if ( ! in_array( $metric, nafcorp_stat_metrics(), true ) ) {
             return;
@@ -589,6 +594,11 @@ if ( ! function_exists( 'nafcorp_record_lead' ) ) {
      */
     function nafcorp_record_lead( $name, $email, $phone ) {
         global $wpdb;
+
+        // Playground tests are not real visitors.
+        if ( function_exists( 'nafcorp_is_playground' ) && nafcorp_is_playground() ) {
+            return;
+        }
 
         $name  = substr( sanitize_text_field( (string) $name ), 0, 191 );
         $email = substr( sanitize_email( (string) $email ), 0, 191 );

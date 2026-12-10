@@ -728,6 +728,10 @@ if ( ! function_exists( 'nafcorp_rate_limit_check' ) ) {
      * visitor has a cookie or is logged in, by that identity too.
      */
     function nafcorp_rate_limit_check( $action, $limit = null, $window = 60 ) {
+        // The Playground (admins only) has its own limit.
+        if ( function_exists( 'nafcorp_is_playground' ) && nafcorp_is_playground() ) {
+            return true;
+        }
         $action = sanitize_key( (string) $action );
         $window = max( 1, intval( $window ) );
 
@@ -766,6 +770,11 @@ if ( ! function_exists( 'nafcorp_site_ai_usage_allow' ) ) {
      * @return bool
      */
     function nafcorp_site_ai_usage_allow( $kind = 'ai' ) {
+        // Admin tests in the Playground have their own limit and do not use
+        // up the visitors' share.
+        if ( function_exists( 'nafcorp_is_playground' ) && nafcorp_is_playground() ) {
+            return true;
+        }
         $kind       = sanitize_key( (string) $kind );
         $settings   = get_option( 'nafcorp_ai_intake_settings', array() );
         $settings   = is_array( $settings ) ? $settings : array();
