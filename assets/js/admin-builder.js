@@ -105,8 +105,9 @@
 	/* ------------------------------------------------------------ unsaved changes */
 
 	function markDirty( e ) {
-		// Fields without a name (like "Try a search") are not saved.
-		if ( e && e.target && e.target.matches && e.target.matches( 'input:not([name]), select:not([name]), textarea:not([name])' ) ) {
+		// Fields without a name (like "Try a search") are not saved, and the
+		// knowledge sources card saves on its own.
+		if ( e && e.target && e.target.matches && ( e.target.matches( 'input:not([name]), select:not([name]), textarea:not([name])' ) || e.target.closest( '[data-kbs]' ) ) ) {
 			return;
 		}
 		if ( dirty ) {

@@ -51,6 +51,8 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
         $tags          = nafcorp_table( 'tags' );
         $conv_tags     = nafcorp_table( 'conversation_tags' );
         $replies       = nafcorp_table( 'saved_replies' );
+        $kb_sources    = nafcorp_table( 'kb_sources' );
+        $kb_items      = nafcorp_table( 'kb_items' );
 
         return array(
             "CREATE TABLE {$conversations} (
@@ -206,6 +208,44 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
                 updated_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
                 PRIMARY KEY  (id)
+            ) {$charset};",
+            "CREATE TABLE {$kb_sources} (
+                id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                kind varchar(10) NOT NULL DEFAULT 'site',
+                url varchar(500) NOT NULL DEFAULT '',
+                title varchar(200) NOT NULL DEFAULT '',
+                status varchar(20) NOT NULL DEFAULT 'ready',
+                refresh varchar(10) NOT NULL DEFAULT 'off',
+                max_pages smallint(5) unsigned NOT NULL DEFAULT 25,
+                rules text NULL,
+                error varchar(255) NOT NULL DEFAULT '',
+                last_run_at datetime NULL,
+                next_run_at datetime NULL,
+                created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                PRIMARY KEY  (id),
+                KEY kind (kind),
+                KEY next_run_at (next_run_at)
+            ) {$charset};",
+            "CREATE TABLE {$kb_items} (
+                id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                source_id bigint(20) unsigned NOT NULL DEFAULT 0,
+                post_id bigint(20) unsigned NOT NULL DEFAULT 0,
+                url varchar(500) NOT NULL DEFAULT '',
+                title varchar(200) NOT NULL DEFAULT '',
+                status varchar(20) NOT NULL DEFAULT 'queued',
+                excluded tinyint(1) NOT NULL DEFAULT 0,
+                content_hash varchar(32) NOT NULL DEFAULT '',
+                chars int(10) unsigned NOT NULL DEFAULT 0,
+                provider varchar(10) NOT NULL DEFAULT '',
+                library varchar(100) NOT NULL DEFAULT '',
+                file_id varchar(100) NOT NULL DEFAULT '',
+                error varchar(255) NOT NULL DEFAULT '',
+                synced_at datetime NULL,
+                updated_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                PRIMARY KEY  (id),
+                KEY source_status (source_id, status),
+                KEY status (status),
+                KEY post_id (post_id)
             ) {$charset};",
         );
     }

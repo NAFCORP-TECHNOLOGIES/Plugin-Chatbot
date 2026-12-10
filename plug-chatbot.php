@@ -58,10 +58,12 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/csat.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/follow-ups.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/visitor-language.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/streaming.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/knowledge-sources.php';
 
 if ( is_admin() ) {
     require_once plugin_dir_path( __FILE__ ) . 'includes/admin/app-pages.php';
     require_once plugin_dir_path( __FILE__ ) . 'includes/playground.php';
+    require_once plugin_dir_path( __FILE__ ) . 'includes/admin/kb-sources-admin.php';
 }
 
 // Core code, split into files (loaded in the original order).

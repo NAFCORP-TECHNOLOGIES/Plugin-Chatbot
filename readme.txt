@@ -57,6 +57,7 @@ OpenAI may receive:
 * Visitor chat messages and configured business instructions when OpenAI is the active provider
 * Optional visitor contact details included in conversation context
 * Business files uploaded under the OpenAI Business Knowledge view
+* The text of your own published pages and posts, when "Learn from this site" is on (AI Builder, step Knowledge)
 * Optional content-safety requests when OpenAI is active
 * Optional text sent for voice generation when OpenAI is active
 * When lead scoring is on: the newest messages of a chat that has a lead, to note the budget, timeline and need the visitor mentioned (sent with `store` off)
@@ -80,6 +81,7 @@ xAI may receive:
 * Visitor chat messages and configured business instructions when Grok is the active provider
 * Optional visitor contact details included in conversation context
 * Business files uploaded under the Grok Business Knowledge view
+* The text of your own published pages and posts, when "Learn from this site" is on (AI Builder, step Knowledge)
 * Document-management requests when a xAI Management API Key is configured
 
 Service information:
@@ -210,6 +212,7 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 * Light or dark chat window: choose Dark, Light or Match the device in AI Builder, step Look. A visitor's own choice with the Theme button is remembered in their browser (local storage, no cookie).
 * 14 visitor languages: the chatbot's fixed lines (the name/email questions, "someone from our team will reply", the ticket thanks, the rating card and the form and button labels) follow the language the visitor writes in, starting from their browser language: English, Spanish, French, German, Portuguese, Italian, Indonesian, Vietnamese, Arabic, Bengali, Hindi, Chinese, Japanese and Korean. Text you wrote yourself stays as written. The language is worked out on your site from the message text; nothing is sent to an outside service for this.
 * Answers show while they are written (OpenAI): words appear one by one instead of all at the end. If your host or browser can't stream, the full answer shows when it is ready, as before. Strict answer mode with a knowledge base does not stream. Turn off in AI Builder, step Look.
+* Learn from this site: the chatbot learns your published pages and posts (and WooCommerce products) as text files in its knowledge library. Updated pages are learned again, unpublished or deleted ones are forgotten, and you can leave any page out. Pages with a password, drafts and private pages are never used. AI Builder, step Knowledge.
 * New Leads page: search, filter by status, mark Qualified or Not qualified, and download a CSV.
 * Chats saved by earlier versions are copied into the new pages automatically.
 * The privacy exporter and eraser, retention clean-up and uninstall cover the new tables.

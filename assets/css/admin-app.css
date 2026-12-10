@@ -7376,3 +7376,18 @@ body:has(.nafcorp-ib) #wpcontent {
 	text-align: left;
 	cursor: pointer;
 }
+
+/* Knowledge step: this site's pages and posts */
+.nafcorp-kbs .nafcorp-ui-checks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.nafcorp-kbs-counts { margin: 6px 0 10px; color: #475569; font-size: 13px; }
+.nafcorp-kbs-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.nafcorp-kbs-tools input[type=search] { min-width: 220px; }
+.nafcorp-kbs-sub { display: block; color: #64748b; font-size: 12px; }
+.nafcorp-kbs-sub.is-error { color: #b91c1c; }
+.nafcorp-kbs-actions { text-align: right; white-space: nowrap; }
+.nafcorp-kbs-empty { color: #64748b; text-align: center; padding: 18px; }
+.nafcorp-kbs-pager { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 8px; }
+.nafcorp-kbs-msg { margin-left: 8px; color: #475569; }
+.nafcorp-ui-bcard { min-width: 0; }
+.nafcorp-ui-bcard .nafcorp-ui-field select { width: 100%; max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+.nafcorp-ui-bcard-body, .nafcorp-kbs { min-width: 0; max-width: 100%; }

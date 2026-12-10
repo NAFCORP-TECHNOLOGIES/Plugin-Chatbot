@@ -625,6 +625,7 @@ if ( ! function_exists( 'nafcorp_builder_step_knowledge' ) ) {
             echo '<div class="nafcorp-kb-embed" data-kb-embed>';
             nafcorp_admin_render_knowledge( $s, true );
             echo '</div>';
+            nafcorp_kbs_render();
         }
     }
 }
