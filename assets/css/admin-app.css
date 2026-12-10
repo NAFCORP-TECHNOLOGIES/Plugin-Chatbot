@@ -5477,3 +5477,160 @@ body:has(.nafcorp-ib) #wpbody-content {
 .nafcorp-ui-wrap:has(.nafcorp-ib) .nafcorp-ib {
 	margin-top: 10px;
 }
+
+/* ---------------------------------------------------------------- Inbox: full width like the app (no box, to the bottom) */
+body:has(.nafcorp-ib) #wpcontent {
+	padding-left: 0;
+}
+
+.nafcorp-ui-wrap:has(.nafcorp-ib) {
+	margin: 0;
+}
+
+.nafcorp-ui-wrap:has(.nafcorp-ib) > .notice {
+	margin: 10px 16px;
+}
+
+.nafcorp-ui-wrap:has(.nafcorp-ib) .nafcorp-ib {
+	grid-template-columns: 336px minmax(380px, 1fr) 320px;
+	margin: 0;
+	border: 0;
+	border-top: 1px solid var(--nafcorp-ui-line);
+	border-radius: 0;
+	background: #f7f6f3;
+}
+
+.nafcorp-ui-wrap:has(.nafcorp-ib) .nafcorp-ib.is-empty {
+	grid-template-columns: 336px minmax(0, 1fr);
+}
+
+.nafcorp-ib-list {
+	background: #fff;
+}
+
+.nafcorp-ib-list-head {
+	padding: 18px 16px 10px;
+}
+
+.nafcorp-ib-search,
+.nafcorp-ib-pills {
+	padding-right: 16px;
+	padding-left: 16px;
+}
+
+.nafcorp-ib .nafcorp-ib-search-box input[type="search"],
+.nafcorp-ib-filter summary {
+	height: 40px;
+	min-height: 40px;
+	border-radius: 10px;
+	background: #fff;
+}
+
+.nafcorp-ib-filter summary {
+	width: 40px;
+}
+
+.nafcorp-ib-pills {
+	border-bottom: 0;
+}
+
+.nafcorp-ib-items {
+	padding: 4px 10px 10px;
+}
+
+.nafcorp-ib-items a {
+	position: relative;
+	gap: 11px;
+	border-left: 0;
+	border-radius: 12px;
+}
+
+.nafcorp-ib-items a:hover {
+	background: rgba(23, 23, 26, 0.04);
+}
+
+.nafcorp-ib-items li.is-current a {
+	background: var(--nafcorp-ui-red-soft);
+}
+
+.nafcorp-ib-items li.is-current a::before {
+	position: absolute;
+	top: 12px;
+	bottom: 12px;
+	left: 0;
+	width: 3px;
+	border-radius: 999px;
+	background: var(--nafcorp-ui-red);
+	content: "";
+}
+
+.nafcorp-ib-items .nafcorp-ib-avatar {
+	width: 40px;
+	height: 40px;
+	border-radius: 13px;
+	font-size: 15px;
+}
+
+.nafcorp-ib-items li.is-current .nafcorp-ib-avatar {
+	background: var(--nafcorp-ui-red);
+}
+
+.nafcorp-ib-items li.is-current .nafcorp-ib-avatar i {
+	background: #141416;
+}
+
+.nafcorp-ib-avatar i {
+	right: -3px;
+	bottom: -3px;
+}
+
+.nafcorp-ib-thread {
+	border-right: 0;
+	background: #f7f6f3;
+}
+
+.nafcorp-ib-thread-head {
+	padding: 12px 16px;
+}
+
+.nafcorp-ib-thread-head .nafcorp-ib-avatar {
+	border-radius: 12px;
+}
+
+.nafcorp-ib-thread-title h2 {
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.nafcorp-ib-thread-title p {
+	font-size: 12px;
+}
+
+.nafcorp-ib-tags {
+	padding: 8px 16px;
+}
+
+.nafcorp-ib-messages {
+	padding: 20px 22px;
+}
+
+.nafcorp-ib-profile {
+	padding: 24px 18px 18px;
+}
+
+.nafcorp-ib-profile .nafcorp-ib-avatar.is-large {
+	border-radius: 16px;
+}
+
+@media (max-width: 1400px) {
+	.nafcorp-ui-wrap:has(.nafcorp-ib) .nafcorp-ib {
+		grid-template-columns: 300px minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 900px) {
+	.nafcorp-ui-wrap:has(.nafcorp-ib) .nafcorp-ib,
+	.nafcorp-ui-wrap:has(.nafcorp-ib) .nafcorp-ib.is-empty {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

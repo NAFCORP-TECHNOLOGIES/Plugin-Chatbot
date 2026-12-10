@@ -62,7 +62,7 @@
 			return;
 		}
 		var top = shell.getBoundingClientRect().top + window.scrollY;
-		var h = Math.max( 520, window.innerHeight - top - 16 );
+		var h = Math.max( 520, window.innerHeight - top );
 		shell.style.setProperty( '--nafcorp-ib-h', h + 'px' );
 	}
 	fitHeight();
