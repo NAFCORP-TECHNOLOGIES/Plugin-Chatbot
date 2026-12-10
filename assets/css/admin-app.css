@@ -5634,3 +5634,29 @@ body:has(.nafcorp-ib) #wpcontent {
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
+
+/* Inbox notices float as a toast, so the inbox never moves (like the app). */
+.nafcorp-ui-wrap:has(.nafcorp-ib) > .notice {
+	position: fixed;
+	z-index: 9990;
+	top: 46px;
+	right: 20px;
+	width: min(290px, calc(100vw - 40px));
+	margin: 0;
+	border-radius: 10px;
+	box-shadow: 0 14px 40px rgba(20, 20, 30, 0.18);
+	transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.nafcorp-ui-wrap:has(.nafcorp-ib) > .notice.is-leaving {
+	opacity: 0;
+	transform: translateY(-8px);
+}
+
+@media (max-width: 782px) {
+	.nafcorp-ui-wrap:has(.nafcorp-ib) > .notice {
+		top: 56px;
+		right: 10px;
+		width: calc(100vw - 20px);
+	}
+}

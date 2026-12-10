@@ -67,11 +67,22 @@
 	}
 	fitHeight();
 	window.addEventListener( 'resize', fitHeight );
-	document.addEventListener( 'click', function ( e ) {
-		// A closed notice moves the inbox up.
-		if ( e.target.closest && e.target.closest( '.notice-dismiss' ) ) {
-			window.setTimeout( fitHeight, 50 );
+	// Anything above the inbox that changes size (notices from other plugins too) refits it.
+	if ( shell && window.ResizeObserver ) {
+		new window.ResizeObserver( fitHeight ).observe( document.querySelector( '#wpbody-content' ) || document.body );
+	}
+
+	// Our notices are toasts: they go away by themselves after 5 seconds.
+	document.querySelectorAll( '.nafcorp-ui-wrap > .notice' ).forEach( function ( notice ) {
+		if ( notice.classList.contains( 'notice-error' ) ) {
+			return;
 		}
+		window.setTimeout( function () {
+			notice.classList.add( 'is-leaving' );
+			window.setTimeout( function () {
+				notice.remove();
+			}, 350 );
+		}, 5000 );
 	} );
 
 	/* ---------- thread */
