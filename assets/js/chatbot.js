@@ -302,7 +302,7 @@ jQuery(document).ready(function($) {
     
     // Bubble Button with animated icon
     const bubbleButton = $(`
-        <div id="nafcorp-chat-bubble" role="button" aria-label="Open chat assistant" tabindex="0">
+        <div id="nafcorp-chat-bubble" role="button" aria-label="${escapeHtml(t('open_chat', 'Open chat'))}" aria-controls="nafcorp-chat-widget" aria-expanded="false" tabindex="0">
             <div class="nafcorp-bubble-icon">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2Z" fill="currentColor"/>
@@ -543,7 +543,7 @@ jQuery(document).ready(function($) {
         
         if (isChatOpen) {
             chatWidget.removeClass('nafcorp-chat-closed').addClass('nafcorp-chat-open');
-            bubbleButton.addClass('nafcorp-bubble-hidden');
+            bubbleButton.addClass('nafcorp-bubble-hidden').attr('aria-expanded', 'true');
             if (pageGreeting) {
                 pageGreeting.remove();
                 pageGreeting = null;
@@ -589,8 +589,13 @@ jQuery(document).ready(function($) {
             }
         } else {
             chatWidget.removeClass('nafcorp-chat-open').addClass('nafcorp-chat-closed');
+            bubbleButton.attr('aria-expanded', 'false');
             setTimeout(() => {
                 bubbleButton.removeClass('nafcorp-bubble-hidden');
+                // Keyboard users land back on the chat button.
+                if (chatWidget[0].contains(document.activeElement) || document.activeElement === document.body) {
+                    bubbleButton.trigger('focus');
+                }
             }, 300);
             
             // Stop any playing audio when closing chat
@@ -818,6 +823,22 @@ jQuery(document).ready(function($) {
         if (isFullscreen) setFullscreen(false);
     });
     
+    // Full screen is a modal: keep Tab inside the chat.
+    chatWidget.on('keydown', function(e) {
+        if (e.key !== 'Tab' || !isFullscreen) return;
+        const items = chatWidget.find('button, [href], input, textarea, select, [tabindex]:not([tabindex="-1"])').filter(':visible:not(:disabled)');
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+        }
+    });
+
     // Escape key to close
     $(document).on('keydown', function(e) {
         if (e.key === 'Escape') {
@@ -895,7 +916,7 @@ jQuery(document).ready(function($) {
                 currentAudio.addEventListener('error', function(e) {
                     nafcorpLog('Manual audio playback error:', e);
                     currentAudio = null;
-                    addMessage('Audio could not be played.', 'system');
+                    addMessage(t('audio_failed', 'Audio could not be played.'), 'system');
                 });
 
                 const playPromise = currentAudio.play();
@@ -909,13 +930,13 @@ jQuery(document).ready(function($) {
                         .catch(function(err) {
                             nafcorpLog('Manual audio play failed:', err);
                             currentAudio = null;
-                            addMessage('Audio playback was blocked or failed.', 'system');
+                            addMessage(t('audio_failed', 'Audio could not be played.'), 'system');
                         });
                 }
             } catch (err) {
                 nafcorpLog('Manual audio initialization error:', err);
                 currentAudio = null;
-                addMessage('Audio playback could not be started.', 'system');
+                addMessage(t('audio_failed', 'Audio could not be played.'), 'system');
             }
         });
 
@@ -968,7 +989,7 @@ jQuery(document).ready(function($) {
 
 function showTypingIndicator() {
         const typing = $(`
-            <div class="nafcorp-typing" aria-label="Assistant is typing">
+            <div class="nafcorp-typing" role="status" aria-label="${escapeHtml(t('assistant_typing', 'Assistant is typing'))}">
                 <span></span>
                 <span></span>
                 <span></span>
@@ -1255,12 +1276,12 @@ function showTypingIndicator() {
                     setTeamMode(true);
                     scheduleTeamPoll(2000);
                 } else {
-                    addMessage((response && response.data && response.data.error) || 'Please try again.', 'system');
+                    addMessage((response && response.data && response.data.error) || t('try_again', 'Please try again.'), 'system');
                 }
             })
             .fail(function(xhr) {
                 const err = xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.error;
-                addMessage(err || 'Please try again.', 'system');
+                addMessage(err || t('try_again', 'Please try again.'), 'system');
             })
             .always(function() {
                 personBtn.prop('disabled', false);
@@ -1554,7 +1575,7 @@ function showTypingIndicator() {
         const userEmail = $('#nafcorp-visitor-email').val().trim();
 
         if (userEmail !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userEmail)) {
-            alert('Please enter a valid email address or leave the field blank.');
+            alert(t('email_invalid', 'Please enter a valid email address or leave the field blank.'));
             $('#nafcorp-visitor-email').focus().css('border-color', '#ff3366');
             return;
         }
@@ -1562,9 +1583,9 @@ function showTypingIndicator() {
         emailModal.removeClass('active');
 
         if (userEmail !== '') {
-            addMessage('Ending chat and sending transcript to ' + userEmail + '.', 'system');
+            addMessage(t('ending_chat_email', 'Ending chat and sending the transcript to %s.').replace('%s', userEmail), 'system');
         } else {
-            addMessage('Ending chat and finalizing transcript.', 'system');
+            addMessage(t('ending_chat', 'Ending chat.'), 'system');
         }
 
         postChatAjax({
@@ -1578,7 +1599,7 @@ function showTypingIndicator() {
                 // Clear first, then confirm, so the confirmation stays visible.
                 chatBox.empty();
 
-                addMessage(response.data.message || 'Chat ended successfully.', 'system');
+                addMessage(response.data.message || t('chat_ended', 'Chat ended.'), 'system');
 
                 if (response.data.opening) {
                     setTimeout(function() {
@@ -1587,10 +1608,10 @@ function showTypingIndicator() {
                     }, 250);
                 }
             } else {
-                addMessage('Chat could not be ended.', 'system');
+                addMessage(t('chat_not_ended', 'Chat could not be ended. Please try again.'), 'system');
             }
         }).fail(function(xhr) {
-            let message = 'Could not end chat. Please try again.';
+            let message = t('chat_not_ended', 'Chat could not be ended. Please try again.');
             if (xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.error) {
                 message = xhr.responseJSON.data.error;
             }

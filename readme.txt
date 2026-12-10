@@ -196,6 +196,8 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 * Conversations inbox now looks like the PluginChatBot app: full-width, chat bubbles, notes and status in the right panel, filter by agent, and "is typing…" both ways (team and visitor).
 * After your team hands a chat back to the AI, the AI knows what your team said.
 * The "Offer to connect them with a person" skill now works when "Talk to a person" is on: the AI offers a person and the button lights up.
+* Chat widget: better keyboard and screen reader support (chat button state, focus goes back to the button on close, Tab stays inside the full-screen chat) and more widget messages can be translated.
+* Removed unused old code.
 * New Leads page: search, filter by status, mark Qualified or Not qualified, and download a CSV.
 * Chats saved by earlier versions are copied into the new pages automatically.
 * The privacy exporter and eraser, retention clean-up and uninstall cover the new tables.

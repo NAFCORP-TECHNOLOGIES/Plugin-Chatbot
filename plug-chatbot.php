@@ -1015,18 +1015,6 @@ if ( ! function_exists( 'nafcorp_get_openai_error_message' ) ) {
     }
 }
 
-if ( ! function_exists( 'nafcorp_openai_responses_request' ) ) {
-    function nafcorp_openai_responses_request( array $payload, $api_key ) {
-        return nafcorp_ai_responses_request( 'openai', $payload, $api_key );
-    }
-}
-
-if ( ! function_exists( 'nafcorp_send_openai_error' ) ) {
-    function nafcorp_send_openai_error( $http_code, $result, $raw_body = '' ) {
-        nafcorp_send_provider_error( 'openai', $http_code, $result, $raw_body );
-    }
-}
-
 /*
 |--------------------------------------------------------------------------
 | CSP Hardening (Optional)
@@ -1831,6 +1819,14 @@ if ( ! $nafcorp_pro_is_active ) :
                     'talk_to_person'        => __( 'Talk to a person', 'plug-chatbot' ),
                     'with_team'             => __( 'You are chatting with our team.', 'plug-chatbot' ),
                     'team_member'           => __( 'Team', 'plug-chatbot' ),
+                    'assistant_typing'      => __( 'Assistant is typing', 'plug-chatbot' ),
+                    'audio_failed'          => __( 'Audio could not be played.', 'plug-chatbot' ),
+                    'try_again'             => __( 'Please try again.', 'plug-chatbot' ),
+                    /* translators: %s: email address. */
+                    'ending_chat_email'     => __( 'Ending chat and sending the transcript to %s.', 'plug-chatbot' ),
+                    'ending_chat'           => __( 'Ending chat.', 'plug-chatbot' ),
+                    'chat_not_ended'        => __( 'Chat could not be ended. Please try again.', 'plug-chatbot' ),
+                    'email_invalid'         => __( 'Please enter a valid email address or leave the field blank.', 'plug-chatbot' ),
                     /* translators: %s: team member name. */
                     'is_typing'             => __( '%s is typing…', 'plug-chatbot' ),
                     'status_online'         => __( 'Online', 'plug-chatbot' ),
@@ -3057,25 +3053,6 @@ add_action( 'update_option_nafcorp_ai_intake_settings', 'nafcorp_clear_kb_connec
 // ============================================
 
 /**
- * Cap text to a maximum character count (mb-safe).
- * Used by both free and pro for site-search / KB ingestion.
- */
-if ( ! function_exists( 'nafcorp_cap_text' ) ) {
-    function nafcorp_cap_text( $text, $max_chars = 20000 ) {
-        $text      = (string) $text;
-        $max_chars = max( 1000, (int) $max_chars );
-
-        if ( function_exists( 'mb_strlen' ) && function_exists( 'mb_substr' ) ) {
-            if ( mb_strlen( $text ) <= $max_chars ) return $text;
-            return mb_substr( $text, 0, $max_chars ) . '...';
-        }
-
-        if ( strlen( $text ) <= $max_chars ) return $text;
-        return substr( $text, 0, $max_chars ) . '...';
-    }
-}
-
-/**
  * Shared KB helper — always available so pro can call them too.
  */
 if ( ! function_exists( 'nafcorp_kb_require_admin_and_nonce' ) ) {
@@ -3904,19 +3881,6 @@ if ( ! $nafcorp_pro_is_active ) :
     // ----------------------------------------------------------
     // Admin page renderers
     // ----------------------------------------------------------
-
-    if ( ! function_exists( 'nafcorp_ai_intake_settings_page' ) ) {
-        function nafcorp_ai_intake_settings_page() {
-            $allowed_tabs = array( 'general', 'persona', 'interface', 'knowledge', 'email', 'chatlogs' );
-            $tab_raw = isset( $_GET['nafcorp_tab'] ) ? sanitize_key( wp_unslash( $_GET['nafcorp_tab'] ) ) : 'general'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin navigation.
-            $tab     = in_array( $tab_raw, $allowed_tabs, true ) ? $tab_raw : 'general';
-
-            require_once plugin_dir_path( __FILE__ ) . 'includes/admin/settings-page.php';
-            if ( function_exists( 'nafcorp_ai_render_settings_page' ) ) {
-                nafcorp_ai_render_settings_page( $tab );
-            }
-        }
-    }
 
     if ( ! function_exists( 'nafcorp_ai_intake_chatlogs_page' ) ) {
         function nafcorp_ai_intake_chatlogs_page() {
