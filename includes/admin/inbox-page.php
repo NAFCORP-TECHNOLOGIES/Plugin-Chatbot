@@ -19,12 +19,12 @@ if ( ! defined( 'NAFCORP_INBOX_SLUG' ) ) {
 if ( ! function_exists( 'nafcorp_inbox_views' ) ) {
     function nafcorp_inbox_views() {
         return array(
-            'all'        => __( 'All', 'plug-chatbot' ),
-            'waiting'    => __( 'Waiting', 'plug-chatbot' ),
-            'mine'       => __( 'Mine', 'plug-chatbot' ),
-            'unassigned' => __( 'Unassigned', 'plug-chatbot' ),
-            'open'       => __( 'Open', 'plug-chatbot' ),
-            'closed'     => __( 'Closed', 'plug-chatbot' ),
+            'all'      => __( 'All', 'plug-chatbot' ),
+            'open'     => __( 'Open', 'plug-chatbot' ),
+            'mine'     => __( 'My chats', 'plug-chatbot' ),
+            'waiting'  => __( 'Waiting', 'plug-chatbot' ),
+            'assigned' => __( 'Assigned', 'plug-chatbot' ),
+            'closed'   => __( 'Closed', 'plug-chatbot' ),
         );
     }
 }
@@ -46,6 +46,9 @@ if ( ! function_exists( 'nafcorp_inbox_where' ) ) {
             case 'mine':
                 $where[]  = "status = 'open' AND assignee_id = %d";
                 $values[] = get_current_user_id();
+                break;
+            case 'assigned':
+                $where[] = "status = 'open' AND assignee_id > 0";
                 break;
             case 'unassigned':
                 $where[] = "status = 'open' AND handled_by = 'team' AND assignee_id = 0";
@@ -121,6 +124,16 @@ if ( ! function_exists( 'nafcorp_inbox_initials' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_inbox_letter' ) ) {
+    /**
+     * One letter for an avatar, like the app.
+     */
+    function nafcorp_inbox_letter( $name ) {
+        $initials = nafcorp_inbox_initials( $name );
+        return function_exists( 'mb_substr' ) ? mb_substr( $initials, 0, 1 ) : substr( $initials, 0, 1 );
+    }
+}
+
 if ( ! function_exists( 'nafcorp_inbox_message_view' ) ) {
     /**
      * One message as plain data (for the page and live updates).
@@ -145,7 +158,7 @@ if ( ! function_exists( 'nafcorp_inbox_message_view' ) ) {
             'sender' => $sender,
             'who'    => $who,
             'body'   => (string) $message['body'],
-            'time'   => nafcorp_app_when( $message['created_at'] ),
+            'time'   => wp_date( 'M j, g:i A', (int) strtotime( $message['created_at'] . ' UTC' ) ),
             'iso'    => gmdate( 'c', (int) strtotime( $message['created_at'] . ' UTC' ) ),
         );
     }
@@ -155,14 +168,19 @@ if ( ! function_exists( 'nafcorp_inbox_render_message' ) ) {
     function nafcorp_inbox_render_message( $view ) {
         if ( 'system' === $view['sender'] ) {
             ?>
-            <li class="nafcorp-ui-msg is-system" data-id="<?php echo (int) $view['id']; ?>"><span><?php echo esc_html( $view['body'] ); ?></span></li>
+            <li class="nafcorp-ib-msg is-system" data-id="<?php echo (int) $view['id']; ?>"><span><?php echo esc_html( $view['body'] ); ?></span></li>
             <?php
             return;
         }
         ?>
-        <li class="nafcorp-ui-msg is-<?php echo esc_attr( $view['sender'] ); ?>" data-id="<?php echo (int) $view['id']; ?>">
-            <span class="nafcorp-ui-msg-who"><?php echo esc_html( $view['who'] ); ?><time datetime="<?php echo esc_attr( $view['iso'] ); ?>"><?php echo esc_html( $view['time'] ); ?></time></span>
-            <div class="nafcorp-ui-msg-body"><?php echo nl2br( esc_html( $view['body'] ) ); ?></div>
+        <li class="nafcorp-ib-msg is-<?php echo esc_attr( $view['sender'] ); ?>" data-id="<?php echo (int) $view['id']; ?>">
+            <div class="nafcorp-ib-bubble">
+                <?php if ( 'agent' === $view['sender'] ) : ?>
+                    <span class="nafcorp-ib-who"><?php echo esc_html( $view['who'] ); ?></span>
+                <?php endif; ?>
+                <div class="nafcorp-ib-body"><?php echo nl2br( esc_html( $view['body'] ) ); ?></div>
+                <time datetime="<?php echo esc_attr( $view['iso'] ); ?>"><?php echo esc_html( $view['time'] ); ?></time>
+            </div>
         </li>
         <?php
     }
@@ -192,6 +210,59 @@ if ( ! function_exists( 'nafcorp_inbox_action_form' ) ) {
 
 /* ------------------------------------------------------------------ page */
 
+if ( ! function_exists( 'nafcorp_inbox_short_ago' ) ) {
+    /**
+     * Compact age for the list, like the app: now, 5m, 3h, 7d, 2w.
+     */
+    function nafcorp_inbox_short_ago( $utc ) {
+        $time = $utc ? strtotime( $utc . ' UTC' ) : false;
+        if ( ! $time ) {
+            return '';
+        }
+        $diff = max( 0, time() - $time );
+        if ( $diff < MINUTE_IN_SECONDS ) {
+            return __( 'now', 'plug-chatbot' );
+        }
+        if ( $diff < HOUR_IN_SECONDS ) {
+            /* translators: %d: minutes. */
+            return sprintf( __( '%dm', 'plug-chatbot' ), floor( $diff / MINUTE_IN_SECONDS ) );
+        }
+        if ( $diff < DAY_IN_SECONDS ) {
+            /* translators: %d: hours. */
+            return sprintf( __( '%dh', 'plug-chatbot' ), floor( $diff / HOUR_IN_SECONDS ) );
+        }
+        if ( $diff < WEEK_IN_SECONDS * 2 ) {
+            /* translators: %d: days. */
+            return sprintf( __( '%dd', 'plug-chatbot' ), floor( $diff / DAY_IN_SECONDS ) );
+        }
+        if ( $diff < YEAR_IN_SECONDS ) {
+            /* translators: %d: weeks. */
+            return sprintf( __( '%dw', 'plug-chatbot' ), floor( $diff / WEEK_IN_SECONDS ) );
+        }
+        return wp_date( 'M j, Y', $time );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_state_label' ) ) {
+    /**
+     * Status pill text and style for a conversation row.
+     *
+     * @return array{0: string, 1: string} Label and class.
+     */
+    function nafcorp_inbox_state_label( $row ) {
+        if ( 'closed' === $row['status'] ) {
+            return array( __( 'Closed', 'plug-chatbot' ), 'is-closed' );
+        }
+        if ( null !== $row['waiting_since'] ) {
+            return array( __( 'Waiting', 'plug-chatbot' ), 'is-waiting' );
+        }
+        if ( 'team' === $row['handled_by'] ) {
+            return array( __( 'Team chat', 'plug-chatbot' ), 'is-team' );
+        }
+        return array( __( 'AI chat', 'plug-chatbot' ), 'is-ai' );
+    }
+}
+
 if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
     function nafcorp_app_render_conversations() {
         global $wpdb;
@@ -209,10 +280,9 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
         $page    = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
         $current = isset( $_GET['conversation'] ) ? absint( $_GET['conversation'] ) : 0;
         $view    = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : 'all';
-        $tab     = isset( $_GET['pane'] ) && 'notes' === $_GET['pane'] ? 'notes' : 'chat';
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
         $views = nafcorp_inbox_views();
-        $view  = isset( $views[ $view ] ) ? $view : 'all';
+        $view  = isset( $views[ $view ] ) || 'unassigned' === $view ? $view : 'all';
         if ( ! isset( nafcorp_inbox_priorities()[ $filters['priority'] ] ) ) {
             $filters['priority'] = '';
         }
@@ -240,24 +310,21 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
 
         $conversation = $current > 0 ? nafcorp_inbox_get( $current ) : null;
         $messages     = array();
-        $notes        = array();
         if ( $conversation ) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
             $rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, sender, user_id, body, created_at FROM %i WHERE conversation_id = %d ORDER BY id DESC LIMIT 300', nafcorp_table( 'messages' ), $current ), ARRAY_A );
             foreach ( array_reverse( $rows ) as $row ) {
                 $messages[] = nafcorp_inbox_message_view( $row, $conversation );
             }
-            $notes = nafcorp_inbox_notes( $current );
             nafcorp_inbox_mark_seen( $current );
         }
 
-        $tags      = nafcorp_inbox_tags();
-        $tag_map   = array();
+        $tags    = nafcorp_inbox_tags();
+        $tag_map = array();
         foreach ( $tags as $tag ) {
             $tag_map[ (int) $tag['id'] ] = $tag;
         }
         $colors    = nafcorp_inbox_tag_colors();
-        $members   = nafcorp_inbox_team_members();
         $base_args = array(
             'view'     => $view,
             's'        => $filters['s'],
@@ -266,10 +333,10 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
         );
         $return    = nafcorp_inbox_url( array_merge( $base_args, array( 'paged' => $page > 1 ? $page : 0, 'conversation' => $current ) ) );
         $counts    = array(
-            'waiting'    => nafcorp_inbox_count( 'waiting' ),
-            'mine'       => nafcorp_inbox_count( 'mine' ),
-            'unassigned' => nafcorp_inbox_count( 'unassigned' ),
+            'waiting' => nafcorp_inbox_count( 'waiting' ),
+            'mine'    => nafcorp_inbox_count( 'mine' ),
         );
+        $filtered  = $filters['priority'] || $filters['tag'];
 
         // Tags on the listed conversations, in one query.
         $list_tags = array();
@@ -288,140 +355,165 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
         nafcorp_app_open_page(
             NAFCORP_INBOX_SLUG,
             array(
-                'deleted'  => array( 'success', __( 'Conversation deleted.', 'plug-chatbot' ) ),
-                'replied'  => array( 'success', __( 'Reply sent.', 'plug-chatbot' ) ),
-                'saved'    => array( 'success', __( 'Saved.', 'plug-chatbot' ) ),
-                'taken'    => array( 'success', __( 'You have the chat now. The AI will not answer until you hand it back.', 'plug-chatbot' ) ),
-                'returned' => array( 'success', __( 'The AI is answering this chat again.', 'plug-chatbot' ) ),
-                'closed'   => array( 'success', __( 'Conversation closed.', 'plug-chatbot' ) ),
-                'reopened' => array( 'success', __( 'Conversation reopened.', 'plug-chatbot' ) ),
-                'note'     => array( 'success', __( 'Note added.', 'plug-chatbot' ) ),
-                'summary'         => array( 'success', __( 'AI summary added to the private notes.', 'plug-chatbot' ) ),
-                'summary_empty'   => array( 'error', __( 'There is nothing to summarize yet.', 'plug-chatbot' ) ),
-                'summary_limit'   => array( 'error', __( 'You have made 20 AI summaries today. Try again tomorrow.', 'plug-chatbot' ) ),
-                'summary_failed'  => array( 'error', __( 'Your AI service could not write the summary. Check the AI on the Settings page, then try again.', 'plug-chatbot' ) ),
-                'invalid'  => array( 'error', __( 'Please check what you entered and try again.', 'plug-chatbot' ) ),
+                'deleted'        => array( 'success', __( 'Conversation deleted.', 'plug-chatbot' ) ),
+                'replied'        => array( 'success', __( 'Reply sent.', 'plug-chatbot' ) ),
+                'saved'          => array( 'success', __( 'Saved.', 'plug-chatbot' ) ),
+                'taken'          => array( 'success', __( 'You have the chat now. The AI will not answer until you hand it back.', 'plug-chatbot' ) ),
+                'returned'       => array( 'success', __( 'The AI is answering this chat again.', 'plug-chatbot' ) ),
+                'closed'         => array( 'success', __( 'Conversation closed.', 'plug-chatbot' ) ),
+                'reopened'       => array( 'success', __( 'Conversation reopened.', 'plug-chatbot' ) ),
+                'note'           => array( 'success', __( 'Note added.', 'plug-chatbot' ) ),
+                'summary'        => array( 'success', __( 'AI summary added to the private notes.', 'plug-chatbot' ) ),
+                'summary_empty'  => array( 'error', __( 'There is nothing to summarize yet.', 'plug-chatbot' ) ),
+                'summary_limit'  => array( 'error', __( 'You have made 20 AI summaries today. Try again tomorrow.', 'plug-chatbot' ) ),
+                'summary_failed' => array( 'error', __( 'Your AI service could not write the summary. Check the AI on the Settings page, then try again.', 'plug-chatbot' ) ),
+                'invalid'        => array( 'error', __( 'Please check what you entered and try again.', 'plug-chatbot' ) ),
             )
         );
         ?>
-        <div class="nafcorp-ui-toolbar nafcorp-ui-inbox-toolbar">
-            <nav class="nafcorp-ui-tabs" aria-label="<?php esc_attr_e( 'Conversation views', 'plug-chatbot' ); ?>">
-                <?php foreach ( $views as $key => $label ) : ?>
-                    <a href="<?php echo esc_url( nafcorp_inbox_url( array( 'view' => $key ) ) ); ?>" class="<?php echo esc_attr( $key === $view ? 'is-current' : '' ); ?>"<?php echo $key === $view ? ' aria-current="page"' : ''; ?>>
-                        <?php echo esc_html( $label ); ?>
-                        <?php if ( isset( $counts[ $key ] ) && $counts[ $key ] > 0 ) : ?>
-                            <span class="nafcorp-ui-badge<?php echo 'waiting' === $key ? ' is-alert' : ''; ?>"><?php echo esc_html( number_format_i18n( $counts[ $key ] ) ); ?></span>
-                        <?php endif; ?>
-                    </a>
-                <?php endforeach; ?>
-            </nav>
-            <p class="nafcorp-ui-inbox-live" data-inbox-live hidden>
-                <?php esc_html_e( 'New messages arrived.', 'plug-chatbot' ); ?>
-                <a href="<?php echo esc_url( $return ); ?>"><?php esc_html_e( 'Refresh', 'plug-chatbot' ); ?></a>
-            </p>
-        </div>
+        <div class="nafcorp-ib<?php echo $conversation ? '' : ' is-empty'; ?>">
+            <section class="nafcorp-ib-list" aria-label="<?php esc_attr_e( 'Conversations', 'plug-chatbot' ); ?>">
+                <div class="nafcorp-ib-list-head">
+                    <div>
+                        <h2><?php esc_html_e( 'Conversations', 'plug-chatbot' ); ?></h2>
+                        <p><?php esc_html_e( 'Every website chat in one inbox', 'plug-chatbot' ); ?></p>
+                    </div>
+                    <div class="nafcorp-ib-updated">
+                        <span data-inbox-updated><?php esc_html_e( 'Updated now', 'plug-chatbot' ); ?></span>
+                        <a class="nafcorp-ib-icon-btn" href="<?php echo esc_url( $return ); ?>" title="<?php esc_attr_e( 'Refresh', 'plug-chatbot' ); ?>">
+                            <?php echo nafcorp_app_icon( 'refresh', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
+                            <span class="screen-reader-text"><?php esc_html_e( 'Refresh', 'plug-chatbot' ); ?></span>
+                        </a>
+                    </div>
+                </div>
+                <p class="nafcorp-ib-live" data-inbox-live hidden>
+                    <?php esc_html_e( 'New messages arrived.', 'plug-chatbot' ); ?>
+                    <a href="<?php echo esc_url( $return ); ?>"><?php esc_html_e( 'Show them', 'plug-chatbot' ); ?></a>
+                </p>
 
-        <div class="nafcorp-ui-inbox nafcorp-ui-inbox-3<?php echo $conversation ? '' : ' is-empty'; ?>">
-            <section class="nafcorp-ui-card nafcorp-ui-inbox-list" aria-label="<?php esc_attr_e( 'Conversations', 'plug-chatbot' ); ?>">
-                <form method="get" class="nafcorp-ui-inbox-filters" role="search">
+                <form method="get" class="nafcorp-ib-search" role="search">
                     <input type="hidden" name="page" value="<?php echo esc_attr( NAFCORP_INBOX_SLUG ); ?>">
                     <input type="hidden" name="view" value="<?php echo esc_attr( $view ); ?>">
-                    <div class="nafcorp-ui-inline">
+                    <div class="nafcorp-ib-search-box">
+                        <?php echo nafcorp_app_icon( 'search', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
                         <label class="screen-reader-text" for="nafcorp-conv-search"><?php esc_html_e( 'Search conversations', 'plug-chatbot' ); ?></label>
-                        <input type="search" id="nafcorp-conv-search" name="s" value="<?php echo esc_attr( $filters['s'] ); ?>" placeholder="<?php esc_attr_e( 'Search name, email, phone, question', 'plug-chatbot' ); ?>">
-                        <button type="submit" class="nafcorp-ui-btn"><?php esc_html_e( 'Search', 'plug-chatbot' ); ?></button>
+                        <input type="search" id="nafcorp-conv-search" name="s" value="<?php echo esc_attr( $filters['s'] ); ?>" placeholder="<?php esc_attr_e( 'Search name, email, phone, message', 'plug-chatbot' ); ?>">
                     </div>
-                    <div class="nafcorp-ui-inbox-selects">
-                        <label class="screen-reader-text" for="nafcorp-conv-priority"><?php esc_html_e( 'Priority', 'plug-chatbot' ); ?></label>
-                        <select id="nafcorp-conv-priority" name="priority" data-autosubmit>
-                            <option value=""><?php esc_html_e( 'Any priority', 'plug-chatbot' ); ?></option>
-                            <?php foreach ( nafcorp_inbox_priorities() as $key => $label ) : ?>
-                                <option value="<?php echo esc_attr( $key ); ?>" <?php selected( $filters['priority'], $key ); ?>><?php echo esc_html( $label ); ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                        <?php if ( $tags ) : ?>
-                            <label class="screen-reader-text" for="nafcorp-conv-tag"><?php esc_html_e( 'Tag', 'plug-chatbot' ); ?></label>
+                    <details class="nafcorp-ib-filter"<?php echo $filtered ? ' open' : ''; ?>>
+                        <summary title="<?php esc_attr_e( 'Filter', 'plug-chatbot' ); ?>">
+                            <?php echo nafcorp_app_icon( 'filter', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
+                            <span class="screen-reader-text"><?php esc_html_e( 'Filter by priority or tag', 'plug-chatbot' ); ?></span>
+                            <?php if ( $filtered ) : ?>
+                                <i class="nafcorp-ib-dot" aria-hidden="true"></i>
+                            <?php endif; ?>
+                        </summary>
+                        <div class="nafcorp-ib-filter-body">
+                            <label for="nafcorp-conv-priority"><?php esc_html_e( 'Priority', 'plug-chatbot' ); ?></label>
+                            <select id="nafcorp-conv-priority" name="priority" data-autosubmit>
+                                <option value=""><?php esc_html_e( 'Any priority', 'plug-chatbot' ); ?></option>
+                                <?php foreach ( nafcorp_inbox_priorities() as $key => $label ) : ?>
+                                    <option value="<?php echo esc_attr( $key ); ?>" <?php selected( $filters['priority'], $key ); ?>><?php echo esc_html( $label ); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <label for="nafcorp-conv-tag"><?php esc_html_e( 'Tag', 'plug-chatbot' ); ?></label>
                             <select id="nafcorp-conv-tag" name="tag" data-autosubmit>
                                 <option value="0"><?php esc_html_e( 'Any tag', 'plug-chatbot' ); ?></option>
                                 <?php foreach ( $tags as $tag ) : ?>
                                     <option value="<?php echo (int) $tag['id']; ?>" <?php selected( $filters['tag'], (int) $tag['id'] ); ?>><?php echo esc_html( $tag['name'] ); ?></option>
                                 <?php endforeach; ?>
                             </select>
-                        <?php endif; ?>
-                    </div>
+                            <noscript><button type="submit" class="nafcorp-ui-btn"><?php esc_html_e( 'Apply', 'plug-chatbot' ); ?></button></noscript>
+                        </div>
+                    </details>
                 </form>
 
-                <?php if ( ! $items ) : ?>
-                    <div class="nafcorp-ui-empty">
-                        <strong>
-                            <?php
-                            if ( '' !== $filters['s'] || $filters['priority'] || $filters['tag'] ) {
-                                esc_html_e( 'No conversations match', 'plug-chatbot' );
-                            } elseif ( 'waiting' === $view ) {
-                                esc_html_e( 'Nobody is waiting', 'plug-chatbot' );
-                            } elseif ( 'mine' === $view ) {
-                                esc_html_e( 'No open chats assigned to you', 'plug-chatbot' );
-                            } else {
-                                esc_html_e( 'No conversations yet', 'plug-chatbot' );
-                            }
-                            ?>
-                        </strong>
-                        <?php esc_html_e( 'Chats with your website visitors show here.', 'plug-chatbot' ); ?>
-                    </div>
-                <?php else : ?>
-                    <ul class="nafcorp-ui-conv-list">
-                        <?php foreach ( $items as $item ) : ?>
-                            <?php
-                            $who        = nafcorp_inbox_who( $item );
-                            $is_current = (int) $item['id'] === $current;
-                            ?>
-                            <li class="<?php echo esc_attr( $is_current ? 'is-current' : '' ); ?>">
-                                <a href="<?php echo esc_url( nafcorp_inbox_url( array_merge( $base_args, array( 'paged' => $page > 1 ? $page : 0, 'conversation' => (int) $item['id'] ) ) ) ); ?>"<?php echo $is_current ? ' aria-current="true"' : ''; ?>>
-                                    <span class="nafcorp-ui-initials" aria-hidden="true"><?php echo esc_html( nafcorp_inbox_initials( $who ) ); ?></span>
-                                    <span class="nafcorp-ui-conv-main">
-                                        <span class="nafcorp-ui-conv-top">
-                                            <strong><?php echo esc_html( $who ); ?></strong>
-                                            <span class="nafcorp-ui-conv-time"><?php echo esc_html( nafcorp_app_ago( $item['last_message_at'] ) ); ?></span>
-                                        </span>
-                                        <span class="nafcorp-ui-conv-preview"><?php echo esc_html( $item['last_message'] ); ?></span>
-                                        <span class="nafcorp-ui-conv-pills">
-                                            <?php if ( null !== $item['waiting_since'] && 'open' === $item['status'] ) : ?>
-                                                <span class="nafcorp-ui-pill is-bad"><?php esc_html_e( 'Waiting', 'plug-chatbot' ); ?></span>
-                                            <?php endif; ?>
-                                            <span class="nafcorp-ui-pill<?php echo 'team' === $item['handled_by'] ? ' is-good' : ''; ?>"><?php echo 'team' === $item['handled_by'] ? esc_html__( 'Team', 'plug-chatbot' ) : esc_html__( 'AI', 'plug-chatbot' ); ?></span>
-                                            <?php if ( in_array( $item['priority'], array( 'high', 'urgent' ), true ) ) : ?>
-                                                <span class="nafcorp-ui-pill is-<?php echo esc_attr( $item['priority'] ); ?>"><?php echo esc_html( nafcorp_inbox_priorities()[ $item['priority'] ] ); ?></span>
-                                            <?php endif; ?>
-                                            <?php if ( 'closed' === $item['status'] ) : ?>
-                                                <span class="nafcorp-ui-pill"><?php esc_html_e( 'Closed', 'plug-chatbot' ); ?></span>
-                                            <?php endif; ?>
-                                            <?php foreach ( $list_tags[ (int) $item['id'] ] ?? array() as $tag_id ) : ?>
-                                                <?php if ( isset( $tag_map[ $tag_id ] ) ) : ?>
-                                                    <span class="nafcorp-ui-tag" style="--tag:<?php echo esc_attr( $colors[ $tag_map[ $tag_id ]['color'] ] ?? $colors['blue'] ); ?>"><?php echo esc_html( $tag_map[ $tag_id ]['name'] ); ?></span>
+                <nav class="nafcorp-ib-pills" aria-label="<?php esc_attr_e( 'Conversation views', 'plug-chatbot' ); ?>">
+                    <?php foreach ( $views as $key => $label ) : ?>
+                        <a href="<?php echo esc_url( nafcorp_inbox_url( array( 'view' => $key ) ) ); ?>" class="<?php echo esc_attr( $key === $view ? 'is-current' : '' ); ?>"<?php echo $key === $view ? ' aria-current="page"' : ''; ?>>
+                            <?php echo esc_html( $label ); ?>
+                            <?php if ( ! empty( $counts[ $key ] ) ) : ?>
+                                <span class="nafcorp-ib-count<?php echo 'waiting' === $key ? ' is-alert' : ''; ?>"><?php echo esc_html( number_format_i18n( $counts[ $key ] ) ); ?></span>
+                            <?php endif; ?>
+                        </a>
+                    <?php endforeach; ?>
+                </nav>
+
+                <div class="nafcorp-ib-items-wrap">
+                    <?php if ( ! $items ) : ?>
+                        <div class="nafcorp-ib-empty">
+                            <strong>
+                                <?php
+                                if ( '' !== $filters['s'] || $filtered ) {
+                                    esc_html_e( 'No conversations match', 'plug-chatbot' );
+                                } elseif ( 'waiting' === $view ) {
+                                    esc_html_e( 'Nobody is waiting', 'plug-chatbot' );
+                                } elseif ( 'mine' === $view ) {
+                                    esc_html_e( 'No open chats assigned to you', 'plug-chatbot' );
+                                } else {
+                                    esc_html_e( 'No conversations yet', 'plug-chatbot' );
+                                }
+                                ?>
+                            </strong>
+                            <span><?php esc_html_e( 'Chats with your website visitors show here.', 'plug-chatbot' ); ?></span>
+                        </div>
+                    <?php else : ?>
+                        <ul class="nafcorp-ib-items">
+                            <?php foreach ( $items as $item ) : ?>
+                                <?php
+                                $who        = nafcorp_inbox_who( $item );
+                                $is_current = (int) $item['id'] === $current;
+                                list( $state_label, $state_class ) = nafcorp_inbox_state_label( $item );
+                                ?>
+                                <li class="<?php echo esc_attr( $is_current ? 'is-current' : '' ); ?>">
+                                    <a href="<?php echo esc_url( nafcorp_inbox_url( array_merge( $base_args, array( 'paged' => $page > 1 ? $page : 0, 'conversation' => (int) $item['id'] ) ) ) ); ?>"<?php echo $is_current ? ' aria-current="true"' : ''; ?>>
+                                        <span class="nafcorp-ib-avatar" aria-hidden="true"><?php echo esc_html( nafcorp_inbox_letter( $who ) ); ?><i></i></span>
+                                        <span class="nafcorp-ib-item-main">
+                                            <span class="nafcorp-ib-item-top">
+                                                <strong><?php echo esc_html( $who ); ?></strong>
+                                                <time datetime="<?php echo esc_attr( gmdate( 'c', (int) strtotime( $item['last_message_at'] . ' UTC' ) ) ); ?>" title="<?php echo esc_attr( nafcorp_app_when( $item['last_message_at'] ) ); ?>"><?php echo esc_html( nafcorp_inbox_short_ago( $item['last_message_at'] ) ); ?></time>
+                                            </span>
+                                            <span class="nafcorp-ib-preview"><?php echo esc_html( $item['last_message'] ); ?></span>
+                                            <span class="nafcorp-ib-item-pills">
+                                                <span class="nafcorp-ib-state <?php echo esc_attr( $state_class ); ?>">
+                                                    <?php if ( 'is-ai' === $state_class ) : ?>
+                                                        <?php echo nafcorp_app_icon( 'sparkles', 11 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
+                                                    <?php endif; ?>
+                                                    <?php echo esc_html( $state_label ); ?>
+                                                </span>
+                                                <?php if ( in_array( $item['priority'], array( 'high', 'urgent' ), true ) ) : ?>
+                                                    <span class="nafcorp-ib-state is-<?php echo esc_attr( $item['priority'] ); ?>"><?php echo esc_html( nafcorp_inbox_priorities()[ $item['priority'] ] ); ?></span>
                                                 <?php endif; ?>
-                                            <?php endforeach; ?>
+                                                <?php foreach ( $list_tags[ (int) $item['id'] ] ?? array() as $tag_id ) : ?>
+                                                    <?php if ( isset( $tag_map[ $tag_id ] ) ) : ?>
+                                                        <span class="nafcorp-ui-tag" style="--tag:<?php echo esc_attr( $colors[ $tag_map[ $tag_id ]['color'] ] ?? $colors['blue'] ); ?>"><?php echo esc_html( $tag_map[ $tag_id ]['name'] ); ?></span>
+                                                    <?php endif; ?>
+                                                <?php endforeach; ?>
+                                            </span>
                                         </span>
-                                    </span>
-                                </a>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                    <?php if ( $page > 1 || $has_more ) : ?>
-                        <nav class="nafcorp-ui-pagination" aria-label="<?php esc_attr_e( 'Pages', 'plug-chatbot' ); ?>">
-                            <?php if ( $page > 1 ) : ?>
-                                <a class="nafcorp-ui-btn" href="<?php echo esc_url( nafcorp_inbox_url( array_merge( $base_args, array( 'paged' => $page - 1 ) ) ) ); ?>">&larr; <?php esc_html_e( 'Newer', 'plug-chatbot' ); ?></a>
-                            <?php endif; ?>
-                            <?php if ( $has_more ) : ?>
-                                <a class="nafcorp-ui-btn" href="<?php echo esc_url( nafcorp_inbox_url( array_merge( $base_args, array( 'paged' => $page + 1 ) ) ) ); ?>"><?php esc_html_e( 'Older', 'plug-chatbot' ); ?> &rarr;</a>
-                            <?php endif; ?>
-                        </nav>
+                                    </a>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                        <?php if ( $page > 1 || $has_more ) : ?>
+                            <nav class="nafcorp-ib-pages" aria-label="<?php esc_attr_e( 'Pages', 'plug-chatbot' ); ?>">
+                                <?php if ( $page > 1 ) : ?>
+                                    <a class="nafcorp-ui-btn" href="<?php echo esc_url( nafcorp_inbox_url( array_merge( $base_args, array( 'paged' => $page - 1 ) ) ) ); ?>">&larr; <?php esc_html_e( 'Newer', 'plug-chatbot' ); ?></a>
+                                <?php endif; ?>
+                                <?php if ( $has_more ) : ?>
+                                    <a class="nafcorp-ui-btn" href="<?php echo esc_url( nafcorp_inbox_url( array_merge( $base_args, array( 'paged' => $page + 1 ) ) ) ); ?>"><?php esc_html_e( 'Older', 'plug-chatbot' ); ?> &rarr;</a>
+                                <?php endif; ?>
+                            </nav>
+                        <?php endif; ?>
                     <?php endif; ?>
-                <?php endif; ?>
+                </div>
             </section>
 
             <?php if ( ! $conversation ) : ?>
-                <section class="nafcorp-ui-card nafcorp-ui-inbox-thread">
-                    <div class="nafcorp-ui-empty"><?php esc_html_e( 'Choose a conversation to read it.', 'plug-chatbot' ); ?></div>
+                <section class="nafcorp-ib-thread">
+                    <div class="nafcorp-ib-empty is-center">
+                        <?php echo nafcorp_app_icon( 'messageCircle', 28 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
+                        <strong><?php esc_html_e( 'Choose a conversation to read it.', 'plug-chatbot' ); ?></strong>
+                    </div>
                 </section>
             <?php else : ?>
                 <?php
@@ -430,91 +522,92 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                 $is_open  = 'open' === $conversation['status'];
                 $conv_id  = (int) $conversation['id'];
                 $replies  = nafcorp_inbox_saved_replies();
+                $on       = nafcorp_inbox_conversation_tag_ids( $conv_id );
+                $settings = get_option( 'nafcorp_ai_intake_settings', array() );
+                $bot      = '' !== (string) ( $settings['bot_name'] ?? '' ) ? (string) $settings['bot_name'] : __( 'AI Assistant', 'plug-chatbot' );
                 ?>
-                <section class="nafcorp-ui-card nafcorp-ui-inbox-thread" aria-label="<?php esc_attr_e( 'Conversation', 'plug-chatbot' ); ?>">
-                    <div class="nafcorp-ui-thread-head">
-                        <div>
+                <section class="nafcorp-ib-thread" aria-label="<?php esc_attr_e( 'Conversation', 'plug-chatbot' ); ?>">
+                    <div class="nafcorp-ib-thread-head">
+                        <span class="nafcorp-ib-avatar is-brand" aria-hidden="true"><?php echo esc_html( nafcorp_inbox_letter( $who ) ); ?><i></i></span>
+                        <div class="nafcorp-ib-thread-title">
                             <h2><?php echo esc_html( $who ); ?></h2>
-                            <p class="nafcorp-ui-thread-state" data-inbox-state>
-                                <?php if ( ! $is_open ) : ?>
-                                    <?php esc_html_e( 'Closed', 'plug-chatbot' ); ?>
-                                <?php elseif ( $is_team ) : ?>
-                                    <?php
-                                    /* translators: %s: team member name. */
-                                    echo esc_html( (int) $conversation['assignee_id'] > 0 ? sprintf( __( 'Team is answering · %s', 'plug-chatbot' ), $members[ (int) $conversation['assignee_id'] ] ?? __( 'Team', 'plug-chatbot' ) ) : __( 'Team is answering', 'plug-chatbot' ) );
-                                    ?>
-                                <?php else : ?>
-                                    <?php esc_html_e( 'AI is answering', 'plug-chatbot' ); ?>
-                                <?php endif; ?>
+                            <p>
+                                <?php
+                                /* translators: %s: chatbot name. */
+                                echo esc_html( sprintf( __( 'Website chat · %s', 'plug-chatbot' ), $bot ) );
+                                ?>
+                                · <span data-inbox-state><?php echo esc_html( ! $is_open ? __( 'Closed', 'plug-chatbot' ) : ( $is_team ? __( 'Team is answering', 'plug-chatbot' ) : __( 'AI is answering', 'plug-chatbot' ) ) ); ?></span>
                             </p>
                         </div>
-                        <div class="nafcorp-ui-thread-actions">
+                        <div class="nafcorp-ib-thread-actions">
                             <?php if ( $is_team ) : ?>
                                 <?php nafcorp_inbox_action_form( 'return', $conv_id, $return ); ?>
-                                    <button type="submit" class="nafcorp-ui-btn"><?php esc_html_e( 'Return to AI', 'plug-chatbot' ); ?></button>
+                                    <button type="submit" class="nafcorp-ib-btn"><?php echo nafcorp_app_icon( 'sparkles', 13 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Return to AI', 'plug-chatbot' ); ?></button>
                                 </form>
                             <?php else : ?>
                                 <?php nafcorp_inbox_action_form( 'takeover', $conv_id, $return ); ?>
-                                    <button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary"><?php esc_html_e( 'Take over', 'plug-chatbot' ); ?></button>
+                                    <button type="submit" class="nafcorp-ib-btn is-primary"><?php esc_html_e( 'Take over', 'plug-chatbot' ); ?></button>
                                 </form>
                             <?php endif; ?>
                             <?php nafcorp_inbox_action_form( $is_open ? 'close' : 'reopen', $conv_id, $return ); ?>
-                                <button type="submit" class="nafcorp-ui-btn"><?php echo $is_open ? esc_html__( 'Close', 'plug-chatbot' ) : esc_html__( 'Reopen', 'plug-chatbot' ); ?></button>
+                                <button type="submit" class="nafcorp-ib-btn"><?php echo $is_open ? esc_html__( 'Close', 'plug-chatbot' ) : esc_html__( 'Reopen', 'plug-chatbot' ); ?></button>
                             </form>
                             <?php nafcorp_inbox_action_form( 'delete', $conv_id, nafcorp_inbox_url( $base_args ), 'nafcorp-ui-inline-form', __( 'Delete this conversation and its messages? This cannot be undone.', 'plug-chatbot' ) ); ?>
-                                <button type="submit" class="nafcorp-ui-btn is-quiet nafcorp-ui-btn-danger"><?php esc_html_e( 'Delete', 'plug-chatbot' ); ?></button>
+                                <button type="submit" class="nafcorp-ib-icon-btn is-danger" title="<?php esc_attr_e( 'Delete', 'plug-chatbot' ); ?>">
+                                    <?php echo nafcorp_app_icon( 'trash', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
+                                    <span class="screen-reader-text"><?php esc_html_e( 'Delete', 'plug-chatbot' ); ?></span>
+                                </button>
                             </form>
                         </div>
                     </div>
 
-                    <div class="nafcorp-ui-thread-meta">
-                        <?php nafcorp_inbox_action_form( 'assign', $conv_id, $return ); ?>
-                            <label for="nafcorp-assign"><?php esc_html_e( 'Assigned to', 'plug-chatbot' ); ?></label>
-                            <select id="nafcorp-assign" name="assignee_id" data-autosubmit>
-                                <option value="0"><?php esc_html_e( 'Nobody', 'plug-chatbot' ); ?></option>
-                                <?php foreach ( $members as $member_id => $member_name ) : ?>
-                                    <option value="<?php echo (int) $member_id; ?>" <?php selected( (int) $conversation['assignee_id'], $member_id ); ?>><?php echo esc_html( $member_id === get_current_user_id() ? sprintf( /* translators: %s: your name. */ __( '%s (you)', 'plug-chatbot' ), $member_name ) : $member_name ); ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                            <noscript><button type="submit" class="nafcorp-ui-btn"><?php esc_html_e( 'Save', 'plug-chatbot' ); ?></button></noscript>
-                        </form>
-                        <?php nafcorp_inbox_action_form( 'priority', $conv_id, $return ); ?>
-                            <label for="nafcorp-priority"><?php esc_html_e( 'Priority', 'plug-chatbot' ); ?></label>
-                            <select id="nafcorp-priority" name="priority" data-autosubmit>
-                                <?php foreach ( nafcorp_inbox_priorities() as $key => $label ) : ?>
-                                    <option value="<?php echo esc_attr( $key ); ?>" <?php selected( $conversation['priority'], $key ); ?>><?php echo esc_html( $label ); ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                            <noscript><button type="submit" class="nafcorp-ui-btn"><?php esc_html_e( 'Save', 'plug-chatbot' ); ?></button></noscript>
-                        </form>
+                    <div class="nafcorp-ib-tags">
+                        <?php foreach ( $on as $tag_id ) : ?>
+                            <?php if ( isset( $tag_map[ $tag_id ] ) ) : ?>
+                                <span class="nafcorp-ui-tag" style="--tag:<?php echo esc_attr( $colors[ $tag_map[ $tag_id ]['color'] ] ?? $colors['blue'] ); ?>"><?php echo esc_html( $tag_map[ $tag_id ]['name'] ); ?></span>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                        <details class="nafcorp-ib-tag-menu">
+                            <summary><?php echo nafcorp_app_icon( 'plus', 12 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php echo $on ? esc_html__( 'Edit tags', 'plug-chatbot' ) : esc_html__( 'Add tag', 'plug-chatbot' ); ?></summary>
+                            <div class="nafcorp-ib-tag-pop">
+                                <?php nafcorp_inbox_action_form( 'tags', $conv_id, $return, 'nafcorp-ui-tag-form' ); ?>
+                                    <?php if ( $tags ) : ?>
+                                        <div class="nafcorp-ui-tag-picks">
+                                            <?php foreach ( $tags as $tag ) : ?>
+                                                <label class="nafcorp-ui-tag-pick" style="--tag:<?php echo esc_attr( $colors[ $tag['color'] ] ?? $colors['blue'] ); ?>">
+                                                    <input type="checkbox" name="tag_ids[]" value="<?php echo (int) $tag['id']; ?>" <?php checked( in_array( (int) $tag['id'], $on, true ) ); ?> data-autosubmit>
+                                                    <span><?php echo esc_html( $tag['name'] ); ?></span>
+                                                </label>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                    <div class="nafcorp-ib-tag-new">
+                                        <label class="screen-reader-text" for="nafcorp-new-tag"><?php esc_html_e( 'New tag', 'plug-chatbot' ); ?></label>
+                                        <input type="text" id="nafcorp-new-tag" name="new_tag" maxlength="40" placeholder="<?php esc_attr_e( 'New tag, for example Refund', 'plug-chatbot' ); ?>">
+                                        <button type="submit" class="nafcorp-ib-btn"><?php echo $tags ? esc_html__( 'Save', 'plug-chatbot' ) : esc_html__( 'Add', 'plug-chatbot' ); ?></button>
+                                    </div>
+                                    <a class="nafcorp-ib-small-link" href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-site-settings', array( 'tab' => 'tags' ) ) ); ?>"><?php esc_html_e( 'Manage tags', 'plug-chatbot' ); ?></a>
+                                </form>
+                            </div>
+                        </details>
                     </div>
 
-                    <div class="nafcorp-ui-panes" role="tablist" aria-label="<?php esc_attr_e( 'Conversation sections', 'plug-chatbot' ); ?>">
-                        <a role="tab" href="<?php echo esc_url( add_query_arg( 'pane', 'chat', $return ) ); ?>" data-pane="chat" aria-selected="<?php echo 'chat' === $tab ? 'true' : 'false'; ?>" class="<?php echo 'chat' === $tab ? 'is-current' : ''; ?>"><?php esc_html_e( 'Chat', 'plug-chatbot' ); ?></a>
-                        <a role="tab" href="<?php echo esc_url( add_query_arg( 'pane', 'notes', $return ) ); ?>" data-pane="notes" aria-selected="<?php echo 'notes' === $tab ? 'true' : 'false'; ?>" class="<?php echo 'notes' === $tab ? 'is-current' : ''; ?>">
-                            <?php esc_html_e( 'Private notes', 'plug-chatbot' ); ?>
-                            <?php if ( $notes ) : ?>
-                                <span class="nafcorp-ui-badge"><?php echo esc_html( number_format_i18n( count( $notes ) ) ); ?></span>
-                            <?php endif; ?>
-                        </a>
-                    </div>
+                    <ol class="nafcorp-ib-messages" data-inbox-thread aria-live="polite">
+                        <?php foreach ( $messages as $message ) : ?>
+                            <?php nafcorp_inbox_render_message( $message ); ?>
+                        <?php endforeach; ?>
+                    </ol>
 
-                    <div class="nafcorp-ui-pane" data-pane-body="chat"<?php echo 'chat' !== $tab ? ' hidden' : ''; ?>>
-                        <ol class="nafcorp-ui-thread" data-inbox-thread aria-live="polite">
-                            <?php foreach ( $messages as $message ) : ?>
-                                <?php nafcorp_inbox_render_message( $message ); ?>
-                            <?php endforeach; ?>
-                        </ol>
-
-                        <?php nafcorp_inbox_action_form( 'reply', $conv_id, $return, 'nafcorp-ui-reply' ); ?>
-                            <?php if ( ! $is_team ) : ?>
-                                <p class="nafcorp-ui-reply-hint"><?php esc_html_e( 'Sending a reply takes the chat over from the AI.', 'plug-chatbot' ); ?></p>
-                            <?php endif; ?>
+                    <?php nafcorp_inbox_action_form( 'reply', $conv_id, $return, 'nafcorp-ui-reply nafcorp-ib-composer' ); ?>
+                        <?php if ( ! $is_team ) : ?>
+                            <p class="nafcorp-ui-reply-hint"><?php echo nafcorp_app_icon( 'sparkles', 13 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'This is an AI conversation. Sending a reply takes the chat over from the AI.', 'plug-chatbot' ); ?></p>
+                        <?php endif; ?>
+                        <div class="nafcorp-ib-composer-box">
                             <label class="screen-reader-text" for="nafcorp-reply-body"><?php esc_html_e( 'Your reply', 'plug-chatbot' ); ?></label>
-                            <textarea id="nafcorp-reply-body" name="body" rows="3" maxlength="<?php echo (int) NAFCORP_INBOX_REPLY_MAX; ?>" placeholder="<?php esc_attr_e( 'Write a reply. Type / for saved replies. Ctrl+Enter sends.', 'plug-chatbot' ); ?>" required></textarea>
+                            <textarea id="nafcorp-reply-body" name="body" rows="2" maxlength="<?php echo (int) NAFCORP_INBOX_REPLY_MAX; ?>" placeholder="<?php esc_attr_e( 'Write a reply. Type / for saved replies. Ctrl+Enter sends.', 'plug-chatbot' ); ?>" required></textarea>
                             <div class="nafcorp-ui-reply-bar">
                                 <div class="nafcorp-ui-saved-replies" data-saved-replies>
-                                    <button type="button" class="nafcorp-ui-btn is-quiet" aria-expanded="false" aria-controls="nafcorp-saved-list" data-saved-toggle><?php esc_html_e( 'Saved replies', 'plug-chatbot' ); ?></button>
+                                    <button type="button" class="nafcorp-ib-btn is-quiet" aria-expanded="false" aria-controls="nafcorp-saved-list" data-saved-toggle><?php echo nafcorp_app_icon( 'zap', 13 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Saved replies', 'plug-chatbot' ); ?></button>
                                     <div class="nafcorp-ui-saved-menu" id="nafcorp-saved-list" hidden>
                                         <?php if ( ! $replies ) : ?>
                                             <p class="nafcorp-ui-help"><?php esc_html_e( 'No saved replies yet.', 'plug-chatbot' ); ?> <a href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-site-settings', array( 'tab' => 'replies' ) ) ); ?>"><?php esc_html_e( 'Add one', 'plug-chatbot' ); ?></a></p>
@@ -529,46 +622,13 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                                     </div>
                                 </div>
                                 <span class="nafcorp-ui-reply-status" data-reply-status role="status"></span>
-                                <button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary"><?php esc_html_e( 'Send', 'plug-chatbot' ); ?></button>
+                                <button type="submit" class="nafcorp-ib-btn is-primary"><?php echo nafcorp_app_icon( 'send', 13 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Send', 'plug-chatbot' ); ?></button>
                             </div>
-                        </form>
-                    </div>
-
-                    <div class="nafcorp-ui-pane" data-pane-body="notes"<?php echo 'notes' !== $tab ? ' hidden' : ''; ?>>
-                        <div class="nafcorp-ui-summary-bar">
-                            <p><?php esc_html_e( 'Let the AI read this chat and write a short summary for your team: what the visitor wants, key facts, mood, what was done and the next step.', 'plug-chatbot' ); ?></p>
-                            <?php nafcorp_inbox_action_form( 'summary', $conv_id, add_query_arg( 'pane', 'notes', $return ), 'nafcorp-ui-inline-form nafcorp-ui-summary-form' ); ?>
-                                <button type="submit" class="nafcorp-ui-btn"><?php echo nafcorp_app_icon( 'sparkles', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Write an AI summary', 'plug-chatbot' ); ?></button>
-                            </form>
                         </div>
-                        <?php nafcorp_inbox_action_form( 'note', $conv_id, add_query_arg( 'pane', 'notes', $return ), 'nafcorp-ui-note-form' ); ?>
-                            <label for="nafcorp-note-body"><?php esc_html_e( 'Add a note for your team. The visitor never sees it.', 'plug-chatbot' ); ?></label>
-                            <textarea id="nafcorp-note-body" name="body" rows="3" maxlength="<?php echo (int) NAFCORP_INBOX_NOTE_MAX; ?>" required></textarea>
-                            <p><button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary"><?php esc_html_e( 'Add note', 'plug-chatbot' ); ?></button></p>
-                        </form>
-                        <?php if ( ! $notes ) : ?>
-                            <p class="nafcorp-ui-help"><?php esc_html_e( 'No notes yet.', 'plug-chatbot' ); ?></p>
-                        <?php else : ?>
-                            <ul class="nafcorp-ui-notes">
-                                <?php foreach ( $notes as $note ) : ?>
-                                    <li>
-                                        <div class="nafcorp-ui-note-top">
-                                            <strong><?php echo esc_html( $members[ (int) $note['user_id'] ] ?? nafcorp_inbox_agent_name( (int) $note['user_id'] ) ); ?></strong>
-                                            <time><?php echo esc_html( nafcorp_app_when( $note['created_at'] ) ); ?></time>
-                                            <?php nafcorp_inbox_action_form( 'delete_note', $conv_id, add_query_arg( 'pane', 'notes', $return ), 'nafcorp-ui-inline-form', __( 'Delete this note?', 'plug-chatbot' ) ); ?>
-                                                <input type="hidden" name="note_id" value="<?php echo (int) $note['id']; ?>">
-                                                <button type="submit" class="nafcorp-ui-link-btn"><?php esc_html_e( 'Delete', 'plug-chatbot' ); ?></button>
-                                            </form>
-                                        </div>
-                                        <p><?php echo nl2br( esc_html( $note['body'] ) ); ?></p>
-                                    </li>
-                                <?php endforeach; ?>
-                            </ul>
-                        <?php endif; ?>
-                    </div>
+                    </form>
                 </section>
 
-                <?php nafcorp_inbox_render_customer( $conversation, $return, $tags, $colors ); ?>
+                <?php nafcorp_inbox_render_customer( $conversation, $return, $bot ); ?>
             <?php endif; ?>
         </div>
         <?php
@@ -579,20 +639,27 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
 /* ------------------------------------------------------------------ customer panel */
 
 if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
-    function nafcorp_inbox_render_customer( $conversation, $return, $tags, $colors ) {
+    function nafcorp_inbox_render_customer( $conversation, $return, $bot = '' ) {
         global $wpdb;
         $conv_id = (int) $conversation['id'];
         $who     = nafcorp_inbox_who( $conversation );
+        $is_team = 'team' === $conversation['handled_by'];
+        $is_open = 'open' === $conversation['status'];
+        $members = nafcorp_inbox_team_members();
+        $notes   = nafcorp_inbox_notes( $conv_id );
         $lead    = null;
         if ( (int) $conversation['lead_id'] > 0 ) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
             $lead = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', nafcorp_table( 'leads' ), (int) $conversation['lead_id'] ), ARRAY_A );
         }
-        $facts = ( '' !== (string) $conversation['visitor_key'] && function_exists( 'nafcorp_memory_facts' ) ) ? nafcorp_memory_facts( $conversation['visitor_key'] ) : array();
+        $key     = (string) $conversation['visitor_key'];
+        $facts   = ( '' !== $key && function_exists( 'nafcorp_memory_facts' ) ) ? nafcorp_memory_facts( $key ) : array();
+        $consent = ( '' !== $key && function_exists( 'nafcorp_memory_row' ) ) ? nafcorp_memory_row( $key ) : null;
+        $consent = $consent ? (string) $consent['consent'] : '';
 
         // Earlier chats from the same browser or email.
         $past = array();
-        if ( '' !== (string) $conversation['visitor_key'] || '' !== (string) $conversation['visitor_email'] ) {
+        if ( '' !== $key || '' !== (string) $conversation['visitor_email'] ) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
             $past = (array) $wpdb->get_results(
                 $wpdb->prepare(
@@ -600,17 +667,17 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
                     nafcorp_table( 'conversations' ),
                     $conv_id,
                     '',
-                    (string) $conversation['visitor_key'],
+                    $key,
                     '',
                     (string) $conversation['visitor_email']
                 ),
                 ARRAY_A
             );
         }
-        $on      = nafcorp_inbox_conversation_tag_ids( $conv_id );
-        $details = array_filter(
+        list( $state_label, $state_class ) = nafcorp_inbox_state_label( $conversation );
+        $context = array_filter(
             array(
-                __( 'Page', 'plug-chatbot' )     => '' !== (string) $conversation['source_url'] ? nafcorp_app_path( $conversation['source_url'] ) : '',
+                __( 'Chatbot', 'plug-chatbot' )  => $bot,
                 __( 'Started', 'plug-chatbot' )  => nafcorp_app_when( $conversation['created_at'] ),
                 __( 'Messages', 'plug-chatbot' ) => number_format_i18n( (int) $conversation['message_count'] ),
                 __( 'Language', 'plug-chatbot' ) => strtoupper( (string) $conversation['language'] ),
@@ -618,33 +685,110 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
                 __( 'Visitor', 'plug-chatbot' )  => ! empty( $conversation['is_returning'] ) ? __( 'Returning', 'plug-chatbot' ) : __( 'New', 'plug-chatbot' ),
             )
         );
+        $notes_return = $return;
         ?>
-        <aside class="nafcorp-ui-card nafcorp-ui-inbox-customer" aria-label="<?php esc_attr_e( 'Customer', 'plug-chatbot' ); ?>">
-            <div class="nafcorp-ui-customer-head">
-                <span class="nafcorp-ui-initials is-large" aria-hidden="true"><?php echo esc_html( nafcorp_inbox_initials( $who ) ); ?></span>
-                <div>
-                    <strong><?php echo esc_html( $who ); ?></strong>
-                    <?php if ( '' !== (string) $conversation['visitor_email'] ) : ?>
-                        <a href="<?php echo esc_url( 'mailto:' . $conversation['visitor_email'] ); ?>"><?php echo esc_html( $conversation['visitor_email'] ); ?></a>
-                    <?php endif; ?>
-                    <?php if ( '' !== (string) $conversation['visitor_phone'] ) : ?>
-                        <a href="<?php echo esc_url( 'tel:' . preg_replace( '/[^0-9+]/', '', $conversation['visitor_phone'] ) ); ?>"><?php echo esc_html( $conversation['visitor_phone'] ); ?></a>
-                    <?php endif; ?>
-                </div>
+        <aside class="nafcorp-ib-side nafcorp-ui-inbox-customer" aria-label="<?php esc_attr_e( 'Customer', 'plug-chatbot' ); ?>">
+            <div class="nafcorp-ib-profile">
+                <span class="nafcorp-ib-avatar is-brand is-large" aria-hidden="true"><?php echo esc_html( nafcorp_inbox_letter( $who ) ); ?><i></i></span>
+                <strong><?php echo esc_html( $who ); ?> <span class="nafcorp-ib-mini <?php echo esc_attr( $is_team ? 'is-team' : 'is-ai' ); ?>"><?php echo $is_team ? esc_html__( 'Team', 'plug-chatbot' ) : esc_html__( 'AI', 'plug-chatbot' ); ?></span></strong>
+                <span><?php esc_html_e( 'Website chat', 'plug-chatbot' ); ?></span>
             </div>
 
-            <dl class="nafcorp-ui-details">
-                <?php foreach ( $details as $label => $value ) : ?>
-                    <dt><?php echo esc_html( $label ); ?></dt>
-                    <dd>
-                        <?php if ( __( 'Page', 'plug-chatbot' ) === $label ) : ?>
-                            <a href="<?php echo esc_url( $conversation['source_url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $value ); ?></a>
-                        <?php else : ?>
-                            <?php echo esc_html( $value ); ?>
-                        <?php endif; ?>
-                    </dd>
-                <?php endforeach; ?>
-            </dl>
+            <div class="nafcorp-ib-contact">
+                <?php if ( '' !== (string) $conversation['visitor_email'] ) : ?>
+                    <a class="nafcorp-ib-field" href="<?php echo esc_url( 'mailto:' . $conversation['visitor_email'] ); ?>"><?php echo nafcorp_app_icon( 'mail', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php echo esc_html( $conversation['visitor_email'] ); ?></a>
+                <?php else : ?>
+                    <span class="nafcorp-ib-field is-empty"><?php echo nafcorp_app_icon( 'mail', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'No email address', 'plug-chatbot' ); ?></span>
+                <?php endif; ?>
+                <?php if ( '' !== (string) $conversation['visitor_phone'] ) : ?>
+                    <a class="nafcorp-ib-field" href="<?php echo esc_url( 'tel:' . preg_replace( '/[^0-9+]/', '', $conversation['visitor_phone'] ) ); ?>"><?php echo nafcorp_app_icon( 'phone', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php echo esc_html( $conversation['visitor_phone'] ); ?></a>
+                <?php else : ?>
+                    <span class="nafcorp-ib-field is-empty"><?php echo nafcorp_app_icon( 'phone', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'No phone number', 'plug-chatbot' ); ?></span>
+                <?php endif; ?>
+            </div>
+
+            <div class="nafcorp-ib-section">
+                <span class="nafcorp-ib-label"><?php esc_html_e( 'Status', 'plug-chatbot' ); ?></span>
+                <span class="nafcorp-ib-state is-big <?php echo esc_attr( $state_class ); ?>"><?php echo esc_html( $state_label ); ?></span>
+            </div>
+
+            <?php if ( null !== $conversation['waiting_since'] && $is_open ) : ?>
+                <div class="nafcorp-ib-section is-note is-waiting">
+                    <span class="nafcorp-ib-label"><?php echo nafcorp_app_icon( 'clock', 13 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Waiting for a person', 'plug-chatbot' ); ?></span>
+                    <p>
+                        <?php
+                        /* translators: %s: how long ago. */
+                        echo esc_html( sprintf( __( 'The visitor has been waiting since %s. Reply to answer them.', 'plug-chatbot' ), nafcorp_app_ago( $conversation['waiting_since'] ) ) );
+                        ?>
+                    </p>
+                </div>
+            <?php endif; ?>
+
+            <?php if ( ! $is_team ) : ?>
+                <div class="nafcorp-ib-section is-note">
+                    <span class="nafcorp-ib-label is-brand"><?php echo nafcorp_app_icon( 'sparkles', 13 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Handled by the chatbot', 'plug-chatbot' ); ?></span>
+                    <p><?php esc_html_e( 'Nobody has taken this chat over, so the AI is answering.', 'plug-chatbot' ); ?></p>
+                    <p class="nafcorp-ib-sub"><?php esc_html_e( 'Take over or send a reply to answer the visitor yourself. Then you can assign it and set the priority here.', 'plug-chatbot' ); ?></p>
+                </div>
+            <?php else : ?>
+                <div class="nafcorp-ib-section">
+                    <?php nafcorp_inbox_action_form( 'assign', $conv_id, $return, 'nafcorp-ib-select-form' ); ?>
+                        <label class="nafcorp-ib-label" for="nafcorp-assign"><?php esc_html_e( 'Assigned agent', 'plug-chatbot' ); ?></label>
+                        <select id="nafcorp-assign" name="assignee_id" data-autosubmit>
+                            <option value="0"><?php esc_html_e( 'Unassigned', 'plug-chatbot' ); ?></option>
+                            <?php foreach ( $members as $member_id => $member_name ) : ?>
+                                <option value="<?php echo (int) $member_id; ?>" <?php selected( (int) $conversation['assignee_id'], $member_id ); ?>><?php echo esc_html( get_current_user_id() === $member_id ? sprintf( /* translators: %s: your name. */ __( '%s (you)', 'plug-chatbot' ), $member_name ) : $member_name ); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <noscript><button type="submit" class="nafcorp-ib-btn"><?php esc_html_e( 'Save', 'plug-chatbot' ); ?></button></noscript>
+                    </form>
+                </div>
+                <div class="nafcorp-ib-section">
+                    <?php nafcorp_inbox_action_form( 'priority', $conv_id, $return, 'nafcorp-ib-select-form' ); ?>
+                        <label class="nafcorp-ib-label" for="nafcorp-priority"><?php esc_html_e( 'Priority', 'plug-chatbot' ); ?></label>
+                        <select id="nafcorp-priority" name="priority" data-autosubmit>
+                            <?php foreach ( nafcorp_inbox_priorities() as $pkey => $plabel ) : ?>
+                                <option value="<?php echo esc_attr( $pkey ); ?>" <?php selected( $conversation['priority'], $pkey ); ?>><?php echo esc_html( $plabel ); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <noscript><button type="submit" class="nafcorp-ib-btn"><?php esc_html_e( 'Save', 'plug-chatbot' ); ?></button></noscript>
+                    </form>
+                </div>
+            <?php endif; ?>
+
+            <div class="nafcorp-ib-section" id="nafcorp-notes">
+                <div class="nafcorp-ib-heading">
+                    <span class="nafcorp-ib-label is-brand"><?php echo nafcorp_app_icon( 'lock', 13 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Private notes', 'plug-chatbot' ); ?></span>
+                    <?php nafcorp_inbox_action_form( 'summary', $conv_id, $notes_return, 'nafcorp-ui-inline-form nafcorp-ui-summary-form' ); ?>
+                        <button type="submit" class="nafcorp-ib-link" title="<?php esc_attr_e( 'Let the AI read this chat and save a short summary for your team as a note.', 'plug-chatbot' ); ?>"><?php echo nafcorp_app_icon( 'sparkles', 12 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Write an AI summary', 'plug-chatbot' ); ?></button>
+                    </form>
+                </div>
+                <p class="nafcorp-ib-sub"><?php esc_html_e( 'Only your team can see these notes. Customers never see them.', 'plug-chatbot' ); ?></p>
+                <?php nafcorp_inbox_action_form( 'note', $conv_id, $notes_return, 'nafcorp-ui-note-form nafcorp-ib-note-form' ); ?>
+                    <label class="screen-reader-text" for="nafcorp-note-body"><?php esc_html_e( 'Add a note for your team', 'plug-chatbot' ); ?></label>
+                    <textarea id="nafcorp-note-body" name="body" rows="3" maxlength="<?php echo (int) NAFCORP_INBOX_NOTE_MAX; ?>" placeholder="<?php esc_attr_e( 'Add a note for your team…', 'plug-chatbot' ); ?>" required></textarea>
+                    <p><button type="submit" class="nafcorp-ib-btn is-primary is-small"><?php esc_html_e( 'Save', 'plug-chatbot' ); ?></button></p>
+                </form>
+                <?php if ( ! $notes ) : ?>
+                    <p class="nafcorp-ib-sub"><?php esc_html_e( 'No notes yet.', 'plug-chatbot' ); ?></p>
+                <?php else : ?>
+                    <ul class="nafcorp-ib-notes">
+                        <?php foreach ( $notes as $note ) : ?>
+                            <li>
+                                <div class="nafcorp-ib-note-top">
+                                    <strong><?php echo esc_html( $members[ (int) $note['user_id'] ] ?? nafcorp_inbox_agent_name( (int) $note['user_id'] ) ); ?></strong>
+                                    <time><?php echo esc_html( nafcorp_app_ago( $note['created_at'] ) ); ?></time>
+                                    <?php nafcorp_inbox_action_form( 'delete_note', $conv_id, $notes_return, 'nafcorp-ui-inline-form', __( 'Delete this note?', 'plug-chatbot' ) ); ?>
+                                        <input type="hidden" name="note_id" value="<?php echo (int) $note['id']; ?>">
+                                        <button type="submit" class="nafcorp-ib-link is-danger"><?php esc_html_e( 'Delete', 'plug-chatbot' ); ?></button>
+                                    </form>
+                                </div>
+                                <p><?php echo nl2br( esc_html( $note['body'] ) ); ?></p>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </div>
 
             <?php if ( $lead ) : ?>
                 <?php
@@ -655,67 +799,71 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
                     'cold' => __( 'Cold', 'plug-chatbot' ),
                 );
                 ?>
-                <div class="nafcorp-ui-customer-block">
-                    <h3><?php esc_html_e( 'Lead', 'plug-chatbot' ); ?> <span class="nafcorp-ui-score is-<?php echo esc_attr( $band ); ?>"><?php echo esc_html( $bands[ $band ] ); ?> <b><?php echo esc_html( number_format_i18n( (int) $lead['score'] ) ); ?></b></span></h3>
-                    <dl class="nafcorp-ui-details">
-                        <?php foreach ( array( 'budget' => __( 'Budget', 'plug-chatbot' ), 'timeline' => __( 'When', 'plug-chatbot' ), 'need' => __( 'Need', 'plug-chatbot' ) ) as $key => $label ) : ?>
-                            <?php if ( ! empty( $lead[ $key ] ) ) : ?>
-                                <dt><?php echo esc_html( $label ); ?></dt>
-                                <dd><?php echo esc_html( $lead[ $key ] ); ?></dd>
+                <div class="nafcorp-ib-section">
+                    <div class="nafcorp-ib-heading">
+                        <span class="nafcorp-ib-label"><?php esc_html_e( 'Lead', 'plug-chatbot' ); ?></span>
+                        <span class="nafcorp-ui-score is-<?php echo esc_attr( $band ); ?>"><?php echo esc_html( $bands[ $band ] ); ?> <b><?php echo esc_html( number_format_i18n( (int) $lead['score'] ) ); ?></b></span>
+                    </div>
+                    <div class="nafcorp-ib-rows">
+                        <?php foreach ( array( 'budget' => __( 'Budget', 'plug-chatbot' ), 'timeline' => __( 'When', 'plug-chatbot' ), 'need' => __( 'Need', 'plug-chatbot' ) ) as $lkey => $llabel ) : ?>
+                            <?php if ( ! empty( $lead[ $lkey ] ) ) : ?>
+                                <div><span><?php echo esc_html( $llabel ); ?></span><b><?php echo esc_html( $lead[ $lkey ] ); ?></b></div>
                             <?php endif; ?>
                         <?php endforeach; ?>
-                    </dl>
-                    <a class="nafcorp-ui-card-link" href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-leads', array( 's' => $lead['email'] ) ) ); ?>"><?php esc_html_e( 'Open in Leads', 'plug-chatbot' ); ?> &rarr;</a>
+                    </div>
+                    <a class="nafcorp-ib-small-link" href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-leads', array( 's' => $lead['email'] ) ) ); ?>"><?php esc_html_e( 'Open in Leads', 'plug-chatbot' ); ?> &rarr;</a>
                 </div>
             <?php endif; ?>
-
-            <div class="nafcorp-ui-customer-block">
-                <h3><?php esc_html_e( 'Tags', 'plug-chatbot' ); ?> <a class="nafcorp-ui-h3-link" href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-site-settings', array( 'tab' => 'tags' ) ) ); ?>"><?php esc_html_e( 'Manage', 'plug-chatbot' ); ?></a></h3>
-                <?php nafcorp_inbox_action_form( 'tags', $conv_id, $return, 'nafcorp-ui-tag-form' ); ?>
-                    <?php if ( $tags ) : ?>
-                        <div class="nafcorp-ui-tag-picks">
-                            <?php foreach ( $tags as $tag ) : ?>
-                                <label class="nafcorp-ui-tag-pick" style="--tag:<?php echo esc_attr( $colors[ $tag['color'] ] ?? $colors['blue'] ); ?>">
-                                    <input type="checkbox" name="tag_ids[]" value="<?php echo (int) $tag['id']; ?>" <?php checked( in_array( (int) $tag['id'], $on, true ) ); ?> data-autosubmit>
-                                    <span><?php echo esc_html( $tag['name'] ); ?></span>
-                                </label>
-                            <?php endforeach; ?>
-                        </div>
-                    <?php endif; ?>
-                    <div class="nafcorp-ui-inline">
-                        <label class="screen-reader-text" for="nafcorp-new-tag"><?php esc_html_e( 'New tag', 'plug-chatbot' ); ?></label>
-                        <input type="text" id="nafcorp-new-tag" name="new_tag" maxlength="40" size="8" placeholder="<?php esc_attr_e( 'New tag, for example Refund', 'plug-chatbot' ); ?>">
-                        <button type="submit" class="nafcorp-ui-btn"><?php echo $tags ? esc_html__( 'Save', 'plug-chatbot' ) : esc_html__( 'Add', 'plug-chatbot' ); ?></button>
-                    </div>
-                </form>
-            </div>
 
             <?php if ( $facts ) : ?>
-                <div class="nafcorp-ui-customer-block">
-                    <h3><?php esc_html_e( 'The chatbot remembers', 'plug-chatbot' ); ?></h3>
-                    <dl class="nafcorp-ui-details">
+                <div class="nafcorp-ib-section">
+                    <span class="nafcorp-ib-label"><?php esc_html_e( 'The chatbot remembers', 'plug-chatbot' ); ?></span>
+                    <div class="nafcorp-ib-rows">
                         <?php foreach ( $facts as $type => $value ) : ?>
-                            <dt><?php echo esc_html( nafcorp_memory_fact_types()[ $type ]['label'] ?? $type ); ?></dt>
-                            <dd><?php echo esc_html( $value ); ?></dd>
+                            <div><span><?php echo esc_html( nafcorp_memory_fact_types()[ $type ]['label'] ?? $type ); ?></span><b><?php echo esc_html( $value ); ?></b></div>
                         <?php endforeach; ?>
-                    </dl>
+                    </div>
                 </div>
             <?php endif; ?>
 
-            <div class="nafcorp-ui-customer-block">
-                <h3><?php esc_html_e( 'Earlier chats', 'plug-chatbot' ); ?></h3>
-                <?php if ( ! $past ) : ?>
-                    <p class="nafcorp-ui-help"><?php esc_html_e( 'This is their first chat.', 'plug-chatbot' ); ?></p>
-                <?php else : ?>
-                    <ul class="nafcorp-ui-past">
+            <div class="nafcorp-ib-section">
+                <span class="nafcorp-ib-label"><?php esc_html_e( 'History', 'plug-chatbot' ); ?></span>
+                <p class="nafcorp-ib-history">
+                    <b><?php echo esc_html( number_format_i18n( count( $past ) + 1 ) ); ?></b>
+                    <span>
+                        <?php
+                        echo esc_html(
+                            $past
+                                /* translators: %d: number of earlier chats. */
+                                ? sprintf( _n( 'chats · %d earlier chat', 'chats · %d earlier chats', count( $past ), 'plug-chatbot' ), count( $past ) )
+                                : __( 'chat · this one', 'plug-chatbot' )
+                        );
+                        ?>
+                    </span>
+                </p>
+                <?php if ( $past ) : ?>
+                    <ul class="nafcorp-ib-past">
                         <?php foreach ( $past as $row ) : ?>
                             <li>
                                 <a href="<?php echo esc_url( nafcorp_inbox_url( array( 'conversation' => (int) $row['id'] ) ) ); ?>"><?php echo esc_html( '' !== $row['first_question'] ? wp_html_excerpt( $row['first_question'], 60, '…' ) : __( 'Conversation', 'plug-chatbot' ) ); ?></a>
-                                <span><?php echo esc_html( nafcorp_app_ago( $row['last_message_at'] ) ); ?></span>
+                                <span><?php echo esc_html( nafcorp_inbox_short_ago( $row['last_message_at'] ) ); ?></span>
                             </li>
                         <?php endforeach; ?>
                     </ul>
                 <?php endif; ?>
+            </div>
+
+            <div class="nafcorp-ib-section">
+                <span class="nafcorp-ib-label"><?php esc_html_e( 'Context', 'plug-chatbot' ); ?></span>
+                <div class="nafcorp-ib-rows">
+                    <?php if ( '' !== (string) $conversation['source_url'] ) : ?>
+                        <div><span><?php esc_html_e( 'Source page', 'plug-chatbot' ); ?></span><a href="<?php echo esc_url( $conversation['source_url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( nafcorp_app_path( $conversation['source_url'] ) ); ?></a></div>
+                    <?php endif; ?>
+                    <?php foreach ( $context as $label => $value ) : ?>
+                        <div><span><?php echo esc_html( $label ); ?></span><b><?php echo esc_html( $value ); ?></b></div>
+                    <?php endforeach; ?>
+                    <div><span><?php esc_html_e( 'Consent', 'plug-chatbot' ); ?></span><b class="<?php echo 'granted' === $consent ? 'is-yes' : ''; ?>"><?php echo 'granted' === $consent ? esc_html__( 'Given', 'plug-chatbot' ) : ( 'declined' === $consent ? esc_html__( 'Declined', 'plug-chatbot' ) : esc_html__( 'Not recorded', 'plug-chatbot' ) ); ?></b></div>
+                </div>
             </div>
         </aside>
         <?php
@@ -748,6 +896,9 @@ if ( ! function_exists( 'nafcorp_inbox_page_assets' ) ) {
                     'ai'      => __( 'AI is answering', 'plug-chatbot' ),
                     'closed'  => __( 'Closed', 'plug-chatbot' ),
                     'summarizing' => __( 'Writing the summary…', 'plug-chatbot' ),
+                    'updatedNow'  => __( 'Updated now', 'plug-chatbot' ),
+                    /* translators: %d: minutes. */
+                    'updatedAgo'  => __( 'Updated %dm ago', 'plug-chatbot' ),
                 ),
             )
         );

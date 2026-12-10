@@ -71,30 +71,35 @@
 			return;
 		}
 		var li = document.createElement( 'li' );
-		li.className = 'nafcorp-ui-msg is-' + m.sender;
+		li.className = 'nafcorp-ib-msg is-' + m.sender;
 		li.setAttribute( 'data-id', String( m.id ) );
 		if ( 'system' === m.sender ) {
 			var line = document.createElement( 'span' );
 			line.textContent = m.body;
 			li.appendChild( line );
 		} else {
-			var who = document.createElement( 'span' );
-			who.className = 'nafcorp-ui-msg-who';
-			who.textContent = m.who;
-			var time = document.createElement( 'time' );
-			time.setAttribute( 'datetime', m.iso );
-			time.textContent = m.time;
-			who.appendChild( time );
+			var bubble = document.createElement( 'div' );
+			bubble.className = 'nafcorp-ib-bubble';
+			if ( 'agent' === m.sender ) {
+				var who = document.createElement( 'span' );
+				who.className = 'nafcorp-ib-who';
+				who.textContent = m.who;
+				bubble.appendChild( who );
+			}
 			var body = document.createElement( 'div' );
-			body.className = 'nafcorp-ui-msg-body';
+			body.className = 'nafcorp-ib-body';
 			m.body.split( '\n' ).forEach( function ( part, i ) {
 				if ( i > 0 ) {
 					body.appendChild( document.createElement( 'br' ) );
 				}
 				body.appendChild( document.createTextNode( part ) );
 			} );
-			li.appendChild( who );
-			li.appendChild( body );
+			var time = document.createElement( 'time' );
+			time.setAttribute( 'datetime', m.iso );
+			time.textContent = m.time;
+			bubble.appendChild( body );
+			bubble.appendChild( time );
+			li.appendChild( bubble );
 		}
 		thread.appendChild( li );
 		lastId = Math.max( lastId, m.id );
@@ -121,6 +126,8 @@
 		if ( data.since ) {
 			since = data.since;
 		}
+		updatedAt = Date.now();
+		showUpdated();
 	}
 
 	function post( action, fields ) {
@@ -133,6 +140,18 @@
 			return r.json();
 		} );
 	}
+
+	/* ---------- "Updated ..." label, like the app */
+	var updated = document.querySelector( '[data-inbox-updated]' );
+	var updatedAt = Date.now();
+	function showUpdated() {
+		if ( ! updated ) {
+			return;
+		}
+		var mins = Math.floor( ( Date.now() - updatedAt ) / 60000 );
+		updated.textContent = mins < 1 ? cfg.text.updatedNow : cfg.text.updatedAgo.replace( '%d', String( mins ) );
+	}
+	window.setInterval( showUpdated, 30000 );
 
 	scrollThread();
 
