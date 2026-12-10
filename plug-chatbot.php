@@ -44,6 +44,7 @@ $nafcorp_pro_is_active = defined( 'NAFCORP_CHATBOT_PRO_ACTIVE' );
 require_once plugin_dir_path( __FILE__ ) . 'includes/data.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/chatbot-rules.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/lead-details.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/visitor-memory.php';
 
 if ( is_admin() ) {
     require_once plugin_dir_path( __FILE__ ) . 'includes/admin/app-pages.php';
@@ -1794,6 +1795,7 @@ if ( ! $nafcorp_pro_is_active ) :
                 'widgetWidth'             => $widget_width,
                 'widgetHeight'            => $widget_height,
                 'pageGreeting'            => nafcorp_page_greeting_for_path( nafcorp_setting( $settings, 'page_greetings' ), $path ),
+                'memoryEnabled'           => nafcorp_memory_settings( $settings )['enabled'],
                 'strings'                 => array(
                     'chat_assistant'        => __( 'Chat assistant', 'plug-chatbot' ),
                     'status_online'         => __( 'Online', 'plug-chatbot' ),
@@ -1829,6 +1831,12 @@ if ( ! $nafcorp_pro_is_active ) :
                     'chat_ended_success'    => __( 'Chat ended successfully.', 'plug-chatbot' ),
                     'open_chat'             => __( 'Open chat', 'plug-chatbot' ),
                     'dismiss'               => __( 'Dismiss', 'plug-chatbot' ),
+                    'remember_me'           => __( 'Remember me', 'plug-chatbot' ),
+                    'no_thanks'             => __( 'No thanks', 'plug-chatbot' ),
+                    'dont_remember_me'      => __( 'Don’t remember me', 'plug-chatbot' ),
+                    'forget_me'             => __( 'Forget me', 'plug-chatbot' ),
+                    'memory_on'             => __( 'This chat remembers you to help next time.', 'plug-chatbot' ),
+                    'memory_forgotten'      => __( 'Done. This chat will not remember you.', 'plug-chatbot' ),
                 ),
             )
         );
@@ -2676,6 +2684,12 @@ if ( ! $nafcorp_pro_is_active ) :
         // Instructions from the AI Builder: prompt, tone, answer mode,
         // fallback, business details, qualifying questions and skills.
         $base_instructions       = nafcorp_build_chat_instructions( $settings, $user_message, $has_knowledge );
+        $memory_block            = nafcorp_memory_prompt_for_visitor( $settings );
+        if ( '' !== $memory_block ) {
+            $base_instructions .= "
+
+" . $memory_block;
+        }
         $payload['instructions'] = $enable_guardrails
             ? nafcorp_get_protected_system_prompt( $base_instructions )
             : $base_instructions;
@@ -2894,6 +2908,7 @@ if ( ! $nafcorp_pro_is_active ) :
 
         // Learn the lead's budget, timeline and need in the background.
         nafcorp_queue_lead_details();
+        nafcorp_queue_memory_facts();
 
         wp_send_json_success( [
             'reply'       => $assistant_message,
@@ -3169,7 +3184,7 @@ if ( ! function_exists( 'nafcorp_ai_intake_activate' ) ) {
 }
 
 if ( ! defined( 'NAFCORP_DB_VERSION' ) ) {
-    define( 'NAFCORP_DB_VERSION', 5 );
+    define( 'NAFCORP_DB_VERSION', 6 );
 }
 
 if ( ! function_exists( 'nafcorp_create_tables' ) ) {
@@ -3271,6 +3286,7 @@ if ( ! function_exists( 'nafcorp_ai_intake_deactivate' ) ) {
     function nafcorp_ai_intake_deactivate() {
         wp_clear_scheduled_hook( 'nafcorp_cleanup_audio_files' );
         wp_unschedule_hook( 'nafcorp_lead_details' );
+        wp_unschedule_hook( 'nafcorp_memory_facts' );
 
         $upload_dir = wp_upload_dir();
         $audio_dir  = $upload_dir['basedir'] . '/nafcorp-ai/';

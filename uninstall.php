@@ -34,7 +34,7 @@ if ( ! function_exists( 'nafcorp_uninstall_site' ) ) {
         }
 
         // Plugin tables.
-        foreach ( array( 'chat_logs', 'conversations', 'messages', 'leads', 'daily_stats' ) as $name ) {
+        foreach ( array( 'chat_logs', 'conversations', 'messages', 'leads', 'daily_stats', 'visitor_memory', 'visitor_facts' ) as $name ) {
             $table = preg_replace( '/[^A-Za-z0-9_]/', '', (string) $wpdb->prefix . 'nafcorp_' . $name );
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.SchemaChange
             $wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table ) );
@@ -54,6 +54,7 @@ if ( ! function_exists( 'nafcorp_uninstall_site' ) ) {
 
         wp_clear_scheduled_hook( 'nafcorp_cleanup_audio_files' );
         wp_unschedule_hook( 'nafcorp_lead_details' );
+        wp_unschedule_hook( 'nafcorp_memory_facts' );
 
         // Uploaded audio files and their folder.
         $upload_dir = wp_upload_dir( null, false );

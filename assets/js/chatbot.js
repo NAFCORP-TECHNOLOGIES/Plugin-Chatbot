@@ -283,6 +283,14 @@ jQuery(document).ready(function($) {
     if (config.primaryColor) {
         document.documentElement.style.setProperty('--nafcorp-accent-primary', config.primaryColor);
         document.documentElement.style.setProperty('--nafcorp-accent-glow', config.primaryColor + '99');
+
+        // Text on the brand colour: black on light colours, white on dark ones.
+        const hex = /^#([0-9a-f]{6})$/i.exec(config.primaryColor);
+        if (hex) {
+            const n = parseInt(hex[1], 16);
+            const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+            document.documentElement.style.setProperty('--nafcorp-ink', lum > 0.6 ? '#000' : '#fff');
+        }
     }
     
     // ============================================
@@ -554,6 +562,7 @@ jQuery(document).ready(function($) {
             // Welcome message and starters on first open
             if (isFirstOpen) {
                 isFirstOpen = false;
+                loadMemoryBar();
 
                 // LiveChat-style: send chat_opened event to webhook (non-blocking)
                 // Note: We guard with a global flag so it fires once per page load.
@@ -587,6 +596,74 @@ jQuery(document).ready(function($) {
         }
     }
     
+    // ============================================
+    // VISITOR MEMORY (consent bar, Forget me)
+    // ============================================
+
+    function memoryString(key, fallback) {
+        return (config.strings && config.strings[key]) || fallback;
+    }
+
+    function renderMemoryBar(data) {
+        $('#nafcorp-memory-bar').remove();
+        if (!data || !data.status || data.status === 'off') return;
+
+        const bar = $('<div id="nafcorp-memory-bar" class="nafcorp-memory-bar" role="region"></div>')
+            .attr('aria-label', memoryString('remember_me', 'Remember me'));
+        const text = $('<p class="nafcorp-memory-text"></p>');
+        const actions = $('<div class="nafcorp-memory-actions"></div>');
+
+        function button(label, op, granted, primary) {
+            return $('<button type="button" class="nafcorp-memory-btn"></button>')
+                .toggleClass('is-primary', !!primary)
+                .text(label)
+                .on('click', function() { sendMemory(op, granted); });
+        }
+
+        if (data.status === 'required') {
+            text.text(data.disclosure || '');
+            actions.append(button(memoryString('remember_me', 'Remember me'), 'consent', '1', true));
+            actions.append(button(memoryString('no_thanks', 'No thanks'), 'consent', '0', false));
+        } else if (data.status === 'notice') {
+            text.text(data.disclosure || '');
+            actions.append(button(memoryString('dont_remember_me', "Don't remember me"), 'forget', '', false));
+        } else if (data.status === 'granted') {
+            text.text(memoryString('memory_on', 'This chat remembers you to help next time.'));
+            actions.append(button(memoryString('forget_me', 'Forget me'), 'forget', '', false));
+        } else {
+            return; // declined: show nothing
+        }
+
+        bar.append(text, actions);
+        chatBox.before(bar);
+    }
+
+    function sendMemory(op, granted) {
+        $('#nafcorp-memory-bar button').prop('disabled', true);
+        postChatAjax({ action: 'nafcorp_memory', op: op, granted: granted || '' })
+            .done(function(response) {
+                if (response && response.success) {
+                    if (response.data.status === 'declined') {
+                        $('#nafcorp-memory-bar').remove();
+                        addMessage(memoryString('memory_forgotten', 'Done. This chat will not remember you.'), 'system');
+                        return;
+                    }
+                    renderMemoryBar(response.data);
+                }
+            })
+            .always(function() {
+                $('#nafcorp-memory-bar button').prop('disabled', false);
+            });
+    }
+
+    function loadMemoryBar() {
+        if (!config.memoryEnabled) return;
+        postChatAjax({ action: 'nafcorp_memory', op: 'status' })
+            .done(function(response) {
+                if (response && response.success) renderMemoryBar(response.data);
+            });
+    }
+
     // Event listeners for toggle
     bubbleButton.on('click keypress', function(e) {
         if (e.type === 'click' || e.key === 'Enter' || e.key === ' ') {

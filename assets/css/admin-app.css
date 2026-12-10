@@ -3043,3 +3043,16 @@
 	font-size: 12px;
 	white-space: normal;
 }
+
+.nafcorp-ui-checks {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 18px;
+	margin: 6px 0 14px;
+}
+
+.nafcorp-ui-checks label {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+}

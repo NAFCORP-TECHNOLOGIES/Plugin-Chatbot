@@ -71,6 +71,11 @@ if ( ! function_exists( 'nafcorp_template_keys' ) ) {
             'skills',
             'install_mode',
             'install_paths',
+            'memory_enabled',
+            'memory_consent_mode',
+            'memory_disclosure',
+            'memory_retention_days',
+            'memory_fact_types',
         );
     }
 }

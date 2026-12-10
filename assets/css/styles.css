@@ -1329,3 +1329,70 @@ body.nafcorp-chat-fullscreen .nafcorp-footer-controls {
 @media (prefers-reduced-motion: reduce) {
     #nafcorp-page-greeting { animation: none; }
 }
+
+/* Visitor memory bar */
+#nafcorp-chat-widget .nafcorp-memory-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    padding: 10px 16px;
+    background: var(--nafcorp-bg-elevated);
+    border-bottom: 1px solid var(--nafcorp-glass-border);
+}
+
+#nafcorp-chat-widget .nafcorp-memory-text {
+    flex: 1 1 200px;
+    margin: 0;
+    color: var(--nafcorp-text-secondary);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+#nafcorp-chat-widget .nafcorp-memory-actions {
+    display: flex;
+    gap: 6px;
+}
+
+#nafcorp-chat-widget .nafcorp-memory-btn {
+    padding: 6px 12px;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: var(--nafcorp-radius-pill);
+    background: transparent;
+    color: var(--nafcorp-text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#nafcorp-chat-widget .nafcorp-memory-btn.is-primary {
+    border-color: var(--nafcorp-accent-primary);
+    background: var(--nafcorp-accent-primary);
+    color: var(--nafcorp-ink, #000);
+}
+
+#nafcorp-chat-widget .nafcorp-memory-btn:focus-visible {
+    outline: 2px solid var(--nafcorp-accent-primary);
+    outline-offset: 2px;
+}
+
+#nafcorp-chat-widget .nafcorp-memory-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+#nafcorp-chat-widget.light-mode .nafcorp-memory-bar {
+    background: #f6f7f7;
+    border-color: rgba(0, 0, 0, 0.08);
+}
+
+#nafcorp-chat-widget.light-mode .nafcorp-memory-text {
+    color: #3c434a;
+}
+
+#nafcorp-chat-widget.light-mode .nafcorp-memory-btn:not(.is-primary) {
+    border-color: rgba(0, 0, 0, 0.15);
+    color: #1d2327;
+}

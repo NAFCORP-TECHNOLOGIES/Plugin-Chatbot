@@ -802,11 +802,45 @@ if ( ! function_exists( 'nafcorp_builder_step_leads' ) ) {
         <?php
         nafcorp_builder_card_close();
 
-        nafcorp_builder_card_open( 'users', __( 'Memory', 'plug-chatbot' ), __( 'Remembering returning visitors.', 'plug-chatbot' ), 'amber' );
+        $memory = nafcorp_memory_settings( array_merge( $s, array( 'memory_enabled' => true ) ) );
+        nafcorp_builder_card_open( 'users', __( 'Visitor memory', 'plug-chatbot' ), __( 'With the visitor’s consent, the chatbot remembers a few details they shared and uses them the next time they chat. Visitors can say “Forget me” at any time.', 'plug-chatbot' ), 'amber' );
+        nafcorp_builder_switch( 'memory_enabled', (bool) nafcorp_setting( $s, 'memory_enabled' ), __( 'Remember returning visitors', 'plug-chatbot' ), __( 'Off by default. Details are read from the chat by your AI service and kept in your WordPress database.', 'plug-chatbot' ) );
         ?>
-        <div class="nafcorp-ui-soon">
-            <span class="nafcorp-ui-pill"><?php esc_html_e( 'Coming in a later update', 'plug-chatbot' ); ?></span>
-            <p><?php esc_html_e( 'The chatbot already remembers the current conversation. Remembering returning visitors, with their consent, comes in a later update.', 'plug-chatbot' ); ?></p>
+        <div data-show-when="memory_enabled=1">
+            <span class="nafcorp-ui-label"><?php esc_html_e( 'Consent', 'plug-chatbot' ); ?></span>
+            <?php
+            nafcorp_builder_choice(
+                'memory_consent_mode',
+                array(
+                    'opt_in' => array( __( 'Ask first', 'plug-chatbot' ), __( 'Nothing is remembered until the visitor clicks “Remember me”. Recommended.', 'plug-chatbot' ) ),
+                    'notice' => array( __( 'Tell them', 'plug-chatbot' ), __( 'Shows the notice with a “Don’t remember me” button. Use only if your privacy policy allows it.', 'plug-chatbot' ) ),
+                ),
+                $memory['mode'],
+                'is-two'
+            );
+            ?>
+            <p class="nafcorp-ui-field">
+                <label for="nafcorp-b-memory-text"><?php esc_html_e( 'Notice shown to visitors', 'plug-chatbot' ); ?></label>
+                <textarea id="nafcorp-b-memory-text" name="memory_disclosure" rows="3" maxlength="600" placeholder="<?php echo esc_attr( nafcorp_memory_default_disclosure() ); ?>"><?php echo esc_textarea( (string) nafcorp_setting( $s, 'memory_disclosure' ) ); ?></textarea>
+                <?php nafcorp_builder_count( 'nafcorp-b-memory-text', 600 ); ?>
+                <span class="nafcorp-ui-help"><?php esc_html_e( 'Leave empty to use the default text. Changing it asks visitors again.', 'plug-chatbot' ); ?></span>
+            </p>
+            <span class="nafcorp-ui-label"><?php esc_html_e( 'What it may remember', 'plug-chatbot' ); ?></span>
+            <div class="nafcorp-ui-checks">
+                <?php foreach ( nafcorp_memory_fact_types() as $type => $info ) : ?>
+                    <label><input type="checkbox" name="memory_fact_types[]" value="<?php echo esc_attr( $type ); ?>" <?php checked( in_array( $type, (array) nafcorp_setting( $s, 'memory_fact_types' ), true ) ); ?>> <?php echo esc_html( $info['label'] ); ?></label>
+                <?php endforeach; ?>
+            </div>
+            <p class="nafcorp-ui-field">
+                <label for="nafcorp-b-memory-days"><?php esc_html_e( 'Keep details for', 'plug-chatbot' ); ?></label>
+                <select id="nafcorp-b-memory-days" name="memory_retention_days">
+                    <?php foreach ( nafcorp_memory_retention_choices() as $days ) : ?>
+                        <?php /* translators: %d: number of days. */ ?>
+                        <option value="<?php echo esc_attr( $days ); ?>" <?php selected( $days, $memory['days'] ); ?>><?php echo esc_html( sprintf( _n( '%d day', '%d days', $days, 'plug-chatbot' ), $days ) ); ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <span class="nafcorp-ui-help"><?php esc_html_e( 'What they asked about is kept for at most 90 days. Health, money and other sensitive details are never remembered.', 'plug-chatbot' ); ?></span>
+            </p>
         </div>
         <?php
         nafcorp_builder_card_close();
@@ -1062,6 +1096,15 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $settings['visitor_capture_prompt']  = nafcorp_cut( $area( 'visitor_capture_prompt' ), 1000 );
         $settings['lead_score_enabled']      = $on( 'lead_score_enabled' );
         $settings['qualifying_questions']    = nafcorp_clean_lines( $area( 'qualifying_questions' ), 3, 160 );
+
+        // Memory.
+        $settings['memory_enabled']        = $on( 'memory_enabled' );
+        $settings['memory_consent_mode']   = nafcorp_sanitize_allowed_key( $text( 'memory_consent_mode', 'opt_in' ), array( 'opt_in', 'notice' ), 'opt_in' );
+        $settings['memory_disclosure']     = nafcorp_cut( trim( $area( 'memory_disclosure' ) ), 600 );
+        $days                              = (int) $text( 'memory_retention_days', '90' );
+        $settings['memory_retention_days'] = in_array( $days, nafcorp_memory_retention_choices(), true ) ? $days : 90;
+        $types                             = isset( $post['memory_fact_types'] ) && is_array( $post['memory_fact_types'] ) ? array_map( 'sanitize_key', $post['memory_fact_types'] ) : array();
+        $settings['memory_fact_types']     = array_values( array_intersect( array_keys( nafcorp_memory_fact_types() ), $types ) );
 
         // Actions.
         $settings['skills'] = nafcorp_normalize_skills( isset( $post['skills'] ) && is_array( $post['skills'] ) ? array_values( $post['skills'] ) : array() );

@@ -35,6 +35,11 @@ if ( ! function_exists( 'nafcorp_builder_defaults' ) ) {
             'skills'               => array(),
             'install_mode'         => 'all',
             'install_paths'        => array(),
+            'memory_enabled'       => false,
+            'memory_consent_mode'  => 'opt_in',
+            'memory_disclosure'    => '',
+            'memory_retention_days' => 90,
+            'memory_fact_types'    => array( 'name', 'preferred_contact', 'enquiry_topic' ),
         );
     }
 }

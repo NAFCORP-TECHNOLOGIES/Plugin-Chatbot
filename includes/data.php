@@ -45,6 +45,8 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
         $messages      = nafcorp_table( 'messages' );
         $leads         = nafcorp_table( 'leads' );
         $stats         = nafcorp_table( 'daily_stats' );
+        $memory        = nafcorp_table( 'visitor_memory' );
+        $facts         = nafcorp_table( 'visitor_facts' );
 
         return array(
             "CREATE TABLE {$conversations} (
@@ -130,6 +132,30 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 metric varchar(40) NOT NULL,
                 count int(10) unsigned NOT NULL DEFAULT 0,
                 PRIMARY KEY  (stat_date, metric)
+            ) {$charset};",
+            "CREATE TABLE {$memory} (
+                visitor_key char(32) NOT NULL,
+                consent varchar(10) NOT NULL DEFAULT '',
+                policy varchar(12) NOT NULL DEFAULT '',
+                decided_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                through_id bigint(20) unsigned NOT NULL DEFAULT 0,
+                conversation_id bigint(20) unsigned NOT NULL DEFAULT 0,
+                runs smallint(5) unsigned NOT NULL DEFAULT 0,
+                updated_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                PRIMARY KEY  (visitor_key),
+                KEY updated_at (updated_at)
+            ) {$charset};",
+            "CREATE TABLE {$facts} (
+                id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                visitor_key char(32) NOT NULL,
+                fact_type varchar(20) NOT NULL,
+                value varchar(191) NOT NULL DEFAULT '',
+                source varchar(10) NOT NULL DEFAULT 'chat',
+                expires_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                updated_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                PRIMARY KEY  (id),
+                UNIQUE KEY visitor_fact (visitor_key, fact_type),
+                KEY expires_at (expires_at)
             ) {$charset};",
         );
     }
@@ -515,6 +541,11 @@ if ( ! function_exists( 'nafcorp_record_lead' ) ) {
 
         if ( '' === $email || ! is_email( $email ) ) {
             return;
+        }
+
+        // A name the visitor typed is remembered when memory is on.
+        if ( function_exists( 'nafcorp_memory_from_form' ) ) {
+            nafcorp_memory_from_form( $name );
         }
 
         if ( ! nafcorp_saving_conversations() ) {
