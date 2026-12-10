@@ -48,6 +48,7 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/visitor-memory.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/store.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/knowledge-write.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/platform.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/inbox.php';
 
 if ( is_admin() ) {
     require_once plugin_dir_path( __FILE__ ) . 'includes/admin/app-pages.php';
@@ -3251,7 +3252,7 @@ if ( ! function_exists( 'nafcorp_ai_intake_activate' ) ) {
 }
 
 if ( ! defined( 'NAFCORP_DB_VERSION' ) ) {
-    define( 'NAFCORP_DB_VERSION', 6 );
+    define( 'NAFCORP_DB_VERSION', 7 );
 }
 
 if ( ! function_exists( 'nafcorp_create_tables' ) ) {

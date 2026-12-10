@@ -1,0 +1,582 @@
+<?php
+/**
+ * Conversations inbox: team takeover, replies, assignment, priority,
+ * private notes, tags and saved replies. Same rules as the PluginChatBot app.
+ *
+ * @package Plug_ChatBot
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+/* ------------------------------------------------------------------ limits */
+
+if ( ! defined( 'NAFCORP_INBOX_REPLY_MAX' ) ) {
+    define( 'NAFCORP_INBOX_REPLY_MAX', 5000 );
+}
+if ( ! defined( 'NAFCORP_INBOX_NOTE_MAX' ) ) {
+    define( 'NAFCORP_INBOX_NOTE_MAX', 2000 );
+}
+
+if ( ! function_exists( 'nafcorp_inbox_priorities' ) ) {
+    function nafcorp_inbox_priorities() {
+        return array(
+            'low'    => __( 'Low', 'plug-chatbot' ),
+            'normal' => __( 'Normal', 'plug-chatbot' ),
+            'high'   => __( 'High', 'plug-chatbot' ),
+            'urgent' => __( 'Urgent', 'plug-chatbot' ),
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_tag_colors' ) ) {
+    /**
+     * The 8 tag colours (same as the app).
+     */
+    function nafcorp_inbox_tag_colors() {
+        return array(
+            'red'    => '#dc2626',
+            'orange' => '#ea580c',
+            'amber'  => '#ca8a04',
+            'green'  => '#16a34a',
+            'teal'   => '#0d9488',
+            'blue'   => '#2563eb',
+            'purple' => '#9333ea',
+            'gray'   => '#64748b',
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_capability' ) ) {
+    /**
+     * Who may use the inbox.
+     */
+    function nafcorp_inbox_capability() {
+        return (string) apply_filters( 'nafcorp_inbox_capability', 'manage_options' );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_team_members' ) ) {
+    /**
+     * People who can be assigned a conversation (max 100).
+     *
+     * @return array<int,string> user id => display name.
+     */
+    function nafcorp_inbox_team_members() {
+        $users = get_users(
+            array(
+                'capability' => nafcorp_inbox_capability(),
+                'number'     => 100,
+                'orderby'    => 'display_name',
+                'fields'     => array( 'ID', 'display_name' ),
+            )
+        );
+        $out   = array();
+        foreach ( $users as $user ) {
+            $out[ (int) $user->ID ] = (string) $user->display_name;
+        }
+        return $out;
+    }
+}
+
+/* ------------------------------------------------------------------ conversation */
+
+if ( ! function_exists( 'nafcorp_inbox_get' ) ) {
+    function nafcorp_inbox_get( $id ) {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', nafcorp_table( 'conversations' ), absint( $id ) ), ARRAY_A );
+        return $row ? $row : null;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_update' ) ) {
+    /**
+     * Update conversation columns. NULL values are written as SQL NULL.
+     */
+    function nafcorp_inbox_update( $id, $fields ) {
+        global $wpdb;
+        $sets   = array();
+        $values = array();
+        foreach ( $fields as $column => $value ) {
+            $column = preg_replace( '/[^a-z_]/', '', (string) $column );
+            if ( null === $value ) {
+                $sets[] = "`{$column}` = NULL";
+            } elseif ( is_int( $value ) ) {
+                $sets[]   = "`{$column}` = %d";
+                $values[] = $value;
+            } else {
+                $sets[]   = "`{$column}` = %s";
+                $values[] = (string) $value;
+            }
+        }
+        if ( ! $sets ) {
+            return false;
+        }
+        $values[] = absint( $id );
+        $sql      = 'UPDATE %i SET ' . implode( ', ', $sets ) . ' WHERE id = %d';
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
+        return false !== $wpdb->query( $wpdb->prepare( $sql, array_merge( array( nafcorp_table( 'conversations' ) ), $values ) ) );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_add_message' ) ) {
+    /**
+     * Add a message to a conversation by ID (team replies and system lines).
+     *
+     * @return int Message ID, 0 on failure.
+     */
+    function nafcorp_inbox_add_message( $conversation_id, $sender, $body, $user_id = 0 ) {
+        global $wpdb;
+        $body = trim( (string) $body );
+        if ( '' === $body || ! in_array( $sender, array( 'agent', 'system' ), true ) ) {
+            return 0;
+        }
+        $now = nafcorp_now();
+        $ok  = $wpdb->insert(
+            nafcorp_table( 'messages' ),
+            array(
+                'conversation_id' => absint( $conversation_id ),
+                'sender'          => $sender,
+                'user_id'         => absint( $user_id ),
+                'body'            => $body,
+                'created_at'      => $now,
+            ),
+            array( '%d', '%s', '%d', '%s', '%s' )
+        );
+        if ( ! $ok ) {
+            return 0;
+        }
+        $message_id = (int) $wpdb->insert_id;
+        $preview    = nafcorp_truncate_text( preg_replace( '/\s+/', ' ', $body ), 250 );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $wpdb->query(
+            $wpdb->prepare(
+                'UPDATE %i SET message_count = message_count + 1, agent_message_count = agent_message_count + %d, last_message = %s, last_message_at = %s WHERE id = %d',
+                nafcorp_table( 'conversations' ),
+                'agent' === $sender ? 1 : 0,
+                $preview,
+                $now,
+                absint( $conversation_id )
+            )
+        );
+        return $message_id;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_agent_name' ) ) {
+    /**
+     * The name a visitor sees for a team member: first name, else display name.
+     */
+    function nafcorp_inbox_agent_name( $user_id ) {
+        $user = get_userdata( absint( $user_id ) );
+        if ( ! $user ) {
+            return __( 'Team', 'plug-chatbot' );
+        }
+        $first = trim( (string) $user->first_name );
+        return '' !== $first ? $first : (string) $user->display_name;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_take_over' ) ) {
+    /**
+     * A team member takes the chat: the AI stops answering.
+     */
+    function nafcorp_inbox_take_over( $id, $user_id ) {
+        $conversation = nafcorp_inbox_get( $id );
+        if ( ! $conversation ) {
+            return false;
+        }
+        $fields = array(
+            'handled_by' => 'team',
+            'ai_enabled' => 0,
+            'status'     => 'open',
+            'closed_at'  => null,
+        );
+        if ( 0 === (int) $conversation['assignee_id'] ) {
+            $fields['assignee_id'] = absint( $user_id );
+        }
+        nafcorp_inbox_update( $id, $fields );
+        if ( 'team' !== $conversation['handled_by'] ) {
+            /* translators: %s: team member's first name. */
+            nafcorp_inbox_add_message( $id, 'system', sprintf( __( '%s joined the chat.', 'plug-chatbot' ), nafcorp_inbox_agent_name( $user_id ) ), $user_id );
+        }
+        return true;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_return_to_ai' ) ) {
+    function nafcorp_inbox_return_to_ai( $id ) {
+        $conversation = nafcorp_inbox_get( $id );
+        if ( ! $conversation ) {
+            return false;
+        }
+        nafcorp_inbox_update(
+            $id,
+            array(
+                'handled_by'    => 'ai',
+                'ai_enabled'    => 1,
+                'waiting_since' => null,
+            )
+        );
+        if ( 'ai' !== $conversation['handled_by'] ) {
+            nafcorp_inbox_add_message( $id, 'system', __( 'The AI assistant is answering again.', 'plug-chatbot' ) );
+        }
+        return true;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_assign' ) ) {
+    /**
+     * Assign to a team member; 0 = nobody.
+     */
+    function nafcorp_inbox_assign( $id, $user_id ) {
+        $user_id = absint( $user_id );
+        if ( $user_id > 0 && ! user_can( $user_id, nafcorp_inbox_capability() ) ) {
+            return false;
+        }
+        if ( ! nafcorp_inbox_get( $id ) ) {
+            return false;
+        }
+        return nafcorp_inbox_update( $id, array( 'assignee_id' => $user_id ) );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_set_priority' ) ) {
+    function nafcorp_inbox_set_priority( $id, $priority ) {
+        $priority = sanitize_key( (string) $priority );
+        if ( ! isset( nafcorp_inbox_priorities()[ $priority ] ) || ! nafcorp_inbox_get( $id ) ) {
+            return false;
+        }
+        return nafcorp_inbox_update( $id, array( 'priority' => $priority ) );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_set_status' ) ) {
+    /**
+     * Close or reopen. Closing also hands the chat back to the AI, so a new
+     * message from the visitor is answered.
+     */
+    function nafcorp_inbox_set_status( $id, $status ) {
+        if ( ! in_array( $status, array( 'open', 'closed' ), true ) || ! nafcorp_inbox_get( $id ) ) {
+            return false;
+        }
+        if ( 'closed' === $status ) {
+            return nafcorp_inbox_update(
+                $id,
+                array(
+                    'status'        => 'closed',
+                    'closed_at'     => nafcorp_now(),
+                    'waiting_since' => null,
+                    'handled_by'    => 'ai',
+                    'ai_enabled'    => 1,
+                )
+            );
+        }
+        return nafcorp_inbox_update( $id, array( 'status' => 'open', 'closed_at' => null ) );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_fill_placeholders' ) ) {
+    /**
+     * {name}, {first_name} and {email} in a reply (saved replies use them).
+     */
+    function nafcorp_inbox_fill_placeholders( $text, $conversation ) {
+        $name  = trim( (string) ( $conversation['visitor_name'] ?? '' ) );
+        $first = '' !== $name ? strtok( $name, ' ' ) : '';
+        return strtr(
+            (string) $text,
+            array(
+                '{name}'       => '' !== $name ? $name : __( 'there', 'plug-chatbot' ),
+                '{first_name}' => '' !== $first ? $first : __( 'there', 'plug-chatbot' ),
+                '{email}'      => (string) ( $conversation['visitor_email'] ?? '' ),
+            )
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_agent_reply' ) ) {
+    /**
+     * A team member replies. Replying takes the chat over from the AI.
+     *
+     * @return int|WP_Error Message ID.
+     */
+    function nafcorp_inbox_agent_reply( $id, $user_id, $body ) {
+        $conversation = nafcorp_inbox_get( $id );
+        if ( ! $conversation ) {
+            return new WP_Error( 'not_found', __( 'Conversation not found.', 'plug-chatbot' ) );
+        }
+        $body = trim( sanitize_textarea_field( (string) $body ) );
+        if ( '' === $body ) {
+            return new WP_Error( 'empty', __( 'Write a reply first.', 'plug-chatbot' ) );
+        }
+        if ( nafcorp_message_length( $body ) > NAFCORP_INBOX_REPLY_MAX ) {
+            return new WP_Error( 'too_long', __( 'The reply is too long.', 'plug-chatbot' ) );
+        }
+        nafcorp_inbox_take_over( $id, $user_id );
+        $message_id = nafcorp_inbox_add_message( $id, 'agent', nafcorp_inbox_fill_placeholders( $body, $conversation ), $user_id );
+        if ( $message_id <= 0 ) {
+            return new WP_Error( 'failed', __( 'The reply could not be saved.', 'plug-chatbot' ) );
+        }
+        nafcorp_inbox_update( $id, array( 'waiting_since' => null, 'team_seen_id' => $message_id ) );
+        return $message_id;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_messages_after' ) ) {
+    /**
+     * Messages newer than an ID (for live updates). Uses the
+     * (conversation_id, id) index; at most 100 rows.
+     */
+    function nafcorp_inbox_messages_after( $id, $after_id = 0, $limit = 100 ) {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                'SELECT id, sender, user_id, body, created_at FROM %i WHERE conversation_id = %d AND id > %d ORDER BY id ASC LIMIT %d',
+                nafcorp_table( 'messages' ),
+                absint( $id ),
+                absint( $after_id ),
+                max( 1, min( 500, (int) $limit ) )
+            ),
+            ARRAY_A
+        );
+        return (array) $rows;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_mark_seen' ) ) {
+    function nafcorp_inbox_mark_seen( $id ) {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $max = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(id) FROM %i WHERE conversation_id = %d', nafcorp_table( 'messages' ), absint( $id ) ) );
+        return nafcorp_inbox_update( $id, array( 'team_seen_id' => $max ) );
+    }
+}
+
+/* ------------------------------------------------------------------ notes */
+
+if ( ! function_exists( 'nafcorp_inbox_add_note' ) ) {
+    /**
+     * Private note: only the team sees it.
+     *
+     * @return int|WP_Error Note ID.
+     */
+    function nafcorp_inbox_add_note( $id, $user_id, $body ) {
+        global $wpdb;
+        $body = trim( sanitize_textarea_field( (string) $body ) );
+        if ( '' === $body ) {
+            return new WP_Error( 'empty', __( 'Write a note first.', 'plug-chatbot' ) );
+        }
+        if ( nafcorp_message_length( $body ) > NAFCORP_INBOX_NOTE_MAX ) {
+            return new WP_Error( 'too_long', __( 'Notes can be up to 2,000 characters.', 'plug-chatbot' ) );
+        }
+        if ( ! nafcorp_inbox_get( $id ) ) {
+            return new WP_Error( 'not_found', __( 'Conversation not found.', 'plug-chatbot' ) );
+        }
+        $wpdb->insert(
+            nafcorp_table( 'notes' ),
+            array(
+                'conversation_id' => absint( $id ),
+                'user_id'         => absint( $user_id ),
+                'body'            => $body,
+                'created_at'      => nafcorp_now(),
+            ),
+            array( '%d', '%d', '%s', '%s' )
+        );
+        return (int) $wpdb->insert_id;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_notes' ) ) {
+    function nafcorp_inbox_notes( $id ) {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, user_id, body, created_at FROM %i WHERE conversation_id = %d ORDER BY id DESC LIMIT 100', nafcorp_table( 'notes' ), absint( $id ) ), ARRAY_A );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_delete_note' ) ) {
+    function nafcorp_inbox_delete_note( $note_id ) {
+        global $wpdb;
+        return (bool) $wpdb->delete( nafcorp_table( 'notes' ), array( 'id' => absint( $note_id ) ), array( '%d' ) );
+    }
+}
+
+/* ------------------------------------------------------------------ tags */
+
+if ( ! function_exists( 'nafcorp_inbox_tags' ) ) {
+    /**
+     * All tags, by name (max 50).
+     */
+    function nafcorp_inbox_tags() {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, name, color FROM %i ORDER BY name ASC LIMIT 50', nafcorp_table( 'tags' ) ), ARRAY_A );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_create_tag' ) ) {
+    /**
+     * @return int|WP_Error Tag ID (the existing one if the name is taken).
+     */
+    function nafcorp_inbox_create_tag( $name, $color = 'blue' ) {
+        global $wpdb;
+        $name  = trim( preg_replace( '/\s+/', ' ', sanitize_text_field( (string) $name ) ) );
+        $color = sanitize_key( (string) $color );
+        if ( '' === $name ) {
+            return new WP_Error( 'empty', __( 'Give the tag a name.', 'plug-chatbot' ) );
+        }
+        if ( nafcorp_message_length( $name ) > 40 ) {
+            return new WP_Error( 'too_long', __( 'Tag names can be up to 40 characters.', 'plug-chatbot' ) );
+        }
+        if ( ! isset( nafcorp_inbox_tag_colors()[ $color ] ) ) {
+            $color = 'blue';
+        }
+        $table = nafcorp_table( 'tags' );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $existing = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE LOWER(name) = LOWER(%s) LIMIT 1', $table, $name ) );
+        if ( $existing > 0 ) {
+            return $existing;
+        }
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        if ( (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) ) >= 50 ) {
+            return new WP_Error( 'limit', __( 'You can have up to 50 tags.', 'plug-chatbot' ) );
+        }
+        $wpdb->insert( $table, array( 'name' => $name, 'color' => $color, 'created_at' => nafcorp_now() ), array( '%s', '%s', '%s' ) );
+        return (int) $wpdb->insert_id;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_delete_tag' ) ) {
+    function nafcorp_inbox_delete_tag( $tag_id ) {
+        global $wpdb;
+        $wpdb->delete( nafcorp_table( 'conversation_tags' ), array( 'tag_id' => absint( $tag_id ) ), array( '%d' ) );
+        return (bool) $wpdb->delete( nafcorp_table( 'tags' ), array( 'id' => absint( $tag_id ) ), array( '%d' ) );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_conversation_tag_ids' ) ) {
+    function nafcorp_inbox_conversation_tag_ids( $id ) {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT tag_id FROM %i WHERE conversation_id = %d LIMIT 10', nafcorp_table( 'conversation_tags' ), absint( $id ) ) ) );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_set_conversation_tags' ) ) {
+    /**
+     * Replace a conversation's tags (max 10; unknown IDs dropped).
+     */
+    function nafcorp_inbox_set_conversation_tags( $id, $tag_ids ) {
+        global $wpdb;
+        if ( ! nafcorp_inbox_get( $id ) ) {
+            return false;
+        }
+        $known   = array_map( 'intval', wp_list_pluck( nafcorp_inbox_tags(), 'id' ) );
+        $tag_ids = array_slice( array_values( array_intersect( array_unique( array_map( 'absint', (array) $tag_ids ) ), $known ) ), 0, 10 );
+        $table   = nafcorp_table( 'conversation_tags' );
+        $wpdb->delete( $table, array( 'conversation_id' => absint( $id ) ), array( '%d' ) );
+        foreach ( $tag_ids as $tag_id ) {
+            $wpdb->insert( $table, array( 'conversation_id' => absint( $id ), 'tag_id' => $tag_id ), array( '%d', '%d' ) );
+        }
+        return true;
+    }
+}
+
+/* ------------------------------------------------------------------ saved replies */
+
+if ( ! function_exists( 'nafcorp_inbox_saved_replies' ) ) {
+    function nafcorp_inbox_saved_replies() {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, title, body FROM %i ORDER BY title ASC LIMIT 100', nafcorp_table( 'saved_replies' ) ), ARRAY_A );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_save_reply' ) ) {
+    /**
+     * Create (id 0) or update a saved reply.
+     *
+     * @return int|WP_Error Saved reply ID.
+     */
+    function nafcorp_inbox_save_reply( $reply_id, $title, $body ) {
+        global $wpdb;
+        $title = trim( sanitize_text_field( (string) $title ) );
+        $body  = trim( sanitize_textarea_field( (string) $body ) );
+        if ( '' === $title || '' === $body ) {
+            return new WP_Error( 'empty', __( 'Add a title and the reply text.', 'plug-chatbot' ) );
+        }
+        if ( nafcorp_message_length( $title ) > 80 || nafcorp_message_length( $body ) > 2000 ) {
+            return new WP_Error( 'too_long', __( 'Titles can be up to 80 characters and replies up to 2,000.', 'plug-chatbot' ) );
+        }
+        $table = nafcorp_table( 'saved_replies' );
+        $now   = nafcorp_now();
+        if ( absint( $reply_id ) > 0 ) {
+            $done = $wpdb->update( $table, array( 'title' => $title, 'body' => $body, 'updated_at' => $now ), array( 'id' => absint( $reply_id ) ), array( '%s', '%s', '%s' ), array( '%d' ) );
+            return false === $done ? new WP_Error( 'failed', __( 'Could not save.', 'plug-chatbot' ) ) : absint( $reply_id );
+        }
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        if ( (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) ) >= 100 ) {
+            return new WP_Error( 'limit', __( 'You can have up to 100 saved replies.', 'plug-chatbot' ) );
+        }
+        $wpdb->insert( $table, array( 'title' => $title, 'body' => $body, 'created_at' => $now, 'updated_at' => $now ), array( '%s', '%s', '%s', '%s' ) );
+        return (int) $wpdb->insert_id;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_delete_reply' ) ) {
+    function nafcorp_inbox_delete_reply( $reply_id ) {
+        global $wpdb;
+        return (bool) $wpdb->delete( nafcorp_table( 'saved_replies' ), array( 'id' => absint( $reply_id ) ), array( '%d' ) );
+    }
+}
+
+/* ------------------------------------------------------------------ visitor side */
+
+if ( ! function_exists( 'nafcorp_inbox_team_has_chat' ) ) {
+    /**
+     * Whether the visitor's open conversation is with the team (the AI must
+     * not answer).
+     *
+     * @return int Conversation ID with the team, else 0.
+     */
+    function nafcorp_inbox_team_has_chat() {
+        $id = nafcorp_current_conversation_id( false );
+        if ( $id <= 0 ) {
+            return 0;
+        }
+        $conversation = nafcorp_inbox_get( $id );
+        return ( $conversation && 0 === (int) $conversation['ai_enabled'] ) ? $id : 0;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_visitor_waiting' ) ) {
+    /**
+     * The visitor wrote while the team has the chat: mark it waiting.
+     */
+    function nafcorp_inbox_visitor_waiting( $id ) {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $wpdb->query( $wpdb->prepare( 'UPDATE %i SET waiting_since = %s WHERE id = %d AND waiting_since IS NULL', nafcorp_table( 'conversations' ), nafcorp_now(), absint( $id ) ) );
+    }
+}
+
+/* ------------------------------------------------------------------ clean-up */
+
+add_action(
+    'nafcorp_conversations_deleted',
+    static function ( $ids ) {
+        global $wpdb;
+        $ids = array_filter( array_map( 'absint', (array) $ids ) );
+        if ( ! $ids ) {
+            return;
+        }
+        $placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+        foreach ( array( 'notes', 'conversation_tags' ) as $name ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            $wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE conversation_id IN ($placeholders)", array_merge( array( nafcorp_table( $name ) ), $ids ) ) );
+        }
+    }
+);

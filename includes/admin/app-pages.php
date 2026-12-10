@@ -922,6 +922,7 @@ if ( ! function_exists( 'nafcorp_app_handle_delete_conversation' ) ) {
         if ( $id > 0 ) {
             $wpdb->delete( nafcorp_table( 'messages' ), array( 'conversation_id' => $id ), array( '%d' ) );
             $notice = $wpdb->delete( nafcorp_table( 'conversations' ), array( 'id' => $id ), array( '%d' ) ) ? 'deleted' : 'error';
+            do_action( 'nafcorp_conversations_deleted', array( $id ) );
         }
 
         wp_safe_redirect( nafcorp_app_url( 'nafcorp-ai-intake-conversations', array( 'nafcorp_notice' => $notice ) ) );

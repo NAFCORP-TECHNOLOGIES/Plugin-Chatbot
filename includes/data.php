@@ -47,6 +47,10 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
         $stats         = nafcorp_table( 'daily_stats' );
         $memory        = nafcorp_table( 'visitor_memory' );
         $facts         = nafcorp_table( 'visitor_facts' );
+        $notes         = nafcorp_table( 'notes' );
+        $tags          = nafcorp_table( 'tags' );
+        $conv_tags     = nafcorp_table( 'conversation_tags' );
+        $replies       = nafcorp_table( 'saved_replies' );
 
         return array(
             "CREATE TABLE {$conversations} (
@@ -78,8 +82,13 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
                 last_message_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
                 closed_at datetime DEFAULT NULL,
+                waiting_since datetime DEFAULT NULL,
+                team_seen_id bigint(20) unsigned NOT NULL DEFAULT 0,
                 PRIMARY KEY  (id),
                 KEY visitor_key (visitor_key),
+                KEY handled_status (handled_by, status, last_message_at),
+                KEY assignee_status (assignee_id, status, last_message_at),
+                KEY waiting_since (waiting_since),
                 KEY last_message_at (last_message_at),
                 KEY created_at (created_at),
                 KEY status_last (status, last_message_at),
@@ -156,6 +165,37 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 PRIMARY KEY  (id),
                 UNIQUE KEY visitor_fact (visitor_key, fact_type),
                 KEY expires_at (expires_at)
+            ) {$charset};",
+            "CREATE TABLE {$notes} (
+                id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                conversation_id bigint(20) unsigned NOT NULL,
+                user_id bigint(20) unsigned NOT NULL DEFAULT 0,
+                body text NOT NULL,
+                created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                PRIMARY KEY  (id),
+                KEY conversation_id (conversation_id, id)
+            ) {$charset};",
+            "CREATE TABLE {$tags} (
+                id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                name varchar(40) NOT NULL DEFAULT '',
+                color varchar(10) NOT NULL DEFAULT 'blue',
+                created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                PRIMARY KEY  (id),
+                UNIQUE KEY name (name)
+            ) {$charset};",
+            "CREATE TABLE {$conv_tags} (
+                conversation_id bigint(20) unsigned NOT NULL,
+                tag_id bigint(20) unsigned NOT NULL,
+                PRIMARY KEY  (conversation_id, tag_id),
+                KEY tag_id (tag_id, conversation_id)
+            ) {$charset};",
+            "CREATE TABLE {$replies} (
+                id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                title varchar(80) NOT NULL DEFAULT '',
+                body text NOT NULL,
+                created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                updated_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                PRIMARY KEY  (id)
             ) {$charset};",
         );
     }
@@ -790,6 +830,7 @@ if ( ! function_exists( 'nafcorp_cleanup_old_conversations' ) ) {
             $wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE conversation_id IN ($placeholders)", array_merge( array( $messages ), $ids ) ) );
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
             $wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE id IN ($placeholders)", array_merge( array( $conversations ), $ids ) ) );
+            do_action( 'nafcorp_conversations_deleted', $ids );
 
             if ( count( $ids ) < 200 ) {
                 break;
@@ -935,6 +976,9 @@ if ( ! function_exists( 'nafcorp_privacy_erase_conversations' ) ) {
             if ( $wpdb->delete( nafcorp_table( 'conversations' ), array( 'id' => $id ), array( '%d' ) ) ) {
                 $removed = true;
             }
+        }
+        if ( $ids ) {
+            do_action( 'nafcorp_conversations_deleted', $ids );
         }
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
