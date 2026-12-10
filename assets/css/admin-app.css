@@ -5451,3 +5451,29 @@ body:has(.nafcorp-ib) #wpfooter {
 body:has(.nafcorp-ib) #wpbody-content {
 	padding-bottom: 0;
 }
+
+/* Thin scrollbars that show on hover, like the app. */
+.nafcorp-ib-items-wrap,
+.nafcorp-ib-messages,
+.nafcorp-ib-side {
+	scrollbar-width: thin;
+	scrollbar-color: transparent transparent;
+	scrollbar-gutter: stable;
+}
+
+.nafcorp-ib-items-wrap:hover,
+.nafcorp-ib-messages:hover,
+.nafcorp-ib-side:hover,
+.nafcorp-ib-items-wrap:focus-within,
+.nafcorp-ib-side:focus-within {
+	scrollbar-color: #d9d4d3 transparent;
+}
+
+/* Less space above the inbox. */
+.nafcorp-ui-wrap:has(.nafcorp-ib) {
+	margin-top: 0;
+}
+
+.nafcorp-ui-wrap:has(.nafcorp-ib) .nafcorp-ib {
+	margin-top: 10px;
+}
