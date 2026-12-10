@@ -703,3 +703,171 @@ if ( ! function_exists( 'nafcorp_inbox_ajax_request_person' ) ) {
 }
 add_action( 'wp_ajax_nafcorp_chat_person', 'nafcorp_inbox_ajax_request_person' );
 add_action( 'wp_ajax_nopriv_nafcorp_chat_person', 'nafcorp_inbox_ajax_request_person' );
+
+/* ------------------------------------------------------------------ tag edit + usage */
+
+if ( ! function_exists( 'nafcorp_inbox_update_tag' ) ) {
+    /**
+     * Rename a tag or change its colour.
+     *
+     * @return true|WP_Error
+     */
+    function nafcorp_inbox_update_tag( $tag_id, $name, $color ) {
+        global $wpdb;
+        $tag_id = absint( $tag_id );
+        $name   = trim( preg_replace( '/\s+/', ' ', sanitize_text_field( (string) $name ) ) );
+        $color  = sanitize_key( (string) $color );
+        if ( '' === $name ) {
+            return new WP_Error( 'empty', __( 'Give the tag a name.', 'plug-chatbot' ) );
+        }
+        if ( nafcorp_message_length( $name ) > 40 ) {
+            return new WP_Error( 'too_long', __( 'Tag names can be up to 40 characters.', 'plug-chatbot' ) );
+        }
+        if ( ! isset( nafcorp_inbox_tag_colors()[ $color ] ) ) {
+            $color = 'blue';
+        }
+        $table = nafcorp_table( 'tags' );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $taken = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE LOWER(name) = LOWER(%s) AND id <> %d LIMIT 1', $table, $name, $tag_id ) );
+        if ( $taken > 0 ) {
+            return new WP_Error( 'taken', __( 'There is already a tag with that name.', 'plug-chatbot' ) );
+        }
+        $done = $wpdb->update( $table, array( 'name' => $name, 'color' => $color ), array( 'id' => $tag_id ), array( '%s', '%s' ), array( '%d' ) );
+        return false === $done ? new WP_Error( 'failed', __( 'Could not save.', 'plug-chatbot' ) ) : true;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_tag_usage' ) ) {
+    /**
+     * How many conversations use each tag (one grouped query on the index).
+     *
+     * @return array<int,int>
+     */
+    function nafcorp_inbox_tag_usage() {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT tag_id, COUNT(*) AS n FROM %i GROUP BY tag_id LIMIT 50', nafcorp_table( 'conversation_tags' ) ), ARRAY_A );
+        $out  = array();
+        foreach ( $rows as $row ) {
+            $out[ (int) $row['tag_id'] ] = (int) $row['n'];
+        }
+        return $out;
+    }
+}
+
+/* ------------------------------------------------------------------ AI summary */
+
+if ( ! function_exists( 'nafcorp_inbox_summary_allowed' ) ) {
+    /**
+     * At most 20 AI summaries a day per site.
+     */
+    function nafcorp_inbox_summary_allowed() {
+        return nafcorp_rate_counters_allow( array( array( 'inbox_summary_ai', 20 ) ), DAY_IN_SECONDS );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_summary_transcript' ) ) {
+    /**
+     * The chat as "Visitor: ..." lines (last 80 messages, at most 14,000
+     * characters), plus contact details. Same rules as the app.
+     */
+    function nafcorp_inbox_summary_transcript( $id ) {
+        global $wpdb;
+        $conversation = nafcorp_inbox_get( $id );
+        if ( ! $conversation ) {
+            return '';
+        }
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $rows   = array_reverse( (array) $wpdb->get_results( $wpdb->prepare( "SELECT sender, body FROM %i WHERE conversation_id = %d AND sender <> 'system' ORDER BY id DESC LIMIT 80", nafcorp_table( 'messages' ), absint( $id ) ), ARRAY_A ) );
+        $labels = array(
+            'visitor' => 'Visitor',
+            'ai'      => 'AI assistant',
+            'agent'   => 'Team',
+        );
+        $lines  = array();
+        foreach ( $rows as $row ) {
+            $body = trim( preg_replace( '/\s+/', ' ', (string) $row['body'] ) );
+            if ( '' !== $body ) {
+                $lines[] = ( $labels[ $row['sender'] ] ?? 'Note' ) . ': ' . nafcorp_truncate_text( $body, 1500 );
+            }
+        }
+        if ( ! $lines ) {
+            return '';
+        }
+        $text    = nafcorp_truncate_text( implode( "\n", $lines ), 14000 );
+        $contact = array_filter(
+            array(
+                'Name'  => (string) $conversation['visitor_name'],
+                'Email' => (string) $conversation['visitor_email'],
+                'Phone' => (string) $conversation['visitor_phone'],
+            )
+        );
+        if ( $contact ) {
+            $parts = array();
+            foreach ( $contact as $label => $value ) {
+                $parts[] = $label . ': ' . nafcorp_truncate_text( $value, 200 );
+            }
+            $text .= "\n\nContact details given by the visitor: " . implode( ', ', $parts );
+        }
+        return $text;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_clean_summary' ) ) {
+    /**
+     * Bullets from the AI answer as plain "- " lines (max 20 x 300).
+     */
+    function nafcorp_inbox_clean_summary( $answer ) {
+        $out = array();
+        foreach ( (array) ( is_array( $answer ) ? ( $answer['bullets'] ?? array() ) : array() ) as $bullet ) {
+            $bullet = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( (string) $bullet ) ) );
+            $bullet = trim( preg_replace( array( '/\*\*(.+?)\*\*/', '/__(.+?)__/', '/^[-*•#\s]+/' ), array( '$1', '$1', '' ), $bullet ) );
+            if ( '' !== $bullet ) {
+                $out[] = '- ' . nafcorp_truncate_text( $bullet, 300 );
+            }
+            if ( count( $out ) >= 20 ) {
+                break;
+            }
+        }
+        return nafcorp_truncate_text( implode( "\n", $out ), 1900 );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_summarize' ) ) {
+    /**
+     * Ask the AI for a handoff summary and save it as a private note.
+     *
+     * @return int|WP_Error Note ID.
+     */
+    function nafcorp_inbox_summarize( $id, $user_id ) {
+        $transcript = nafcorp_inbox_summary_transcript( $id );
+        if ( '' === $transcript ) {
+            return new WP_Error( 'empty', __( 'There is nothing to summarize yet.', 'plug-chatbot' ) );
+        }
+        if ( ! nafcorp_inbox_summary_allowed() ) {
+            return new WP_Error( 'limit', __( 'You have made 20 AI summaries today. Try again tomorrow.', 'plug-chatbot' ) );
+        }
+        $answer = nafcorp_ai_json_call(
+            'Create a concise support handoff summary. Include the visitor intent, important facts, contact details (from the chat or the contact details given), sentiment, actions already taken, and the recommended next step. Return short plain-text bullet points, no Markdown. Write in the language of the chat.',
+            "<chat>\n" . str_ireplace( array( '<chat>', '</chat>' ), '', $transcript ) . "\n</chat>",
+            'handoff_summary',
+            array(
+                'type'                 => 'object',
+                'properties'           => array(
+                    'bullets' => array(
+                        'type'  => 'array',
+                        'items' => array( 'type' => 'string' ),
+                    ),
+                ),
+                'required'             => array( 'bullets' ),
+                'additionalProperties' => false,
+            ),
+            450
+        );
+        $summary = nafcorp_inbox_clean_summary( $answer );
+        if ( '' === $summary ) {
+            return new WP_Error( 'failed', __( 'Your AI service could not write the summary. Check the AI on the Settings page, then try again.', 'plug-chatbot' ) );
+        }
+        return nafcorp_inbox_add_note( $id, $user_id, __( 'AI summary', 'plug-chatbot' ) . "\n" . $summary );
+    }
+}

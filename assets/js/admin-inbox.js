@@ -18,6 +18,15 @@
 			}
 		} );
 	} );
+	document.querySelectorAll( '.nafcorp-ui-summary-form' ).forEach( function ( form ) {
+		form.addEventListener( 'submit', function () {
+			var button = form.querySelector( 'button' );
+			if ( button ) {
+				button.disabled = true;
+				button.lastChild.textContent = ' ' + ( cfg.text.summarizing || '…' );
+			}
+		} );
+	} );
 	document.querySelectorAll( '[data-autosubmit]' ).forEach( function ( field ) {
 		field.addEventListener( 'change', function () {
 			if ( field.form ) {

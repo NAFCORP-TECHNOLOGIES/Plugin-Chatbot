@@ -1458,6 +1458,8 @@ if ( ! function_exists( 'nafcorp_app_render_site_settings' ) ) {
             'ai'     => array( 'sparkles', __( 'AI service', 'plug-chatbot' ) ),
             'keys'   => array( 'zap', __( 'Your own AI keys', 'plug-chatbot' ) ),
             'limits' => array( 'alertCircle', __( 'Limits', 'plug-chatbot' ) ),
+            'replies' => array( 'messageCircle', __( 'Saved replies', 'plug-chatbot' ) ),
+            'tags'    => array( 'tag', __( 'Conversation tags', 'plug-chatbot' ) ),
         );
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only tab choice.
         $tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'ai';
@@ -1471,6 +1473,11 @@ if ( ! function_exists( 'nafcorp_app_render_site_settings' ) ) {
                 'platform_on'    => array( 'success', __( 'PluginChatBot AI is on. Your chatbot can answer now.', 'plug-chatbot' ) ),
                 'platform_off'   => array( 'success', __( 'PluginChatBot AI is off.', 'plug-chatbot' ) ),
                 'platform_error' => array( 'error', __( 'PluginChatBot AI could not be turned on.', 'plug-chatbot' ) ),
+                'reply_saved'    => array( 'success', __( 'Saved reply saved.', 'plug-chatbot' ) ),
+                'reply_deleted'  => array( 'success', __( 'Saved reply deleted.', 'plug-chatbot' ) ),
+                'tag_saved'      => array( 'success', __( 'Tag saved.', 'plug-chatbot' ) ),
+                'tag_deleted'    => array( 'success', __( 'Tag deleted.', 'plug-chatbot' ) ),
+                'invalid'        => array( 'error', nafcorp_inbox_settings_error() ),
             )
         );
         ?>
@@ -1491,6 +1498,10 @@ if ( ! function_exists( 'nafcorp_app_render_site_settings' ) ) {
                         <?php nafcorp_platform_render_card(); ?>
                         <?php nafcorp_site_settings_render_check( $live ); ?>
                     </div>
+                <?php elseif ( 'replies' === $tab ) : ?>
+                    <?php nafcorp_inbox_render_replies_settings(); ?>
+                <?php elseif ( 'tags' === $tab ) : ?>
+                    <?php nafcorp_inbox_render_tags_settings(); ?>
                 <?php else : ?>
                     <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
                         <input type="hidden" name="action" value="nafcorp_site_settings_save">

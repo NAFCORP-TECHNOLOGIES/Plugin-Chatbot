@@ -296,6 +296,10 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                 'closed'   => array( 'success', __( 'Conversation closed.', 'plug-chatbot' ) ),
                 'reopened' => array( 'success', __( 'Conversation reopened.', 'plug-chatbot' ) ),
                 'note'     => array( 'success', __( 'Note added.', 'plug-chatbot' ) ),
+                'summary'         => array( 'success', __( 'AI summary added to the private notes.', 'plug-chatbot' ) ),
+                'summary_empty'   => array( 'error', __( 'There is nothing to summarize yet.', 'plug-chatbot' ) ),
+                'summary_limit'   => array( 'error', __( 'You have made 20 AI summaries today. Try again tomorrow.', 'plug-chatbot' ) ),
+                'summary_failed'  => array( 'error', __( 'Your AI service could not write the summary. Check the AI on the Settings page, then try again.', 'plug-chatbot' ) ),
                 'invalid'  => array( 'error', __( 'Please check what you entered and try again.', 'plug-chatbot' ) ),
             )
         );
@@ -513,13 +517,14 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                                     <button type="button" class="nafcorp-ui-btn is-quiet" aria-expanded="false" aria-controls="nafcorp-saved-list" data-saved-toggle><?php esc_html_e( 'Saved replies', 'plug-chatbot' ); ?></button>
                                     <div class="nafcorp-ui-saved-menu" id="nafcorp-saved-list" hidden>
                                         <?php if ( ! $replies ) : ?>
-                                            <p class="nafcorp-ui-help"><?php esc_html_e( 'No saved replies yet.', 'plug-chatbot' ); ?></p>
+                                            <p class="nafcorp-ui-help"><?php esc_html_e( 'No saved replies yet.', 'plug-chatbot' ); ?> <a href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-site-settings', array( 'tab' => 'replies' ) ) ); ?>"><?php esc_html_e( 'Add one', 'plug-chatbot' ); ?></a></p>
                                         <?php else : ?>
                                             <ul role="listbox" aria-label="<?php esc_attr_e( 'Saved replies', 'plug-chatbot' ); ?>">
                                                 <?php foreach ( $replies as $reply ) : ?>
                                                     <li><button type="button" role="option" data-reply-body="<?php echo esc_attr( $reply['body'] ); ?>"><strong><?php echo esc_html( $reply['title'] ); ?></strong><span><?php echo esc_html( wp_html_excerpt( $reply['body'], 90, '…' ) ); ?></span></button></li>
                                                 <?php endforeach; ?>
                                             </ul>
+                                            <p class="nafcorp-ui-saved-manage"><a href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-site-settings', array( 'tab' => 'replies' ) ) ); ?>"><?php esc_html_e( 'Manage saved replies', 'plug-chatbot' ); ?></a></p>
                                         <?php endif; ?>
                                     </div>
                                 </div>
@@ -530,6 +535,12 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                     </div>
 
                     <div class="nafcorp-ui-pane" data-pane-body="notes"<?php echo 'notes' !== $tab ? ' hidden' : ''; ?>>
+                        <div class="nafcorp-ui-summary-bar">
+                            <p><?php esc_html_e( 'Let the AI read this chat and write a short summary for your team: what the visitor wants, key facts, mood, what was done and the next step.', 'plug-chatbot' ); ?></p>
+                            <?php nafcorp_inbox_action_form( 'summary', $conv_id, add_query_arg( 'pane', 'notes', $return ), 'nafcorp-ui-inline-form nafcorp-ui-summary-form' ); ?>
+                                <button type="submit" class="nafcorp-ui-btn"><?php echo nafcorp_app_icon( 'sparkles', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Write an AI summary', 'plug-chatbot' ); ?></button>
+                            </form>
+                        </div>
                         <?php nafcorp_inbox_action_form( 'note', $conv_id, add_query_arg( 'pane', 'notes', $return ), 'nafcorp-ui-note-form' ); ?>
                             <label for="nafcorp-note-body"><?php esc_html_e( 'Add a note for your team. The visitor never sees it.', 'plug-chatbot' ); ?></label>
                             <textarea id="nafcorp-note-body" name="body" rows="3" maxlength="<?php echo (int) NAFCORP_INBOX_NOTE_MAX; ?>" required></textarea>
@@ -659,7 +670,7 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
             <?php endif; ?>
 
             <div class="nafcorp-ui-customer-block">
-                <h3><?php esc_html_e( 'Tags', 'plug-chatbot' ); ?></h3>
+                <h3><?php esc_html_e( 'Tags', 'plug-chatbot' ); ?> <a class="nafcorp-ui-h3-link" href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-site-settings', array( 'tab' => 'tags' ) ) ); ?>"><?php esc_html_e( 'Manage', 'plug-chatbot' ); ?></a></h3>
                 <?php nafcorp_inbox_action_form( 'tags', $conv_id, $return, 'nafcorp-ui-tag-form' ); ?>
                     <?php if ( $tags ) : ?>
                         <div class="nafcorp-ui-tag-picks">
@@ -736,6 +747,7 @@ if ( ! function_exists( 'nafcorp_inbox_page_assets' ) ) {
                     'team'    => __( 'Team is answering', 'plug-chatbot' ),
                     'ai'      => __( 'AI is answering', 'plug-chatbot' ),
                     'closed'  => __( 'Closed', 'plug-chatbot' ),
+                    'summarizing' => __( 'Writing the summary…', 'plug-chatbot' ),
                 ),
             )
         );
@@ -780,6 +792,9 @@ if ( ! function_exists( 'nafcorp_inbox_run_action' ) ) {
                 return is_wp_error( $result ) ? array( 'notice' => 'invalid', 'error' => $result->get_error_message() ) : array( 'notice' => 'replied', 'message_id' => $result );
             case 'note':
                 return array( 'notice' => is_wp_error( nafcorp_inbox_add_note( $conversation_id, $user_id, $text( 'body', true ) ) ) ? 'invalid' : 'note' );
+            case 'summary':
+                $note = nafcorp_inbox_summarize( $conversation_id, $user_id );
+                return array( 'notice' => is_wp_error( $note ) ? 'summary_' . $note->get_error_code() : 'summary' );
             case 'delete_note':
                 return array( 'notice' => nafcorp_inbox_delete_note( absint( $post['note_id'] ?? 0 ) ) ? 'saved' : 'error' );
             case 'tags':
@@ -897,3 +912,241 @@ if ( ! function_exists( 'nafcorp_inbox_ajax_poll' ) ) {
     }
 }
 add_action( 'wp_ajax_nafcorp_inbox_poll', 'nafcorp_inbox_ajax_poll' );
+
+/* ------------------------------------------------------------------ Settings: saved replies + tags */
+
+if ( ! function_exists( 'nafcorp_inbox_settings_error' ) ) {
+    /**
+     * The last error from a saved reply / tag form (shown once).
+     */
+    function nafcorp_inbox_settings_error() {
+        $key   = 'nafcorp_inbox_err_' . get_current_user_id();
+        $error = get_transient( $key );
+        if ( $error ) {
+            delete_transient( $key );
+            return (string) $error;
+        }
+        return __( 'Please check what you entered and try again.', 'plug-chatbot' );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_settings_form' ) ) {
+    function nafcorp_inbox_settings_form( $do, $class = '', $confirm = '' ) {
+        ?>
+        <form method="post" class="<?php echo esc_attr( $class ); ?>" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"<?php echo '' !== $confirm ? ' onsubmit="return window.confirm(' . esc_attr( wp_json_encode( $confirm ) ) . ');"' : ''; ?>>
+            <input type="hidden" name="action" value="nafcorp_inbox_settings">
+            <input type="hidden" name="do" value="<?php echo esc_attr( $do ); ?>">
+            <?php wp_nonce_field( 'nafcorp_inbox_settings', 'nafcorp_inbox_settings_nonce' ); ?>
+        <?php
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_reply_fields' ) ) {
+    function nafcorp_inbox_reply_fields( $prefix, $title = '', $body = '' ) {
+        ?>
+        <p class="nafcorp-ui-field">
+            <label for="<?php echo esc_attr( $prefix ); ?>-title"><?php esc_html_e( 'Title', 'plug-chatbot' ); ?></label>
+            <input type="text" id="<?php echo esc_attr( $prefix ); ?>-title" name="title" maxlength="80" required value="<?php echo esc_attr( $title ); ?>" placeholder="<?php esc_attr_e( 'For example Opening hours', 'plug-chatbot' ); ?>">
+        </p>
+        <p class="nafcorp-ui-field">
+            <label for="<?php echo esc_attr( $prefix ); ?>-body"><?php esc_html_e( 'Reply', 'plug-chatbot' ); ?></label>
+            <textarea id="<?php echo esc_attr( $prefix ); ?>-body" name="body" rows="3" maxlength="2000" required placeholder="<?php esc_attr_e( 'Hi {first_name}, we are open Monday to Friday, 9am to 5pm.', 'plug-chatbot' ); ?>"><?php echo esc_textarea( $body ); ?></textarea>
+            <span class="nafcorp-ui-help"><?php esc_html_e( 'Up to 2,000 characters. {first_name}, {name} and {email} are filled in with the visitor’s details.', 'plug-chatbot' ); ?></span>
+        </p>
+        <?php
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_render_replies_settings' ) ) {
+    function nafcorp_inbox_render_replies_settings() {
+        $replies = nafcorp_inbox_saved_replies();
+        ?>
+        <div class="nafcorp-ui-card">
+            <?php nafcorp_app_card_head( 'messageCircle', __( 'Saved replies', 'plug-chatbot' ), __( 'Ready-made answers your team can insert while replying in Conversations. Click “Saved replies” next to the reply box, or type / at its start.', 'plug-chatbot' ) ); ?>
+            <details class="nafcorp-ui-add"<?php echo $replies ? '' : ' open'; ?>>
+                <summary class="nafcorp-ui-btn nafcorp-ui-btn-primary"><?php esc_html_e( '+ Add a saved reply', 'plug-chatbot' ); ?></summary>
+                <?php nafcorp_inbox_settings_form( 'reply_save', 'nafcorp-ui-add-form' ); ?>
+                    <input type="hidden" name="reply_id" value="0">
+                    <?php nafcorp_inbox_reply_fields( 'nafcorp-reply-new' ); ?>
+                    <p><button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary"><?php esc_html_e( 'Save reply', 'plug-chatbot' ); ?></button></p>
+                </form>
+            </details>
+
+            <?php if ( ! $replies ) : ?>
+                <p class="nafcorp-ui-help"><?php esc_html_e( 'No saved replies yet. Add your first one, for example your refund policy or opening hours.', 'plug-chatbot' ); ?></p>
+            <?php else : ?>
+                <p class="nafcorp-ui-help">
+                    <?php
+                    /* translators: %s: number of saved replies. */
+                    echo esc_html( sprintf( __( '%s of 100 saved replies', 'plug-chatbot' ), number_format_i18n( count( $replies ) ) ) );
+                    ?>
+                </p>
+                <ul class="nafcorp-ui-reply-list">
+                    <?php foreach ( $replies as $reply ) : ?>
+                        <li>
+                            <div class="nafcorp-ui-reply-item">
+                                <div>
+                                    <strong><?php echo esc_html( $reply['title'] ); ?></strong>
+                                    <p><?php echo nl2br( esc_html( $reply['body'] ) ); ?></p>
+                                </div>
+                                <?php nafcorp_inbox_settings_form( 'reply_delete', 'nafcorp-ui-inline-form', __( 'Delete this saved reply?', 'plug-chatbot' ) ); ?>
+                                    <input type="hidden" name="reply_id" value="<?php echo (int) $reply['id']; ?>">
+                                    <button type="submit" class="nafcorp-ui-link-btn"><?php esc_html_e( 'Delete', 'plug-chatbot' ); ?></button>
+                                </form>
+                            </div>
+                            <details class="nafcorp-ui-edit">
+                                <summary><?php esc_html_e( 'Edit', 'plug-chatbot' ); ?></summary>
+                                <?php nafcorp_inbox_settings_form( 'reply_save', 'nafcorp-ui-add-form' ); ?>
+                                    <input type="hidden" name="reply_id" value="<?php echo (int) $reply['id']; ?>">
+                                    <?php nafcorp_inbox_reply_fields( 'nafcorp-reply-' . (int) $reply['id'], $reply['title'], $reply['body'] ); ?>
+                                    <p><button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary"><?php esc_html_e( 'Save changes', 'plug-chatbot' ); ?></button></p>
+                                </form>
+                            </details>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+        </div>
+        <?php
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_color_picker' ) ) {
+    function nafcorp_inbox_color_picker( $prefix, $selected ) {
+        $labels = array(
+            'red'    => __( 'Red', 'plug-chatbot' ),
+            'orange' => __( 'Orange', 'plug-chatbot' ),
+            'amber'  => __( 'Amber', 'plug-chatbot' ),
+            'green'  => __( 'Green', 'plug-chatbot' ),
+            'teal'   => __( 'Teal', 'plug-chatbot' ),
+            'blue'   => __( 'Blue', 'plug-chatbot' ),
+            'purple' => __( 'Purple', 'plug-chatbot' ),
+            'gray'   => __( 'Gray', 'plug-chatbot' ),
+        );
+        ?>
+        <fieldset class="nafcorp-ui-colors">
+            <legend class="screen-reader-text"><?php esc_html_e( 'Colour', 'plug-chatbot' ); ?></legend>
+            <?php foreach ( nafcorp_inbox_tag_colors() as $key => $hex ) : ?>
+                <label style="--tag:<?php echo esc_attr( $hex ); ?>" title="<?php echo esc_attr( $labels[ $key ] ); ?>">
+                    <input type="radio" name="color" value="<?php echo esc_attr( $key ); ?>" <?php checked( $selected, $key ); ?>>
+                    <span class="screen-reader-text"><?php echo esc_html( $labels[ $key ] ); ?></span>
+                </label>
+            <?php endforeach; ?>
+        </fieldset>
+        <?php
+        unset( $prefix );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_render_tags_settings' ) ) {
+    function nafcorp_inbox_render_tags_settings() {
+        $tags   = nafcorp_inbox_tags();
+        $usage  = nafcorp_inbox_tag_usage();
+        $colors = nafcorp_inbox_tag_colors();
+        ?>
+        <div class="nafcorp-ui-card">
+            <?php nafcorp_app_card_head( 'tag', __( 'Conversation tags', 'plug-chatbot' ), __( 'Labels your team puts on conversations, such as “Refund” or “Billing”, to sort them and find them again. Visitors never see them.', 'plug-chatbot' ) ); ?>
+            <?php nafcorp_inbox_settings_form( 'tag_save', 'nafcorp-ui-tag-add' ); ?>
+                <input type="hidden" name="tag_id" value="0">
+                <label class="screen-reader-text" for="nafcorp-tag-new"><?php esc_html_e( 'New tag name', 'plug-chatbot' ); ?></label>
+                <input type="text" id="nafcorp-tag-new" name="name" maxlength="40" required placeholder="<?php esc_attr_e( 'New tag name, for example Refund', 'plug-chatbot' ); ?>">
+                <?php nafcorp_inbox_color_picker( 'new', array_keys( $colors )[ count( $tags ) % count( $colors ) ] ); ?>
+                <button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary"><?php esc_html_e( 'Add tag', 'plug-chatbot' ); ?></button>
+            </form>
+
+            <?php if ( ! $tags ) : ?>
+                <p class="nafcorp-ui-help"><?php esc_html_e( 'No tags yet. Add a few your team will use often, for example Refund, Billing and Technical issue.', 'plug-chatbot' ); ?></p>
+            <?php else : ?>
+                <p class="nafcorp-ui-help">
+                    <?php
+                    /* translators: %s: number of tags. */
+                    echo esc_html( sprintf( __( '%s of 50 tags', 'plug-chatbot' ), number_format_i18n( count( $tags ) ) ) );
+                    ?>
+                </p>
+                <ul class="nafcorp-ui-tag-list">
+                    <?php foreach ( $tags as $tag ) : ?>
+                        <?php $used = $usage[ (int) $tag['id'] ] ?? 0; ?>
+                        <li>
+                            <div class="nafcorp-ui-tag-row">
+                                <span class="nafcorp-ui-tag" style="--tag:<?php echo esc_attr( $colors[ $tag['color'] ] ?? $colors['blue'] ); ?>"><?php echo esc_html( $tag['name'] ); ?></span>
+                                <a class="nafcorp-ui-tag-used" href="<?php echo esc_url( nafcorp_inbox_url( array( 'tag' => (int) $tag['id'] ) ) ); ?>">
+                                    <?php
+                                    /* translators: %s: number of conversations. */
+                                    echo esc_html( sprintf( _n( '%s chat', '%s chats', $used, 'plug-chatbot' ), number_format_i18n( $used ) ) );
+                                    ?>
+                                </a>
+                                <details class="nafcorp-ui-edit">
+                                    <summary><?php esc_html_e( 'Edit', 'plug-chatbot' ); ?></summary>
+                                    <?php nafcorp_inbox_settings_form( 'tag_save', 'nafcorp-ui-tag-add' ); ?>
+                                        <input type="hidden" name="tag_id" value="<?php echo (int) $tag['id']; ?>">
+                                        <label class="screen-reader-text" for="nafcorp-tag-<?php echo (int) $tag['id']; ?>"><?php esc_html_e( 'Tag name', 'plug-chatbot' ); ?></label>
+                                        <input type="text" id="nafcorp-tag-<?php echo (int) $tag['id']; ?>" name="name" maxlength="40" required value="<?php echo esc_attr( $tag['name'] ); ?>">
+                                        <?php nafcorp_inbox_color_picker( (string) $tag['id'], $tag['color'] ); ?>
+                                        <button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary"><?php esc_html_e( 'Save', 'plug-chatbot' ); ?></button>
+                                    </form>
+                                </details>
+                                <?php
+                                /* translators: %s: number of conversations. */
+                                $confirm = $used > 0 ? sprintf( _n( 'Delete this tag? It is removed from %s chat.', 'Delete this tag? It is removed from %s chats.', $used, 'plug-chatbot' ), number_format_i18n( $used ) ) : __( 'Delete this tag?', 'plug-chatbot' );
+                                nafcorp_inbox_settings_form( 'tag_delete', 'nafcorp-ui-inline-form', $confirm );
+                                ?>
+                                    <input type="hidden" name="tag_id" value="<?php echo (int) $tag['id']; ?>">
+                                    <button type="submit" class="nafcorp-ui-link-btn"><?php esc_html_e( 'Delete', 'plug-chatbot' ); ?></button>
+                                </form>
+                            </div>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+        </div>
+        <?php
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_settings_run' ) ) {
+    /**
+     * Saved reply / tag actions from the Settings page.
+     *
+     * @return array{tab: string, notice: string, error?: string}
+     */
+    function nafcorp_inbox_settings_run( $do, $post ) {
+        $text = static function ( $key, $multiline = false ) use ( $post ) {
+            if ( ! isset( $post[ $key ] ) || is_array( $post[ $key ] ) ) {
+                return '';
+            }
+            $value = wp_unslash( $post[ $key ] );
+            return $multiline ? sanitize_textarea_field( $value ) : sanitize_text_field( $value );
+        };
+        switch ( $do ) {
+            case 'reply_save':
+                $r = nafcorp_inbox_save_reply( absint( $post['reply_id'] ?? 0 ), $text( 'title' ), $text( 'body', true ) );
+                return is_wp_error( $r ) ? array( 'tab' => 'replies', 'notice' => 'invalid', 'error' => $r->get_error_message() ) : array( 'tab' => 'replies', 'notice' => 'reply_saved' );
+            case 'reply_delete':
+                return array( 'tab' => 'replies', 'notice' => nafcorp_inbox_delete_reply( absint( $post['reply_id'] ?? 0 ) ) ? 'reply_deleted' : 'error' );
+            case 'tag_save':
+                $id = absint( $post['tag_id'] ?? 0 );
+                $r  = $id > 0 ? nafcorp_inbox_update_tag( $id, $text( 'name' ), $text( 'color' ) ) : nafcorp_inbox_create_tag( $text( 'name' ), $text( 'color' ) );
+                return is_wp_error( $r ) ? array( 'tab' => 'tags', 'notice' => 'invalid', 'error' => $r->get_error_message() ) : array( 'tab' => 'tags', 'notice' => 'tag_saved' );
+            case 'tag_delete':
+                return array( 'tab' => 'tags', 'notice' => nafcorp_inbox_delete_tag( absint( $post['tag_id'] ?? 0 ) ) ? 'tag_deleted' : 'error' );
+        }
+        return array( 'tab' => 'replies', 'notice' => 'error' );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_settings_handle_post' ) ) {
+    function nafcorp_inbox_settings_handle_post() {
+        if ( ! current_user_can( nafcorp_inbox_capability() ) ) {
+            wp_die( esc_html__( 'You are not allowed to do this.', 'plug-chatbot' ), '', array( 'response' => 403 ) );
+        }
+        check_admin_referer( 'nafcorp_inbox_settings', 'nafcorp_inbox_settings_nonce' );
+        $do     = isset( $_POST['do'] ) ? sanitize_key( wp_unslash( $_POST['do'] ) ) : '';
+        $result = nafcorp_inbox_settings_run( $do, $_POST );
+        if ( ! empty( $result['error'] ) ) {
+            set_transient( 'nafcorp_inbox_err_' . get_current_user_id(), $result['error'], MINUTE_IN_SECONDS );
+        }
+        wp_safe_redirect( nafcorp_app_url( 'nafcorp-ai-intake-site-settings', array( 'tab' => $result['tab'], 'nafcorp_notice' => $result['notice'] ) ) );
+        exit;
+    }
+}
+add_action( 'admin_post_nafcorp_inbox_settings', 'nafcorp_inbox_settings_handle_post' );
