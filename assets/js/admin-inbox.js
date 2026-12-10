@@ -55,6 +55,25 @@
 		} );
 	} );
 
+	/* ---------- fill the screen down to the bottom */
+	var shell = document.querySelector( '.nafcorp-ib' );
+	function fitHeight() {
+		if ( ! shell ) {
+			return;
+		}
+		var top = shell.getBoundingClientRect().top + window.scrollY;
+		var h = Math.max( 520, window.innerHeight - top - 16 );
+		shell.style.setProperty( '--nafcorp-ib-h', h + 'px' );
+	}
+	fitHeight();
+	window.addEventListener( 'resize', fitHeight );
+	document.addEventListener( 'click', function ( e ) {
+		// A closed notice moves the inbox up.
+		if ( e.target.closest && e.target.closest( '.notice-dismiss' ) ) {
+			window.setTimeout( fitHeight, 50 );
+		}
+	} );
+
 	/* ---------- thread */
 	var thread = document.querySelector( '[data-inbox-thread]' );
 	var lastId = parseInt( cfg.lastId, 10 ) || 0;

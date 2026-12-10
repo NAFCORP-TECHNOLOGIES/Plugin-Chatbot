@@ -4319,8 +4319,8 @@
 .nafcorp-ib {
 	display: grid;
 	grid-template-columns: minmax(270px, 300px) minmax(0, 1fr) minmax(260px, 290px);
-	height: calc(100vh - 170px);
-	min-height: 620px;
+	height: var(--nafcorp-ib-h, calc(100vh - 170px));
+	min-height: 520px;
 	margin-top: 12px;
 	overflow: hidden;
 	border: 1px solid var(--nafcorp-ui-line);
@@ -5367,7 +5367,7 @@
 
 	.nafcorp-ib-list,
 	.nafcorp-ib-thread {
-		height: calc(100vh - 170px);
+		height: var(--nafcorp-ib-h, calc(100vh - 170px));
 		min-height: 560px;
 	}
 
@@ -5441,4 +5441,13 @@
 	border-radius: 8px;
 	font-size: 12.5px;
 	line-height: 32px;
+}
+
+/* The inbox fills the screen down to the bottom, like the app. */
+body:has(.nafcorp-ib) #wpfooter {
+	display: none;
+}
+
+body:has(.nafcorp-ib) #wpbody-content {
+	padding-bottom: 0;
 }
