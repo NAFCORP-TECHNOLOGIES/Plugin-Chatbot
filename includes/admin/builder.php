@@ -1394,12 +1394,63 @@ if ( ! function_exists( 'nafcorp_site_settings_key_field' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_site_settings_render_check' ) ) {
+    /**
+     * Small "Setup check" list next to the AI card on the Settings page.
+     */
+    function nafcorp_site_settings_render_check( $live ) {
+        $ai_ready = '' !== nafcorp_get_own_openai_api_key() || '' !== nafcorp_get_xai_api_key_plain() || nafcorp_platform_connected();
+        $items    = array(
+            array( $ai_ready, __( 'AI can answer', 'plug-chatbot' ), '' ),
+            array( '' !== (string) ( $live['openai_vector_store_id'] ?? '' ) || '' !== (string) ( $live['xai_collection_id'] ?? '' ), __( 'Knowledge files added', 'plug-chatbot' ), nafcorp_app_knowledge_url() ),
+            array( (int) ( $live['rate_limit_per_minute'] ?? 20 ) > 0 && (int) ( $live['daily_message_cap'] ?? 1000 ) > 0, __( 'Spam limits on', 'plug-chatbot' ), nafcorp_app_url( 'nafcorp-ai-intake-site-settings', array( 'tab' => 'limits' ) ) ),
+        );
+        $done = count( array_filter( wp_list_pluck( $items, 0 ) ) );
+        ?>
+        <aside class="nafcorp-ui-card nafcorp-ui-setup-check">
+            <?php nafcorp_app_card_head( 'checkCircle', __( 'Setup check', 'plug-chatbot' ) ); ?>
+            <p class="nafcorp-ui-setup-count">
+                <?php
+                /* translators: 1: steps done, 2: all steps. */
+                echo esc_html( sprintf( __( '%1$d of %2$d done', 'plug-chatbot' ), $done, count( $items ) ) );
+                ?>
+            </p>
+            <div class="nafcorp-ui-meter-bar"><span style="width:<?php echo (int) round( $done * 100 / count( $items ) ); ?>%"></span></div>
+            <ul>
+                <?php foreach ( $items as $item ) : ?>
+                    <li class="<?php echo $item[0] ? 'is-done' : ''; ?>">
+                        <span class="nafcorp-ui-setup-dot" aria-hidden="true"></span>
+                        <?php if ( ! $item[0] && $item[2] ) : ?>
+                            <a href="<?php echo esc_url( $item[2] ); ?>"><?php echo esc_html( $item[1] ); ?></a>
+                        <?php else : ?>
+                            <span><?php echo esc_html( $item[1] ); ?></span>
+                        <?php endif; ?>
+                        <span class="screen-reader-text"><?php echo $item[0] ? esc_html__( '(done)', 'plug-chatbot' ) : esc_html__( '(not done)', 'plug-chatbot' ); ?></span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+            <p class="nafcorp-ui-help"><?php esc_html_e( 'Your own key is always used first. Without one, PluginChatBot AI answers within its free limit.', 'plug-chatbot' ); ?></p>
+        </aside>
+        <?php
+    }
+}
+
 if ( ! function_exists( 'nafcorp_app_render_site_settings' ) ) {
     function nafcorp_app_render_site_settings() {
         if ( ! current_user_can( 'manage_options' ) ) {
             return;
         }
         $live = nafcorp_live_settings_raw();
+        $tabs = array(
+            'ai'     => array( 'sparkles', __( 'AI service', 'plug-chatbot' ) ),
+            'keys'   => array( 'zap', __( 'Your own AI keys', 'plug-chatbot' ) ),
+            'limits' => array( 'alertCircle', __( 'Limits', 'plug-chatbot' ) ),
+        );
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only tab choice.
+        $tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'ai';
+        if ( ! isset( $tabs[ $tab ] ) ) {
+            $tab = 'ai';
+        }
         nafcorp_app_open_page(
             'nafcorp-ai-intake-site-settings',
             array(
@@ -1411,45 +1462,73 @@ if ( ! function_exists( 'nafcorp_app_render_site_settings' ) ) {
         );
         ?>
         <p class="nafcorp-ui-intro"><?php esc_html_e( 'These settings are shared by every template on this site.', 'plug-chatbot' ); ?></p>
-        <div class="nafcorp-ui-site-settings">
-            <?php nafcorp_platform_render_card(); ?>
+        <div class="nafcorp-ui-settings-layout">
+            <nav class="nafcorp-ui-settings-nav" aria-label="<?php esc_attr_e( 'Settings sections', 'plug-chatbot' ); ?>">
+                <?php foreach ( $tabs as $key => $item ) : ?>
+                    <a class="<?php echo $key === $tab ? 'is-active' : ''; ?>" href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-site-settings', array( 'tab' => $key ) ) ); ?>"<?php echo $key === $tab ? ' aria-current="page"' : ''; ?>>
+                        <?php echo nafcorp_app_icon( $item[0], 16 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
+                        <span><?php echo esc_html( $item[1] ); ?></span>
+                    </a>
+                <?php endforeach; ?>
+            </nav>
+
+            <div class="nafcorp-ui-settings-main">
+                <?php if ( 'ai' === $tab ) : ?>
+                    <div class="nafcorp-ui-settings-split">
+                        <?php nafcorp_platform_render_card(); ?>
+                        <?php nafcorp_site_settings_render_check( $live ); ?>
+                    </div>
+                <?php else : ?>
+                    <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
+                        <input type="hidden" name="action" value="nafcorp_site_settings_save">
+                        <input type="hidden" name="section" value="<?php echo esc_attr( $tab ); ?>">
+                        <?php wp_nonce_field( 'nafcorp_site_settings_save', 'nafcorp_site_nonce' ); ?>
+
+                        <?php if ( 'keys' === $tab ) : ?>
+                            <div class="nafcorp-ui-card">
+                                <?php nafcorp_app_card_head( 'zap', __( 'Your own AI keys', 'plug-chatbot' ), __( 'Optional. With your own key there is no message limit and you pay your AI service directly. Keys are encrypted and never shown again.', 'plug-chatbot' ) ); ?>
+                                <div class="nafcorp-ui-fields nafcorp-ui-fields-2">
+                                    <?php
+                                    nafcorp_site_settings_key_field( 'openai_api_key', 'remove_openai_api_key', __( 'OpenAI API key', 'plug-chatbot' ), '' !== nafcorp_get_own_openai_api_key(), __( 'For replies, knowledge files, content safety and voice.', 'plug-chatbot' ), 'https://platform.openai.com/api-keys' );
+                                    nafcorp_site_settings_key_field( 'xai_api_key', 'remove_xai_api_key', __( 'xAI (Grok) API key', 'plug-chatbot' ), '' !== nafcorp_get_xai_api_key_plain(), __( 'For replies with Grok.', 'plug-chatbot' ), 'https://console.x.ai/' );
+                                    nafcorp_site_settings_key_field( 'xai_management_api_key', 'remove_xai_management_api_key', __( 'xAI Management API key', 'plug-chatbot' ), '' !== nafcorp_get_xai_management_api_key_plain(), __( 'Only needed to upload or remove knowledge files in your Grok account.', 'plug-chatbot' ) );
+                                    ?>
+                                </div>
+                                <div class="nafcorp-ui-settings-foot">
+                                    <p class="nafcorp-ui-help"><?php esc_html_e( 'Choose the AI service and model for each chatbot in AI Builder → Behaviour.', 'plug-chatbot' ); ?></p>
+                                    <button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary"><?php esc_html_e( 'Save keys', 'plug-chatbot' ); ?></button>
+                                </div>
+                            </div>
+                        <?php else : ?>
+                            <div class="nafcorp-ui-card">
+                                <?php nafcorp_app_card_head( 'alertCircle', __( 'Limits', 'plug-chatbot' ), __( 'Protect your AI credit from spam and busy days. Enter 0 for no limit.', 'plug-chatbot' ), '', '', 'amber' ); ?>
+                                <div class="nafcorp-ui-fields nafcorp-ui-fields-3">
+                                    <p class="nafcorp-ui-field">
+                                        <label for="nafcorp-s-rate"><?php esc_html_e( 'Messages per visitor per minute', 'plug-chatbot' ); ?></label>
+                                        <input type="number" id="nafcorp-s-rate" name="rate_limit_per_minute" min="0" max="60" value="<?php echo (int) ( $live['rate_limit_per_minute'] ?? 20 ); ?>">
+                                        <span class="nafcorp-ui-help"><?php esc_html_e( 'Stops one visitor from flooding the chat.', 'plug-chatbot' ); ?></span>
+                                    </p>
+                                    <p class="nafcorp-ui-field">
+                                        <label for="nafcorp-s-site-rate"><?php esc_html_e( 'AI replies per minute (whole site)', 'plug-chatbot' ); ?></label>
+                                        <input type="number" id="nafcorp-s-site-rate" name="site_rate_limit_per_minute" min="0" max="1000" value="<?php echo (int) ( $live['site_rate_limit_per_minute'] ?? 60 ); ?>">
+                                        <span class="nafcorp-ui-help"><?php esc_html_e( 'All visitors together, in one minute.', 'plug-chatbot' ); ?></span>
+                                    </p>
+                                    <p class="nafcorp-ui-field">
+                                        <label for="nafcorp-s-daily"><?php esc_html_e( 'AI replies per day (whole site)', 'plug-chatbot' ); ?></label>
+                                        <input type="number" id="nafcorp-s-daily" name="daily_message_cap" min="0" max="100000" value="<?php echo (int) ( $live['daily_message_cap'] ?? 1000 ); ?>">
+                                        <span class="nafcorp-ui-help"><?php esc_html_e( 'After this, the chatbot asks visitors to come back tomorrow.', 'plug-chatbot' ); ?></span>
+                                    </p>
+                                </div>
+                                <div class="nafcorp-ui-settings-foot">
+                                    <span></span>
+                                    <button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary"><?php esc_html_e( 'Save limits', 'plug-chatbot' ); ?></button>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                    </form>
+                <?php endif; ?>
+            </div>
         </div>
-        <form class="nafcorp-ui-site-settings" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
-            <input type="hidden" name="action" value="nafcorp_site_settings_save">
-            <?php wp_nonce_field( 'nafcorp_site_settings_save', 'nafcorp_site_nonce' ); ?>
-
-            <div class="nafcorp-ui-card">
-                <?php nafcorp_app_card_head( 'zap', __( 'Your own AI keys', 'plug-chatbot' ), __( 'Optional. With your own key there is no message limit and you pay your AI service directly. Keys are encrypted and never shown again.', 'plug-chatbot' ) ); ?>
-                <div class="nafcorp-ui-fields">
-                    <?php
-                    nafcorp_site_settings_key_field( 'openai_api_key', 'remove_openai_api_key', __( 'OpenAI API key', 'plug-chatbot' ), '' !== nafcorp_get_own_openai_api_key(), __( 'For replies, knowledge files, content safety and voice.', 'plug-chatbot' ), 'https://platform.openai.com/api-keys' );
-                    nafcorp_site_settings_key_field( 'xai_api_key', 'remove_xai_api_key', __( 'xAI (Grok) API key', 'plug-chatbot' ), '' !== nafcorp_get_xai_api_key_plain(), __( 'For replies with Grok.', 'plug-chatbot' ), 'https://console.x.ai/' );
-                    nafcorp_site_settings_key_field( 'xai_management_api_key', 'remove_xai_management_api_key', __( 'xAI Management API key', 'plug-chatbot' ), '' !== nafcorp_get_xai_management_api_key_plain(), __( 'Only needed to upload or remove knowledge files in your Grok account.', 'plug-chatbot' ) );
-                    ?>
-                </div>
-                <p class="nafcorp-ui-help"><?php esc_html_e( 'Choose the AI service and model for each chatbot in AI Builder → Behaviour.', 'plug-chatbot' ); ?></p>
-            </div>
-
-            <div class="nafcorp-ui-card">
-                <?php nafcorp_app_card_head( 'alertCircle', __( 'Limits', 'plug-chatbot' ), __( 'Protect your AI credit from spam and busy days. Enter 0 for no limit.', 'plug-chatbot' ), '', '', 'amber' ); ?>
-                <div class="nafcorp-ui-fields nafcorp-ui-fields-3">
-                    <p class="nafcorp-ui-field">
-                        <label for="nafcorp-s-rate"><?php esc_html_e( 'Messages per visitor per minute', 'plug-chatbot' ); ?></label>
-                        <input type="number" id="nafcorp-s-rate" name="rate_limit_per_minute" min="0" max="60" value="<?php echo (int) ( $live['rate_limit_per_minute'] ?? 20 ); ?>">
-                    </p>
-                    <p class="nafcorp-ui-field">
-                        <label for="nafcorp-s-site-rate"><?php esc_html_e( 'AI replies per minute (whole site)', 'plug-chatbot' ); ?></label>
-                        <input type="number" id="nafcorp-s-site-rate" name="site_rate_limit_per_minute" min="0" max="1000" value="<?php echo (int) ( $live['site_rate_limit_per_minute'] ?? 60 ); ?>">
-                    </p>
-                    <p class="nafcorp-ui-field">
-                        <label for="nafcorp-s-daily"><?php esc_html_e( 'AI replies per day (whole site)', 'plug-chatbot' ); ?></label>
-                        <input type="number" id="nafcorp-s-daily" name="daily_message_cap" min="0" max="100000" value="<?php echo (int) ( $live['daily_message_cap'] ?? 1000 ); ?>">
-                    </p>
-                </div>
-            </div>
-
-            <p><button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary"><?php esc_html_e( 'Save settings', 'plug-chatbot' ); ?></button></p>
-        </form>
         <?php
         nafcorp_app_close_page();
     }
@@ -1462,19 +1541,29 @@ if ( ! function_exists( 'nafcorp_site_settings_handle_save' ) ) {
         }
         check_admin_referer( 'nafcorp_site_settings_save', 'nafcorp_site_nonce' );
 
-        nafcorp_save_api_keys_from_post();
+        // Each tab saves only its own fields; no section = both (older form).
+        $section = nafcorp_builder_post( 'section', '' );
+        if ( 'limits' !== $section ) {
+            nafcorp_save_api_keys_from_post();
+        }
 
-        $live = nafcorp_live_settings_raw();
-        $num  = static function ( $key, $default, $max ) {
-            $raw = nafcorp_builder_post( $key, (string) $default );
-            return ctype_digit( $raw ) ? min( $max, absint( $raw ) ) : $default;
-        };
-        $live['rate_limit_per_minute']      = $num( 'rate_limit_per_minute', 20, 60 );
-        $live['site_rate_limit_per_minute'] = $num( 'site_rate_limit_per_minute', 60, 1000 );
-        $live['daily_message_cap']          = $num( 'daily_message_cap', 1000, 100000 );
-        update_option( 'nafcorp_ai_intake_settings', $live );
+        if ( 'keys' !== $section ) {
+            $live = nafcorp_live_settings_raw();
+            $num  = static function ( $key, $default, $max ) {
+                $raw = nafcorp_builder_post( $key, (string) $default );
+                return ctype_digit( $raw ) ? min( $max, absint( $raw ) ) : $default;
+            };
+            $live['rate_limit_per_minute']      = $num( 'rate_limit_per_minute', 20, 60 );
+            $live['site_rate_limit_per_minute'] = $num( 'site_rate_limit_per_minute', 60, 1000 );
+            $live['daily_message_cap']          = $num( 'daily_message_cap', 1000, 100000 );
+            update_option( 'nafcorp_ai_intake_settings', $live );
+        }
 
-        wp_safe_redirect( nafcorp_app_url( 'nafcorp-ai-intake-site-settings', array( 'nafcorp_notice' => 'saved' ) ) );
+        $args = array( 'nafcorp_notice' => 'saved' );
+        if ( in_array( $section, array( 'keys', 'limits' ), true ) ) {
+            $args['tab'] = $section;
+        }
+        wp_safe_redirect( nafcorp_app_url( 'nafcorp-ai-intake-site-settings', $args ) );
         exit;
     }
 }

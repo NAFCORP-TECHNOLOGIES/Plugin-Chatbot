@@ -3299,3 +3299,170 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
+
+/* Settings page: left section menu + full-width content (like the app) */
+.nafcorp-ui-settings-layout {
+	display: grid;
+	grid-template-columns: 220px minmax(0, 1fr);
+	gap: 20px;
+	align-items: start;
+}
+
+.nafcorp-ui-settings-nav {
+	position: sticky;
+	top: 46px;
+	display: grid;
+	gap: 4px;
+	padding: 10px;
+	border: 1px solid var(--nafcorp-ui-border, #e4e4e7);
+	border-radius: 14px;
+	background: #fff;
+}
+
+.nafcorp-ui-settings-nav a {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	padding: 9px 12px;
+	border-radius: 9px;
+	color: #3c434a;
+	font-weight: 500;
+	text-decoration: none;
+}
+
+.nafcorp-ui-settings-nav a svg {
+	flex: none;
+	color: #8c8f94;
+}
+
+.nafcorp-ui-settings-nav a:hover {
+	background: #f6f7f7;
+	color: #1d2327;
+}
+
+.nafcorp-ui-settings-nav a.is-active {
+	background: #fdecea;
+	color: #d63027;
+	font-weight: 600;
+}
+
+.nafcorp-ui-settings-nav a.is-active svg {
+	color: #d63027;
+}
+
+.nafcorp-ui-settings-nav a:focus-visible {
+	outline: 2px solid #d63027;
+	outline-offset: 1px;
+	box-shadow: none;
+}
+
+.nafcorp-ui-settings-main {
+	display: grid;
+	gap: 16px;
+	min-width: 0;
+}
+
+.nafcorp-ui-settings-split {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 280px;
+	gap: 16px;
+	align-items: start;
+}
+
+.nafcorp-ui-settings-foot {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	justify-content: space-between;
+	margin-top: 8px;
+	padding-top: 14px;
+	border-top: 1px solid #f0f0f1;
+}
+
+.nafcorp-ui-settings-foot .nafcorp-ui-help {
+	margin: 0;
+}
+
+.nafcorp-ui-settings-main .nafcorp-ui-fields-2 {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px 18px;
+}
+
+.nafcorp-ui-setup-check .nafcorp-ui-setup-count {
+	margin: 0 0 6px;
+	color: #50575e;
+	font-weight: 600;
+}
+
+.nafcorp-ui-setup-check ul {
+	display: grid;
+	gap: 8px;
+	margin: 14px 0;
+}
+
+.nafcorp-ui-setup-check li {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	margin: 0;
+	color: #8c8f94;
+}
+
+.nafcorp-ui-setup-check li.is-done {
+	color: #1d2327;
+}
+
+.nafcorp-ui-setup-dot {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	border: 2px solid #c3c4c7;
+	border-radius: 50%;
+	box-sizing: border-box;
+}
+
+.nafcorp-ui-setup-check li.is-done .nafcorp-ui-setup-dot {
+	border-color: #1e8a4c;
+	background: #1e8a4c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 9px no-repeat;
+}
+
+.nafcorp-ui-setup-check .nafcorp-ui-help {
+	margin: 0;
+	padding: 10px 12px;
+	border-radius: 10px;
+	background: #f6f7f7;
+}
+
+@media (max-width: 1280px) {
+	.nafcorp-ui-settings-split {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 960px) {
+	.nafcorp-ui-settings-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.nafcorp-ui-settings-nav {
+		position: static;
+		display: flex;
+		overflow-x: auto;
+	}
+
+	.nafcorp-ui-settings-nav a {
+		white-space: nowrap;
+	}
+}
+
+@media (max-width: 600px) {
+	.nafcorp-ui-settings-main .nafcorp-ui-fields-2 {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.nafcorp-ui-settings-foot {
+		flex-direction: column;
+		align-items: stretch;
+	}
+}

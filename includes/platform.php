@@ -366,7 +366,7 @@ if ( ! function_exists( 'nafcorp_platform_render_card' ) ) {
                         <li><?php esc_html_e( 'You pay OpenAI directly', 'plug-chatbot' ); ?></li>
                         <li><?php esc_html_e( 'Always used first when saved', 'plug-chatbot' ); ?></li>
                     </ul>
-                    <a class="nafcorp-ui-btn<?php echo 'own' === $using ? ' is-quiet' : ''; ?>" href="#nafcorp-s-openai_api_key"><?php echo 'own' === $using ? esc_html__( 'Change key', 'plug-chatbot' ) : esc_html__( 'Add your key', 'plug-chatbot' ); ?></a>
+                    <a class="nafcorp-ui-btn<?php echo 'own' === $using ? ' is-quiet' : ''; ?>" href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-site-settings', array( 'tab' => 'keys' ) ) . '#nafcorp-s-openai_api_key' ); ?>"><?php echo 'own' === $using ? esc_html__( 'Change key', 'plug-chatbot' ) : esc_html__( 'Add your key', 'plug-chatbot' ); ?></a>
                 </div>
             </div>
 
