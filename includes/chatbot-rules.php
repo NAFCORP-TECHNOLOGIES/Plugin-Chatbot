@@ -44,6 +44,8 @@ if ( ! function_exists( 'nafcorp_builder_defaults' ) ) {
             'store_add_to_cart'    => true,
             'store_show_out_of_stock' => false,
             'store_offers'         => array(),
+            'person_enabled'       => false,
+            'person_message'       => '',
         );
     }
 }

@@ -983,6 +983,17 @@ if ( ! function_exists( 'nafcorp_builder_step_actions' ) ) {
             $custom[] = array( 'kind' => 'custom', 'enabled' => false, 'action' => 'collect_details', 'words' => array(), 'min_spend' => 0 );
         }
 
+        nafcorp_builder_card_open( 'users', __( 'Talk to a person', 'plug-chatbot' ), __( 'Shows a “Talk to a person” button in the chat. When a visitor clicks it, the AI stops answering and the chat waits for your team in Conversations → Waiting.', 'plug-chatbot' ), 'green' );
+        nafcorp_builder_switch( 'person_enabled', (bool) nafcorp_setting( $s, 'person_enabled' ), __( 'Show the “Talk to a person” button', 'plug-chatbot' ), __( 'Turn this on only when someone checks Conversations, so visitors are not left waiting. You can hand any chat back to the AI there.', 'plug-chatbot' ) );
+        ?>
+        <p class="nafcorp-ui-field" data-show-when="person_enabled=1">
+            <label for="nafcorp-b-person-message"><?php esc_html_e( 'Message the visitor sees', 'plug-chatbot' ); ?></label>
+            <textarea id="nafcorp-b-person-message" name="person_message" rows="2" maxlength="300" placeholder="<?php echo esc_attr( nafcorp_person_message_default() ); ?>"><?php echo esc_textarea( (string) nafcorp_setting( $s, 'person_message' ) ); ?></textarea>
+            <span class="nafcorp-ui-help"><?php esc_html_e( 'Up to 300 characters. Leave empty to use the text shown.', 'plug-chatbot' ); ?></span>
+        </p>
+        <?php
+        nafcorp_builder_card_close();
+
         nafcorp_builder_card_open( 'sparkles', __( 'Skills', 'plug-chatbot' ), __( 'When this happens, do that. The first rule that matches a message is used, for that message only.', 'plug-chatbot' ) );
         echo '<div class="nafcorp-ui-skills">';
         $row = 0;
@@ -1218,6 +1229,8 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $settings['visitor_capture_mode']    = nafcorp_sanitize_allowed_key( $text( 'visitor_capture_mode', 'chat' ), array( 'chat', 'form' ), 'chat' );
         $settings['visitor_capture_prompt']  = nafcorp_cut( $area( 'visitor_capture_prompt' ), 1000 );
         $settings['lead_score_enabled']      = $on( 'lead_score_enabled' );
+        $settings['person_enabled']          = $on( 'person_enabled' );
+        $settings['person_message']          = nafcorp_cut( trim( $area( 'person_message' ) ), 300 );
         $settings['qualifying_questions']    = nafcorp_clean_lines( $area( 'qualifying_questions' ), 3, 160 );
 
         // Memory.

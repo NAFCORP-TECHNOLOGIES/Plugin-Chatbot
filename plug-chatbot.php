@@ -1825,8 +1825,12 @@ if ( ! $nafcorp_pro_is_active ) :
                 'widgetHeight'            => $widget_height,
                 'pageGreeting'            => nafcorp_page_greeting_for_path( nafcorp_setting( $settings, 'page_greetings' ), $path ),
                 'memoryEnabled'           => nafcorp_memory_settings( $settings )['enabled'],
+                'personEnabled'           => (bool) nafcorp_setting( $settings, 'person_enabled' ) && nafcorp_saving_conversations(),
                 'strings'                 => array(
                     'chat_assistant'        => __( 'Chat assistant', 'plug-chatbot' ),
+                    'talk_to_person'        => __( 'Talk to a person', 'plug-chatbot' ),
+                    'with_team'             => __( 'You are chatting with our team.', 'plug-chatbot' ),
+                    'team_member'           => __( 'Team', 'plug-chatbot' ),
                     'status_online'         => __( 'Online', 'plug-chatbot' ),
                     'ai_voice_disclosure'   => __( 'AI-generated voice', 'plug-chatbot' ),
                     'fullscreen'            => __( 'Fullscreen', 'plug-chatbot' ),
@@ -2551,6 +2555,15 @@ if ( ! $nafcorp_pro_is_active ) :
             return;
         }
 
+        // A team member has this chat: save the message for them, no AI reply.
+        $team_conversation = function_exists( 'nafcorp_inbox_team_has_chat' ) ? nafcorp_inbox_team_has_chat() : 0;
+        if ( $team_conversation > 0 ) {
+            nafcorp_chat_history_add( 'user', $user_message );
+            nafcorp_inbox_visitor_waiting( $team_conversation );
+            wp_send_json_success( array( 'reply' => '', 'flow' => 'team', 'team' => true ) );
+            return;
+        }
+
         // ==================================================
         // GUARDRAILS
         // ==================================================
@@ -2587,7 +2600,7 @@ if ( ! $nafcorp_pro_is_active ) :
                 array(
                     'reply' => sprintf(
                         /* translators: %s: AI provider name. */
-                        __( '%s API key is not configured. Please set it in Settings → General & Keys.', 'plug-chatbot' ),
+                        __( '%s is not set up yet. The site owner can turn on AI in Plug ChatBot → Settings.', 'plug-chatbot' ),
                         $provider_label
                     ),
                 )
@@ -2602,7 +2615,7 @@ if ( ! $nafcorp_pro_is_active ) :
                 array(
                     'reply' => sprintf(
                         /* translators: %s: AI provider name. */
-                        __( '%s model is not selected or is not supported. Please update API Integrations.', 'plug-chatbot' ),
+                        __( '%s model is not selected or is not supported. Choose one in AI Builder → Behaviour.', 'plug-chatbot' ),
                         $provider_label
                     ),
                 )
@@ -4347,7 +4360,7 @@ if ( ! $nafcorp_pro_is_active ) :
         if ( 'xai' === $provider ) {
             $management_key = nafcorp_get_xai_management_api_key_plain();
             if ( '' === $management_key ) {
-                wp_send_json_error( array( 'error' => 'Add the xAI Management API Key in General & Keys before managing business files.' ) );
+                wp_send_json_error( array( 'error' => 'Add the xAI Management API Key in Plug ChatBot → Settings before managing business files.' ) );
                 return;
             }
 
@@ -4402,7 +4415,7 @@ if ( ! $nafcorp_pro_is_active ) :
         } else {
             $api_key = nafcorp_get_openai_api_key_plain();
             if ( '' === $api_key ) {
-                wp_send_json_error( array( 'error' => 'Connect your OpenAI API key in General & Keys first.' ) );
+                wp_send_json_error( array( 'error' => 'Connect your OpenAI API key in Plug ChatBot → Settings first.' ) );
                 return;
             }
 
@@ -4483,7 +4496,7 @@ if ( ! $nafcorp_pro_is_active ) :
         if ( 'xai' === $provider ) {
             $management_key = nafcorp_get_xai_management_api_key_plain();
             if ( '' === $management_key ) {
-                wp_send_json_error( array( 'error' => 'Add the xAI Management API Key in General & Keys before managing business files.' ) );
+                wp_send_json_error( array( 'error' => 'Add the xAI Management API Key in Plug ChatBot → Settings before managing business files.' ) );
                 return;
             }
 
@@ -4548,7 +4561,7 @@ if ( ! $nafcorp_pro_is_active ) :
         } else {
             $api_key = nafcorp_get_openai_api_key_plain();
             if ( '' === $api_key ) {
-                wp_send_json_error( array( 'error' => 'Connect your OpenAI API key in General & Keys first.' ) );
+                wp_send_json_error( array( 'error' => 'Connect your OpenAI API key in Plug ChatBot → Settings first.' ) );
                 return;
             }
 
@@ -4654,12 +4667,12 @@ if ( ! $nafcorp_pro_is_active ) :
             $management_key = nafcorp_get_xai_management_api_key_plain();
 
             if ( '' === $api_key ) {
-                wp_send_json_error( array( 'error' => 'Connect your Grok API key in General & Keys first.' ) );
+                wp_send_json_error( array( 'error' => 'Connect your Grok API key in Plug ChatBot → Settings first.' ) );
                 return;
             }
 
             if ( '' === $management_key ) {
-                wp_send_json_error( array( 'error' => 'Add the xAI Management API Key in General & Keys before managing business files.' ) );
+                wp_send_json_error( array( 'error' => 'Add the xAI Management API Key in Plug ChatBot → Settings before managing business files.' ) );
                 return;
             }
 
@@ -4780,7 +4793,7 @@ if ( ! $nafcorp_pro_is_active ) :
         } else {
             $api_key = nafcorp_get_openai_api_key_plain();
             if ( '' === $api_key ) {
-                wp_send_json_error( array( 'error' => 'Connect your OpenAI API key in General & Keys first.' ) );
+                wp_send_json_error( array( 'error' => 'Connect your OpenAI API key in Plug ChatBot → Settings first.' ) );
                 return;
             }
 
@@ -4938,11 +4951,11 @@ if ( ! $nafcorp_pro_is_active ) :
             $management_key = nafcorp_get_xai_management_api_key_plain();
 
             if ( '' === $api_key ) {
-                return new WP_Error( 'nafcorp_kb_upload', 'Connect your Grok API key in General & Keys first.' );
+                return new WP_Error( 'nafcorp_kb_upload', 'Connect your Grok API key in Plug ChatBot → Settings first.' );
             }
 
             if ( '' === $management_key ) {
-                return new WP_Error( 'nafcorp_kb_upload', 'Add the xAI Management API Key in General & Keys before uploading business files.' );
+                return new WP_Error( 'nafcorp_kb_upload', 'Add the xAI Management API Key in Plug ChatBot → Settings before uploading business files.' );
             }
 
             $collection_id = nafcorp_kb_get_xai_collection_id( true );
@@ -4987,7 +5000,7 @@ if ( ! $nafcorp_pro_is_active ) :
             $api_key = nafcorp_get_openai_api_key_plain();
 
             if ( '' === $api_key ) {
-                return new WP_Error( 'nafcorp_kb_upload', 'Connect your OpenAI API key in General & Keys first.' );
+                return new WP_Error( 'nafcorp_kb_upload', 'Connect your OpenAI API key in Plug ChatBot → Settings first.' );
             }
 
             $store_id = nafcorp_kb_get_vector_store_id( $api_key );
@@ -5057,7 +5070,7 @@ if ( ! $nafcorp_pro_is_active ) :
             $management_key = nafcorp_get_xai_management_api_key_plain();
 
             if ( '' === $management_key ) {
-                wp_send_json_error( array( 'error' => 'Add the xAI Management API Key in General & Keys first.' ) );
+                wp_send_json_error( array( 'error' => 'Add the xAI Management API Key in Plug ChatBot → Settings first.' ) );
                 return;
             }
 
@@ -5078,7 +5091,7 @@ if ( ! $nafcorp_pro_is_active ) :
             $api_key = nafcorp_get_openai_api_key_plain();
 
             if ( '' === $api_key ) {
-                wp_send_json_error( array( 'error' => 'Connect your OpenAI API key in General & Keys first.' ) );
+                wp_send_json_error( array( 'error' => 'Connect your OpenAI API key in Plug ChatBot → Settings first.' ) );
                 return;
             }
 
@@ -5124,7 +5137,7 @@ if ( ! $nafcorp_pro_is_active ) :
         if ( 'xai' === $provider ) {
             $management_key = nafcorp_get_xai_management_api_key_plain();
             if ( '' === $management_key ) {
-                wp_send_json_error( array( 'error' => 'Add the xAI Management API Key in General & Keys first.' ) );
+                wp_send_json_error( array( 'error' => 'Add the xAI Management API Key in Plug ChatBot → Settings first.' ) );
                 return;
             }
 
@@ -5202,7 +5215,7 @@ if ( ! $nafcorp_pro_is_active ) :
             $management_key = nafcorp_get_xai_management_api_key_plain();
 
             if ( '' === $api_key ) {
-                wp_send_json_error( array( 'error' => 'Connect your Grok API key in General & Keys first.' ) );
+                wp_send_json_error( array( 'error' => 'Connect your Grok API key in Plug ChatBot → Settings first.' ) );
                 return;
             }
 
@@ -5220,7 +5233,7 @@ if ( ! $nafcorp_pro_is_active ) :
         } else {
             $api_key = nafcorp_get_openai_api_key_plain();
             if ( '' === $api_key ) {
-                wp_send_json_error( array( 'error' => 'Connect your OpenAI API key in General & Keys first.' ) );
+                wp_send_json_error( array( 'error' => 'Connect your OpenAI API key in Plug ChatBot → Settings first.' ) );
                 return;
             }
 

@@ -67,6 +67,8 @@ if ( ! function_exists( 'nafcorp_template_keys' ) ) {
             'fallback_message',
             'business_profile',
             'lead_score_enabled',
+            'person_enabled',
+            'person_message',
             'qualifying_questions',
             'skills',
             'install_mode',

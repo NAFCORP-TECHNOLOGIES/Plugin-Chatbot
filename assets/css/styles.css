@@ -1581,3 +1581,60 @@ body.nafcorp-chat-fullscreen .nafcorp-footer-controls {
 #nafcorp-chat-widget.light-mode .nafcorp-store-stock {
     color: #b32d2e;
 }
+
+/* Team replies (Conversations inbox) */
+.nafcorp-message.bot.agent {
+    border-color: var(--nafcorp-accent-primary);
+}
+
+.nafcorp-agent-name {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--nafcorp-accent-primary);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.nafcorp-team-banner {
+    margin: 0 16px 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--nafcorp-accent-subtle);
+    color: var(--nafcorp-accent-primary);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.nafcorp-person-bar {
+    display: flex;
+    justify-content: center;
+    padding: 0 16px 8px;
+}
+
+.nafcorp-person-btn {
+    padding: 6px 14px !important;
+    border: 1px solid var(--nafcorp-glass-border) !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    color: var(--nafcorp-text-primary) !important;
+    font-size: 12px !important;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.nafcorp-person-btn:hover,
+.nafcorp-person-btn:focus-visible {
+    border-color: var(--nafcorp-accent-primary) !important;
+    color: var(--nafcorp-accent-primary) !important;
+}
+
+.nafcorp-person-btn:focus-visible {
+    outline: 2px solid var(--nafcorp-accent-primary);
+    outline-offset: 2px;
+}
+
+.nafcorp-person-btn[disabled] {
+    opacity: 0.6;
+    cursor: wait;
+}

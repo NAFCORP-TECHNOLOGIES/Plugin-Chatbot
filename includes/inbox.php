@@ -127,7 +127,7 @@ if ( ! function_exists( 'nafcorp_inbox_add_message' ) ) {
      *
      * @return int Message ID, 0 on failure.
      */
-    function nafcorp_inbox_add_message( $conversation_id, $sender, $body, $user_id = 0 ) {
+    function nafcorp_inbox_add_message( $conversation_id, $sender, $body, $user_id = 0, $flag = '' ) {
         global $wpdb;
         $body = trim( (string) $body );
         if ( '' === $body || ! in_array( $sender, array( 'agent', 'system' ), true ) ) {
@@ -141,9 +141,10 @@ if ( ! function_exists( 'nafcorp_inbox_add_message' ) ) {
                 'sender'          => $sender,
                 'user_id'         => absint( $user_id ),
                 'body'            => $body,
+                'flag'            => sanitize_key( (string) $flag ),
                 'created_at'      => $now,
             ),
-            array( '%d', '%s', '%d', '%s', '%s' )
+            array( '%d', '%s', '%d', '%s', '%s', '%s' )
         );
         if ( ! $ok ) {
             return 0;
@@ -334,7 +335,7 @@ if ( ! function_exists( 'nafcorp_inbox_messages_after' ) ) {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         $rows = $wpdb->get_results(
             $wpdb->prepare(
-                'SELECT id, sender, user_id, body, created_at FROM %i WHERE conversation_id = %d AND id > %d ORDER BY id ASC LIMIT %d',
+                'SELECT id, sender, user_id, body, flag, created_at FROM %i WHERE conversation_id = %d AND id > %d ORDER BY id ASC LIMIT %d',
                 nafcorp_table( 'messages' ),
                 absint( $id ),
                 absint( $after_id ),
@@ -580,3 +581,125 @@ add_action(
         }
     }
 );
+
+/* ------------------------------------------------------------------ widget: live team replies */
+
+if ( ! function_exists( 'nafcorp_person_message_default' ) ) {
+    function nafcorp_person_message_default() {
+        return __( 'Thanks. Someone from our team will reply here as soon as they can. You can keep this chat open or come back to this page later.', 'plug-chatbot' );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_visitor_payload' ) ) {
+    /**
+     * What the widget needs: team replies and notes newer than $after in the
+     * visitor's open conversation.
+     *
+     * @param int $known_conversation The conversation the widget last saw.
+     * @param int $after              Last message ID the widget saw.
+     */
+    function nafcorp_inbox_visitor_payload( $known_conversation, $after ) {
+        $id = nafcorp_current_conversation_id( false );
+        if ( $id <= 0 ) {
+            return array( 'conversation' => 0, 'team' => false, 'messages' => array(), 'lastId' => 0 );
+        }
+        $conversation = nafcorp_inbox_get( $id );
+        if ( ! $conversation ) {
+            return array( 'conversation' => 0, 'team' => false, 'messages' => array(), 'lastId' => 0 );
+        }
+        // A different conversation than the widget knew: everything in it is new.
+        $after = ( (int) $known_conversation === $id ) ? absint( $after ) : 0;
+        $rows  = nafcorp_inbox_messages_after( $id, $after, 100 );
+        $out   = array();
+        $last  = $after;
+        foreach ( $rows as $row ) {
+            $last = max( $last, (int) $row['id'] );
+            if ( 'agent' === $row['sender'] ) {
+                $out[] = array( 'id' => (int) $row['id'], 'sender' => 'agent', 'who' => nafcorp_inbox_agent_name( (int) $row['user_id'] ), 'body' => (string) $row['body'] );
+            } elseif ( 'system' === $row['sender'] && $after > 0 && 'team_only' !== $row['flag'] ) {
+                // Lines like "Sam joined the chat." (older ones are not replayed).
+                $out[] = array( 'id' => (int) $row['id'], 'sender' => 'system', 'who' => '', 'body' => (string) $row['body'] );
+            }
+        }
+        return array(
+            'conversation' => $id,
+            'team'         => 0 === (int) $conversation['ai_enabled'],
+            'messages'     => $out,
+            'lastId'       => $last,
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_visitor_poll' ) ) {
+    /**
+     * Widget poll (every few seconds while the chat is open). One indexed
+     * query on the visitor's own conversation; nothing is written.
+     */
+    function nafcorp_inbox_visitor_poll() {
+        check_ajax_referer( 'nafcorp_chat_nonce', 'nonce' );
+        if ( ! nafcorp_rate_limit_check( 'chat_poll', 40, 60 ) ) {
+            wp_send_json_error( array( 'error' => 'slow_down' ), 429 );
+        }
+        $conv  = isset( $_POST['conv'] ) ? absint( $_POST['conv'] ) : 0;
+        $after = isset( $_POST['after'] ) ? absint( $_POST['after'] ) : 0;
+        wp_send_json_success( nafcorp_inbox_visitor_payload( $conv, $after ) );
+    }
+}
+add_action( 'wp_ajax_nafcorp_chat_poll', 'nafcorp_inbox_visitor_poll' );
+add_action( 'wp_ajax_nopriv_nafcorp_chat_poll', 'nafcorp_inbox_visitor_poll' );
+
+if ( ! function_exists( 'nafcorp_inbox_request_person' ) ) {
+    /**
+     * The visitor asks for a person: the AI stops and the chat waits for the team.
+     *
+     * @return array|WP_Error
+     */
+    function nafcorp_inbox_request_person() {
+        $settings = get_option( 'nafcorp_ai_intake_settings', array() );
+        if ( ! nafcorp_setting( $settings, 'person_enabled' ) ) {
+            return new WP_Error( 'off', __( 'This is not available right now.', 'plug-chatbot' ) );
+        }
+        if ( ! nafcorp_saving_conversations() ) {
+            return new WP_Error( 'off', __( 'This is not available right now.', 'plug-chatbot' ) );
+        }
+        $id = nafcorp_current_conversation_id( true );
+        if ( $id <= 0 ) {
+            return new WP_Error( 'failed', __( 'Please try again.', 'plug-chatbot' ) );
+        }
+        $conversation = nafcorp_inbox_get( $id );
+        $message      = trim( (string) nafcorp_setting( $settings, 'person_message' ) );
+        $message      = '' !== $message ? $message : nafcorp_person_message_default();
+        if ( 0 !== (int) $conversation['ai_enabled'] ) {
+            nafcorp_inbox_update(
+                $id,
+                array(
+                    'handled_by'     => 'team',
+                    'ai_enabled'     => 0,
+                    'handoff_reason' => 'asked',
+                )
+            );
+            nafcorp_inbox_add_message( $id, 'system', __( 'The visitor asked to talk to a person.', 'plug-chatbot' ), 0, 'team_only' );
+        }
+        nafcorp_inbox_visitor_waiting( $id );
+        return array(
+            'conversation' => $id,
+            'message'      => $message,
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_ajax_request_person' ) ) {
+    function nafcorp_inbox_ajax_request_person() {
+        check_ajax_referer( 'nafcorp_chat_nonce', 'nonce' );
+        if ( ! nafcorp_rate_limit_check( 'chat_person', 5, 60 ) ) {
+            wp_send_json_error( array( 'error' => __( 'Too many requests. Please wait.', 'plug-chatbot' ) ), 429 );
+        }
+        $result = nafcorp_inbox_request_person();
+        if ( is_wp_error( $result ) ) {
+            wp_send_json_error( array( 'error' => $result->get_error_message() ), 400 );
+        }
+        wp_send_json_success( $result );
+    }
+}
+add_action( 'wp_ajax_nafcorp_chat_person', 'nafcorp_inbox_ajax_request_person' );
+add_action( 'wp_ajax_nopriv_nafcorp_chat_person', 'nafcorp_inbox_ajax_request_person' );

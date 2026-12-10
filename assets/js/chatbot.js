@@ -554,6 +554,11 @@ jQuery(document).ready(function($) {
                 inputBox.focus();
             }, 400);
 
+            // Team replies sent while the chat was closed or on another page.
+            if (typeof pollTeam === 'function') {
+                setTimeout(pollTeam, 700);
+            }
+
             // Visitor Capture (Popup Form mode): on open, ensure visitor is identified before enabling chat
             if (visitorCaptureEnabled && visitorCaptureMode === 'form') {
                 checkVisitorCaptureStatusAndMaybeShow();
@@ -1049,9 +1054,17 @@ function showTypingIndicator() {
             return;
         }
 
+        // A team member has the chat: no AI reply, their answer arrives by polling.
+        if (response.data && response.data.flow === 'team') {
+            setTeamMode(true);
+            scheduleTeamPoll(1500);
+            return;
+        }
+
         // ✅ Normal success flow
         addMessage(response.data.reply, 'bot');
         renderStoreExtras(response.data);
+        scheduleTeamPoll(teamMode ? 1500 : 8000);
 
         if (response.data.audio_url) {
             playTtsAudio(response.data.audio_url);
@@ -1098,6 +1111,134 @@ function showTypingIndicator() {
 
     });
 }
+
+    // ============================================
+    // TEAM REPLIES (Conversations inbox)
+    // ============================================
+    const TEAM_KEY = 'nafcorp_team_seen';
+    let teamMode = false;
+    let teamTimer = null;
+    let teamBusy = false;
+
+    function teamSeen() {
+        try {
+            const v = JSON.parse(window.sessionStorage.getItem(TEAM_KEY) || '{}');
+            return { c: parseInt(v.c, 10) || 0, id: parseInt(v.id, 10) || 0 };
+        } catch (e) {
+            return { c: 0, id: 0 };
+        }
+    }
+
+    function saveTeamSeen(c, id) {
+        try {
+            window.sessionStorage.setItem(TEAM_KEY, JSON.stringify({ c: c, id: id }));
+        } catch (e) {}
+    }
+
+    const personBar = $('<div class="nafcorp-person-bar"></div>');
+    const personBtn = $('<button type="button" class="nafcorp-person-btn"></button>').text(t('talk_to_person', 'Talk to a person'));
+    const teamBanner = $('<div class="nafcorp-team-banner" role="status"></div>').text(t('with_team', 'You are chatting with our team.')).hide();
+    personBar.append(personBtn);
+    chatBox.after(teamBanner);
+    if (config.personEnabled) {
+        teamBanner.after(personBar);
+    }
+
+    function setTeamMode(on) {
+        teamMode = !!on;
+        teamBanner.toggle(teamMode);
+        personBar.toggle(!teamMode && !!config.personEnabled);
+    }
+
+    function addTeamMessage(m) {
+        if (chatBox.find('[data-team-id="' + m.id + '"]').length) {
+            return;
+        }
+        if (m.sender === 'system') {
+            addMessage(m.body, 'system').attr('data-team-id', m.id);
+            return;
+        }
+        const msg = addMessage(m.body, 'bot').addClass('agent').attr('data-team-id', m.id);
+        msg.prepend($('<span class="nafcorp-agent-name"></span>').text((m.who || t('team_member', 'Team')) + ' · ' + t('team_member', 'Team')));
+    }
+
+    function stopTeamPoll() {
+        if (teamTimer) {
+            window.clearTimeout(teamTimer);
+            teamTimer = null;
+        }
+    }
+
+    function scheduleTeamPoll(delay) {
+        stopTeamPoll();
+        teamTimer = window.setTimeout(pollTeam, delay);
+    }
+
+    function pollTeam() {
+        teamTimer = null;
+        if (teamBusy) {
+            return;
+        }
+        // Closed chat and the AI answering: nothing to wait for.
+        if (!isChatOpen && !teamMode) {
+            return;
+        }
+        if (document.hidden) {
+            scheduleTeamPoll(5000);
+            return;
+        }
+        teamBusy = true;
+        const seen = teamSeen();
+        postChatAjax({ action: 'nafcorp_chat_poll', conv: seen.c, after: seen.id })
+            .done(function(response) {
+                if (!response || !response.success) {
+                    return;
+                }
+                const d = response.data || {};
+                if (!d.conversation) {
+                    setTeamMode(false);
+                    return;
+                }
+                (d.messages || []).forEach(addTeamMessage);
+                saveTeamSeen(d.conversation, d.lastId || 0);
+                setTeamMode(!!d.team);
+                scheduleTeamPoll(teamMode ? (isChatOpen ? 4000 : 10000) : 12000);
+            })
+            .fail(function() {
+                scheduleTeamPoll(20000);
+            })
+            .always(function() {
+                teamBusy = false;
+            });
+    }
+
+    personBtn.on('click', function() {
+        personBtn.prop('disabled', true);
+        postChatAjax({ action: 'nafcorp_chat_person' })
+            .done(function(response) {
+                if (response && response.success) {
+                    addMessage(response.data.message, 'bot');
+                    setTeamMode(true);
+                    scheduleTeamPoll(2000);
+                } else {
+                    addMessage((response && response.data && response.data.error) || 'Please try again.', 'system');
+                }
+            })
+            .fail(function(xhr) {
+                const err = xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.error;
+                addMessage(err || 'Please try again.', 'system');
+            })
+            .always(function() {
+                personBtn.prop('disabled', false);
+            });
+    });
+
+    document.addEventListener('visibilitychange', function() {
+        if (!document.hidden && (isChatOpen || teamMode) && !teamTimer && !teamBusy) {
+            pollTeam();
+        }
+    });
+
     // ============================================
     // EVENT HANDLERS
     // ============================================
@@ -1137,6 +1278,9 @@ function showTypingIndicator() {
         })
         .done(function(response) {
             if (response.success) {
+                stopTeamPoll();
+                setTeamMode(false);
+                saveTeamSeen(0, 0);
                 chatBox.find('.nafcorp-message').remove();
                 chatBox.find('.nafcorp-typing').remove();
                 chatBox.find('.nafcorp-starters').remove();
@@ -1394,6 +1538,9 @@ function showTypingIndicator() {
             visitor_email: userEmail
         }).done(function(response) {
             if (response && response.success && response.data) {
+                stopTeamPoll();
+                setTeamMode(false);
+                saveTeamSeen(0, 0);
                 // Clear first, then confirm, so the confirmation stays visible.
                 chatBox.empty();
 
