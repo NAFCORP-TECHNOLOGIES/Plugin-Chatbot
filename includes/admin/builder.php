@@ -525,6 +525,20 @@ if ( ! function_exists( 'nafcorp_builder_step_look' ) ) {
         <?php
         nafcorp_builder_card_close();
 
+        nafcorp_builder_card_open( 'monitor', __( 'Chat window', 'plug-chatbot' ), __( 'How the chat looks and helps when it opens. Visitors can still switch light or dark with the Theme button; their choice is remembered on their device.', 'plug-chatbot' ), 'violet' );
+        nafcorp_builder_choice(
+            'theme_mode',
+            array(
+                'dark'  => array( __( 'Dark', 'plug-chatbot' ), __( 'Black chat window', 'plug-chatbot' ) ),
+                'light' => array( __( 'Light', 'plug-chatbot' ), __( 'White chat window', 'plug-chatbot' ) ),
+                'auto'  => array( __( 'Match the device', 'plug-chatbot' ), __( 'Light or dark, as the visitor’s phone or computer is set', 'plug-chatbot' ) ),
+            ),
+            nafcorp_sanitize_allowed_key( (string) nafcorp_setting( $s, 'theme_mode' ), array( 'dark', 'light', 'auto' ), 'dark' ),
+            'is-three'
+        );
+        nafcorp_builder_switch( 'follow_ups', (bool) nafcorp_setting( $s, 'follow_ups' ), __( 'Suggest next questions', 'plug-chatbot' ), __( 'Up to 3 buttons under each answer with questions the visitor may ask next, in their language.', 'plug-chatbot' ) );
+        nafcorp_builder_card_close();
+
         nafcorp_builder_card_open( 'thumbsUp', __( 'Feedback from visitors', 'plug-chatbot' ), __( 'Ratings show on the Dashboard; chats rated Bad show under Unhappy in Conversations.', 'plug-chatbot' ), 'amber' );
         nafcorp_builder_switch( 'csat_enabled', (bool) nafcorp_setting( $s, 'csat_enabled' ), __( 'Ask “How was your chat?”', 'plug-chatbot' ), __( 'Bad, Okay or Good, with a reason when it was Bad. Asked once per chat, after at least 2 messages.', 'plug-chatbot' ) );
         ?>
@@ -1226,6 +1240,8 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $settings['csat_on_end']        = $on( 'csat_on_end' );
         $settings['csat_on_team_close'] = $on( 'csat_on_team_close' );
         $settings['reply_feedback']     = $on( 'reply_feedback' );
+        $settings['follow_ups']         = $on( 'follow_ups' );
+        $settings['theme_mode']         = nafcorp_sanitize_allowed_key( $text( 'theme_mode', 'dark' ), array( 'dark', 'light', 'auto' ), 'dark' );
         $width                     = (int) round( (int) $text( 'widget_width', '400' ) / 10 ) * 10;
         $height                    = (int) round( (int) $text( 'widget_height', '680' ) / 10 ) * 10;
         $settings['widget_width']  = max( 320, min( 520, $width ) );

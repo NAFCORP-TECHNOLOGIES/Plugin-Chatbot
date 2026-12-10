@@ -1928,3 +1928,17 @@ body.nafcorp-chat-fullscreen .nafcorp-footer-controls {
     background: var(--nafcorp-accent-soft);
     color: var(--nafcorp-text-primary);
 }
+
+/* Suggested next questions under the latest reply */
+#nafcorp-chat-widget .nafcorp-suggestions {
+    justify-content: flex-start;
+    padding: 2px 0 4px;
+    margin: -2px 0 8px;
+    gap: 6px;
+}
+
+#nafcorp-chat-widget .nafcorp-suggestions .nafcorp-starter-btn {
+    padding: 7px 12px;
+    font-size: 12.5px;
+    text-align: left;
+}

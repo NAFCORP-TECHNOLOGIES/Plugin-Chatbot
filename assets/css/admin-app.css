@@ -7357,3 +7357,22 @@ body:has(.nafcorp-ib) #wpcontent {
 .nafcorp-ui-wrap .nafcorp-ui-card .nafcorp-ui-bar.is-csat-good .nafcorp-ui-bar-track span { background: #16803c; }
 .nafcorp-ui-wrap .nafcorp-ui-card .nafcorp-ui-bar.is-csat-okay .nafcorp-ui-bar-track span { background: #d97706; }
 .nafcorp-ui-wrap .nafcorp-ui-card .nafcorp-ui-bar.is-csat-bad .nafcorp-ui-bar-track span { background: #c0261b; }
+
+/* Playground: suggested next questions */
+.nafcorp-pg-suggest {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 8px;
+}
+
+.nafcorp-pg-suggest button {
+	padding: 5px 11px;
+	border: 1px solid var(--nafcorp-pg-accent);
+	border-radius: 999px;
+	background: #fff;
+	color: var(--nafcorp-ui-ink);
+	font-size: 12.5px;
+	text-align: left;
+	cursor: pointer;
+}

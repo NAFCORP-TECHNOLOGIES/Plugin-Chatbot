@@ -57,6 +57,8 @@ if ( ! function_exists( 'nafcorp_builder_defaults' ) ) {
             'csat_on_end'          => true,
             'csat_on_team_close'   => true,
             'reply_feedback'       => true,
+            'follow_ups'           => true,
+            'theme_mode'           => 'dark',
         );
     }
 }
@@ -1000,6 +1002,10 @@ if ( ! function_exists( 'nafcorp_build_chat_instructions' ) ) {
         $skill = nafcorp_match_skill( $message, nafcorp_setting( $settings, 'skills' ) );
         if ( $skill ) {
             $text .= "\n" . nafcorp_skill_instruction( $skill, $settings ) . "\n";
+        }
+
+        if ( nafcorp_setting( $settings, 'follow_ups' ) && function_exists( 'nafcorp_suggestions_instruction' ) ) {
+            $text .= "\n" . nafcorp_suggestions_instruction();
         }
 
         if ( $has_knowledge ) {

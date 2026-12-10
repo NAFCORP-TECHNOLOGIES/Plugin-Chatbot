@@ -663,6 +663,10 @@ if ( ! $nafcorp_pro_is_active ) :
         $assistant_message = preg_replace( '/\s*(\[\d+\]\s*)+$/', '', $assistant_message );
         $assistant_message = preg_replace( '/  +/', ' ', $assistant_message );
         $assistant_message = trim( $assistant_message );
+        // Suggested next questions: the ">>" line comes out of the answer.
+        $split             = nafcorp_split_suggestions( $assistant_message );
+        $assistant_message = trim( $split['answer'] );
+        $suggestions       = nafcorp_setting( $settings, 'follow_ups' ) ? $split['suggestions'] : array();
         if ( empty( $store_extras ) ) {
             $assistant_message = nafcorp_strict_reply( $settings, $user_message, $assistant_message, $result, $has_knowledge );
         } elseif ( '' === $assistant_message ) {
@@ -710,6 +714,7 @@ if ( ! $nafcorp_pro_is_active ) :
             'sources'      => function_exists( 'nafcorp_response_sources' ) ? nafcorp_response_sources( $result ) : array(),
             'no_answer'    => nafcorp_reply_is_unanswered( $assistant_message ),
             'reply_id'     => $reply_id,
+            'suggestions'  => nafcorp_reply_is_unanswered( $assistant_message ) ? array() : $suggestions,
         ] );
     }
 

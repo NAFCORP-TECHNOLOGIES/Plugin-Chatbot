@@ -107,6 +107,19 @@
                 li.appendChild(el('p', 'nafcorp-pg-hint', pair[1]));
             }
         });
+        // Suggested next questions (only under the latest answer).
+        Array.prototype.forEach.call(msgs.querySelectorAll('.nafcorp-pg-suggest'), function (n) { n.remove(); });
+        var next = Array.isArray(data.suggestions) ? data.suggestions.slice(0, 3) : [];
+        if (next.length) {
+            var box = el('div', 'nafcorp-pg-suggest');
+            next.forEach(function (q) {
+                var b = el('button', 'nafcorp-pg-starter', String(q).slice(0, 80));
+                b.type = 'button';
+                b.addEventListener('click', function () { send(String(q).slice(0, 80)); });
+                box.appendChild(b);
+            });
+            li.appendChild(box);
+        }
     }
 
     var lastQuestion = '';

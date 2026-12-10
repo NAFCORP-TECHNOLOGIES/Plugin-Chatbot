@@ -136,6 +136,7 @@ if ( ! $nafcorp_pro_is_active ) :
                 'ticketsEnabled'          => nafcorp_tickets_enabled( $settings ),
                 'offlineText'             => '' !== trim( (string) nafcorp_setting( $settings, 'offline_text' ) ) ? sanitize_textarea_field( (string) nafcorp_setting( $settings, 'offline_text' ) ) : nafcorp_offline_text_default(),
                 'replyFeedback'           => (bool) nafcorp_setting( $settings, 'reply_feedback' ),
+                'themeMode'               => nafcorp_sanitize_allowed_key( (string) nafcorp_setting( $settings, 'theme_mode' ), array( 'dark', 'light', 'auto' ), 'dark' ),
                 'strings'                 => array(
                     'rate_bad'              => __( 'Bad', 'plug-chatbot' ),
                     'rate_okay'             => __( 'Okay', 'plug-chatbot' ),
@@ -151,6 +152,7 @@ if ( ! $nafcorp_pro_is_active ) :
                     'rate_comment'          => __( 'Tell us more (optional)', 'plug-chatbot' ),
                     'rate_thanks'           => __( 'Thanks for your feedback!', 'plug-chatbot' ),
                     'helpful'               => __( 'Helpful', 'plug-chatbot' ),
+                    'suggested_questions'   => __( 'Suggested questions', 'plug-chatbot' ),
                     'not_helpful'           => __( 'Not helpful', 'plug-chatbot' ),
                     'team_closed'           => __( 'The team closed this chat. Write again any time.', 'plug-chatbot' ),
                     'chat_assistant'        => __( 'Chat assistant', 'plug-chatbot' ),

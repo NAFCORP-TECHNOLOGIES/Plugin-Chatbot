@@ -491,7 +491,21 @@ jQuery(document).ready(function($) {
     let isChatOpen = false;
     let isFirstOpen = true;
     let isFullscreen = false;
-    let isDarkMode = true;
+    // Light or dark: the visitor's own choice on this device, else the
+    // AI Builder setting (auto = follow the device).
+    const THEME_KEY = 'nafcorp_theme';
+    let isDarkMode = (function() {
+        try {
+            const saved = window.localStorage.getItem(THEME_KEY);
+            if (saved === 'dark' || saved === 'light') return saved === 'dark';
+        } catch (e) {}
+        if (config.themeMode === 'light') return false;
+        if (config.themeMode === 'auto') {
+            return !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+        }
+        return true;
+    })();
+    chatWidget.toggleClass('light-mode', !isDarkMode);
     let currentAudio = null; // Track current playing audio
 
     
@@ -499,6 +513,29 @@ jQuery(document).ready(function($) {
     // CONVERSATION STARTERS
     // ============================================
     
+    // Questions the visitor may ask next, as buttons under the latest reply.
+    function clearSuggestions() {
+        chatBox.find('.nafcorp-suggestions').remove();
+    }
+
+    function showSuggestions(messageNode, list) {
+        clearSuggestions();
+        if (!messageNode || !Array.isArray(list) || !list.length) return;
+        const wrap = $('<div class="nafcorp-starters nafcorp-suggestions" role="group"></div>').attr('aria-label', t('suggested_questions', 'Suggested questions'));
+        list.slice(0, 3).forEach(function(question) {
+            const text = String(question || '').slice(0, 80);
+            if (!text) return;
+            const btn = $('<button type="button" class="nafcorp-starter-btn"></button>').text(text);
+            btn.on('click', function() {
+                if (isSending) return;
+                clearSuggestions();
+                sendMessage(text);
+            });
+            wrap.append(btn);
+        });
+        if (wrap.children().length) messageNode.after(wrap);
+    }
+
     function renderConversationStarters() {
         if (!config.starters || config.starters.length === 0) return;
         
@@ -1030,6 +1067,7 @@ function showTypingIndicator() {
 
     text = text.trim();
     isSending = true;
+    clearSuggestions();
 
     addMessage(text, 'user');
     inputBox.val('');
@@ -1085,6 +1123,7 @@ function showTypingIndicator() {
         // ✅ Normal success flow
         const botMessage = addMessage(response.data.reply, 'bot');
         addFeedbackButtons(botMessage, response.data.reply_id);
+        showSuggestions(botMessage, response.data.suggestions);
         renderStoreExtras(response.data);
         if (response.data && response.data.offer_person) offerPerson();
         if (response.data && response.data.offer_ticket) offerTicket('message');
@@ -1561,6 +1600,9 @@ function showTypingIndicator() {
     themeButton.on('click', function() {
         isDarkMode = !isDarkMode;
         chatWidget.toggleClass('light-mode', !isDarkMode);
+        try {
+            window.localStorage.setItem(THEME_KEY, isDarkMode ? 'dark' : 'light');
+        } catch (e) {}
     });
     
     // Reset chat
