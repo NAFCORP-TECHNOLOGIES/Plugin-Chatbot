@@ -248,6 +248,117 @@ jQuery(document).ready(function($) {
         return deferred.promise();
     }
 
+    // Chat replies can stream: the answer shows while the AI writes it.
+    // Works like postChatAjax (same done/fail data). Without stream support,
+    // or when the setting is off, it uses the normal request.
+    function canStream() {
+        return !!(config.streaming && window.fetch && window.TextDecoder && window.URLSearchParams &&
+            window.ReadableStream && typeof window.Response === 'function' && 'body' in window.Response.prototype);
+    }
+
+    function postChatStream(data, onDelta, onReset) {
+        if (!canStream()) {
+            return postChatAjax(data);
+        }
+        const deferred = $.Deferred();
+
+        function fakeXhr(status, text) {
+            let json = null;
+            try { json = JSON.parse(text); } catch (e) {}
+            return { status: status, responseText: text, responseJSON: json };
+        }
+
+        // The last {"success":...} JSON in a stream that ended without "done"
+        // (an error sent after the stream started).
+        function trailingJson(text) {
+            const at = text.lastIndexOf('{"success"');
+            if (at < 0) return null;
+            try { return JSON.parse(text.slice(at)); } catch (e) { return null; }
+        }
+
+        function readStream(res) {
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let buf = '';
+            let all = '';
+            let finished = false;
+
+            function handleBlock(block) {
+                let name = 'message';
+                let payload = '';
+                block.split('\n').forEach(function(line) {
+                    if (line.indexOf('event:') === 0) name = line.slice(6).trim();
+                    else if (line.indexOf('data:') === 0) payload += line.slice(5).trim();
+                });
+                if (!payload) return;
+                let parsed = null;
+                try { parsed = JSON.parse(payload); } catch (e) { return; }
+                if (name === 'delta' && parsed && typeof parsed.t === 'string') onDelta(parsed.t);
+                else if (name === 'reset') onReset();
+                else if (name === 'done' && parsed) { finished = true; deferred.resolve(parsed); }
+            }
+
+            function pump() {
+                return reader.read().then(function(step) {
+                    if (step.value) {
+                        const chunk = decoder.decode(step.value, { stream: !step.done }).replace(/\r\n/g, '\n');
+                        buf += chunk;
+                        all += chunk;
+                        let end;
+                        while ((end = buf.indexOf('\n\n')) >= 0) {
+                            handleBlock(buf.slice(0, end));
+                            buf = buf.slice(end + 2);
+                        }
+                    }
+                    if (!step.done) return pump();
+                    if (buf.trim()) handleBlock(buf);
+                    if (finished) return;
+                    const tail = trailingJson(all);
+                    if (tail) deferred.resolve(tail);
+                    else deferred.reject(fakeXhr(0, ''));
+                });
+            }
+            return pump();
+        }
+
+        function send(allowRetry) {
+            const body = new URLSearchParams();
+            const fields = $.extend({}, data, { nonce: chatNonce, stream: '1' });
+            Object.keys(fields).forEach(function(k) { body.append(k, fields[k]); });
+
+            window.fetch(ajaxUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Accept': 'text/event-stream, application/json' },
+                body: body
+            }).then(function(res) {
+                const type = String(res.headers.get('Content-Type') || '');
+                if (res.ok && type.indexOf('text/event-stream') >= 0 && res.body) {
+                    return readStream(res);
+                }
+                return res.text().then(function(text) {
+                    const xhr = fakeXhr(res.status, text);
+                    if (res.ok && xhr.responseJSON) {
+                        deferred.resolve(xhr.responseJSON);
+                        return;
+                    }
+                    if (allowRetry && isNonceFailure(xhr)) {
+                        refreshChatNonce()
+                            .done(function() { send(false); })
+                            .fail(function() { deferred.reject(xhr); });
+                        return;
+                    }
+                    deferred.reject(xhr);
+                });
+            }).catch(function() {
+                if (deferred.state() === 'pending') deferred.reject(fakeXhr(0, ''));
+            });
+        }
+
+        send(true);
+        return deferred.promise();
+    }
+
     // Count one widget load per browser session for the dashboard funnel.
     // Only a counter is stored; no page address or visitor data is sent.
     (function countWidgetLoad() {
@@ -1080,16 +1191,55 @@ function showTypingIndicator() {
 
     const typingIndicator = showTypingIndicator();
 
-    postChatAjax({
+    // Streamed answer text, shown in a bot bubble while the AI writes.
+    let streamText = '';
+    let streamNode = null;
+    let streamFrame = 0;
+
+    function paintStream() {
+        streamFrame = 0;
+        if (!streamNode) return;
+        streamNode.html(formatAssistantMessage(streamText));
+        chatBox.scrollTop(chatBox.prop('scrollHeight'));
+    }
+
+    function onDelta(piece) {
+        streamText += piece;
+        if (!streamNode) {
+            typingIndicator.remove();
+            streamNode = addMessage('', 'bot').addClass('is-streaming').attr('aria-busy', 'true');
+        }
+        if (!streamFrame) {
+            streamFrame = (window.requestAnimationFrame || window.setTimeout)(paintStream);
+        }
+    }
+
+    function onReset() {
+        streamText = '';
+        if (streamNode) streamNode.html('');
+    }
+
+    function dropStream() {
+        if (streamNode) streamNode.remove();
+        streamNode = null;
+    }
+
+    postChatStream({
         action: 'nafcorp_chat_message',
         message: text
-    })
+    }, onDelta, onReset)
 
     .done(function(response) {
 
     typingIndicator.remove();
     setLoadingState(false);
     isSending = false;
+    streamFrame = 0;
+    const streamed = streamNode;
+    streamNode = null;
+    if (streamed && !(response && response.success && response.data && !response.data.require_capture && response.data.flow !== 'team')) {
+        streamed.remove();
+    }
 
     if (response.success) {
 
@@ -1126,8 +1276,15 @@ function showTypingIndicator() {
             return;
         }
 
-        // ✅ Normal success flow
-        const botMessage = addMessage(response.data.reply, 'bot');
+        // ✅ Normal success flow (a streamed bubble gets the final answer)
+        let botMessage;
+        if (streamed) {
+            botMessage = streamed.removeClass('is-streaming').removeAttr('aria-busy')
+                .html(formatAssistantMessage(response.data.reply));
+            chatBox.animate({ scrollTop: chatBox.prop('scrollHeight') }, 300);
+        } else {
+            botMessage = addMessage(response.data.reply, 'bot');
+        }
         addFeedbackButtons(botMessage, response.data.reply_id);
         showSuggestions(botMessage, response.data.suggestions);
         if (response.data.lang) setUiLanguage(response.data.lang);
@@ -1158,6 +1315,7 @@ function showTypingIndicator() {
         typingIndicator.remove();
         setLoadingState(false);
         isSending = false;
+        dropStream();
 
         let message = 'An error occurred. Please try again later.';
 

@@ -94,6 +94,7 @@ if ( ! function_exists( 'nafcorp_template_keys' ) ) {
             'csat_on_team_close',
             'reply_feedback',
             'follow_ups',
+            'streaming',
             'theme_mode',
         );
     }

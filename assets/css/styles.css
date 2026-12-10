@@ -1942,3 +1942,28 @@ body.nafcorp-chat-fullscreen .nafcorp-footer-controls {
     font-size: 12.5px;
     text-align: left;
 }
+
+/* Streaming answer: a soft cursor at the end of the last line. */
+#nafcorp-chat-widget .nafcorp-message.is-streaming > div:last-child::after,
+#nafcorp-chat-widget .nafcorp-message.is-streaming:empty::after {
+    content: "";
+    display: inline-block;
+    width: 0.5em;
+    height: 1em;
+    margin-left: 2px;
+    vertical-align: text-bottom;
+    background: currentColor;
+    opacity: 0.5;
+    animation: nafcorp-stream-caret 1s steps(2, start) infinite;
+}
+
+@keyframes nafcorp-stream-caret {
+    to { visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #nafcorp-chat-widget .nafcorp-message.is-streaming > div:last-child::after,
+    #nafcorp-chat-widget .nafcorp-message.is-streaming:empty::after {
+        animation: none;
+    }
+}

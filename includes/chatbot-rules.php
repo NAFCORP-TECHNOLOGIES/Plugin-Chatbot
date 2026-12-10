@@ -58,6 +58,7 @@ if ( ! function_exists( 'nafcorp_builder_defaults' ) ) {
             'csat_on_team_close'   => true,
             'reply_feedback'       => true,
             'follow_ups'           => true,
+            'streaming'            => true,
             'theme_mode'           => 'dark',
         );
     }

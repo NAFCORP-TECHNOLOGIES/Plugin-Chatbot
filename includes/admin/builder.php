@@ -537,6 +537,7 @@ if ( ! function_exists( 'nafcorp_builder_step_look' ) ) {
             'is-three'
         );
         nafcorp_builder_switch( 'follow_ups', (bool) nafcorp_setting( $s, 'follow_ups' ), __( 'Suggest next questions', 'plug-chatbot' ), __( 'Up to 3 buttons under each answer with questions the visitor may ask next, in their language.', 'plug-chatbot' ) );
+        nafcorp_builder_switch( 'streaming', (bool) nafcorp_setting( $s, 'streaming' ), __( 'Show answers as they are written', 'plug-chatbot' ), __( 'Words appear one by one instead of all at the end (OpenAI). If your host holds back the answer, the full answer still shows when it is ready.', 'plug-chatbot' ) );
         nafcorp_builder_card_close();
 
         nafcorp_builder_card_open( 'thumbsUp', __( 'Feedback from visitors', 'plug-chatbot' ), __( 'Ratings show on the Dashboard; chats rated Bad show under Unhappy in Conversations.', 'plug-chatbot' ), 'amber' );
@@ -1241,6 +1242,7 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $settings['csat_on_team_close'] = $on( 'csat_on_team_close' );
         $settings['reply_feedback']     = $on( 'reply_feedback' );
         $settings['follow_ups']         = $on( 'follow_ups' );
+        $settings['streaming']          = $on( 'streaming' );
         $settings['theme_mode']         = nafcorp_sanitize_allowed_key( $text( 'theme_mode', 'dark' ), array( 'dark', 'light', 'auto' ), 'dark' );
         $width                     = (int) round( (int) $text( 'widget_width', '400' ) / 10 ) * 10;
         $height                    = (int) round( (int) $text( 'widget_height', '680' ) / 10 ) * 10;

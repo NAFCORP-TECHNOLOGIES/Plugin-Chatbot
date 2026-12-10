@@ -470,13 +470,21 @@ if ( ! $nafcorp_pro_is_active ) :
 
         $request_started = microtime( true );
 
+        // Show the answer while it is written, when the widget asks for it.
+        $relay = nafcorp_stream_wanted( $settings, $provider, $has_knowledge ) ? new Nafcorp_Stream_Relay( $enable_guardrails ) : null;
+
         for ( $attempt = 0; $attempt < 3; $attempt++ ) {
             // Never start a retry that could run past the PHP time limit.
             if ( $attempt > 0 && ( microtime( true ) - $request_started ) > 20 ) {
                 break;
             }
 
-            $response = nafcorp_ai_responses_request( $provider, $payload, $api_key );
+            if ( $relay ) {
+                $relay->reset();
+                $response = nafcorp_ai_responses_stream( $provider, $payload, $api_key, array( $relay, 'delta' ) );
+            } else {
+                $response = nafcorp_ai_responses_request( $provider, $payload, $api_key );
+            }
 
             if ( is_wp_error( $response ) ) {
                 nafcorp_send_provider_error( $provider, 0, array(), $response->get_error_message() );
@@ -702,7 +710,7 @@ if ( ! $nafcorp_pro_is_active ) :
         nafcorp_queue_lead_details();
         nafcorp_queue_memory_facts();
 
-        wp_send_json_success( [
+        $reply_data = [
             'reply'       => $assistant_message,
             'response_id' => $response_id,
             'audio_url'   => is_array( $tts_result ) ? ( $tts_result['url'] ?? '' ) : '',
@@ -718,7 +726,11 @@ if ( ! $nafcorp_pro_is_active ) :
             'reply_id'     => $reply_id,
             'suggestions'  => nafcorp_reply_is_unanswered( $assistant_message ) ? array() : $suggestions,
             'lang'         => $visitor_lang,
-        ] );
+        ];
+        if ( $relay && $relay->started() ) {
+            $relay->done( $reply_data );
+        }
+        wp_send_json_success( $reply_data );
     }
 
 endif;

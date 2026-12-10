@@ -136,6 +136,7 @@ if ( ! $nafcorp_pro_is_active ) :
                 'ticketsEnabled'          => nafcorp_tickets_enabled( $settings ),
                 'offlineText'             => '' !== trim( (string) nafcorp_setting( $settings, 'offline_text' ) ) ? sanitize_textarea_field( (string) nafcorp_setting( $settings, 'offline_text' ) ) : nafcorp_offline_text_default(),
                 'replyFeedback'           => (bool) nafcorp_setting( $settings, 'reply_feedback' ),
+                'streaming'               => (bool) nafcorp_setting( $settings, 'streaming' ) && 'openai' === $nafcorp_selected_provider,
                 'themeMode'               => nafcorp_sanitize_allowed_key( (string) nafcorp_setting( $settings, 'theme_mode' ), array( 'dark', 'light', 'auto' ), 'dark' ),
                 'strings'                 => nafcorp_widget_strings(),
                 'siteLang'                => strtolower( substr( (string) get_locale(), 0, 2 ) ),
