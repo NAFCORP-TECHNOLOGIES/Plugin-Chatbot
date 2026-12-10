@@ -426,6 +426,12 @@ if ( ! $nafcorp_pro_is_active ) :
         // Instructions from the AI Builder: prompt, tone, answer mode,
         // fallback, business details, qualifying questions and skills.
         $base_instructions       = nafcorp_build_chat_instructions( $settings, $user_message, $has_knowledge );
+        $ticket_line             = function_exists( 'nafcorp_ticket_prompt_line' ) ? nafcorp_ticket_prompt_line( $user_message, $settings ) : '';
+        if ( '' !== $ticket_line ) {
+            $base_instructions .= "
+
+" . $ticket_line;
+        }
         $team_block              = function_exists( 'nafcorp_inbox_take_team_context' ) ? nafcorp_inbox_take_team_context() : '';
         if ( '' !== $team_block ) {
             $base_instructions .= "\n\n" . $team_block;
@@ -673,6 +679,16 @@ if ( ! $nafcorp_pro_is_active ) :
 
         nafcorp_chat_history_add( 'assistant', $assistant_message );
 
+        // Tickets: buttons to show under this reply, and remember an urgent
+        // skill so the ticket left next is marked urgent.
+        $ticket_offers = function_exists( 'nafcorp_ticket_offers' ) ? nafcorp_ticket_offers( $user_message, $settings ) : array( 'ticket' => false, 'call' => false, 'urgent' => false );
+        if ( $ticket_offers['urgent'] ) {
+            $ticket_conv = nafcorp_current_conversation_id( false );
+            if ( $ticket_conv > 0 ) {
+                set_transient( 'nafcorp_urgent_' . $ticket_conv, 1, HOUR_IN_SECONDS );
+            }
+        }
+
         // Learn the lead's budget, timeline and need in the background.
         nafcorp_queue_lead_details();
         nafcorp_queue_memory_facts();
@@ -686,6 +702,8 @@ if ( ! $nafcorp_pro_is_active ) :
             'compare'     => $store_extras['compare'] ?? null,
             'offer'       => $store_extras['offer'] ?? null,
             'offer_person' => function_exists( 'nafcorp_skill_offers_person' ) && nafcorp_skill_offers_person( $user_message, $settings ),
+            'offer_ticket' => $ticket_offers['ticket'],
+            'offer_call'   => $ticket_offers['call'],
         ] );
     }
 

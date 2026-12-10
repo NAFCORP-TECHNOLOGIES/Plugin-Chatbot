@@ -201,6 +201,9 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 * Code is now split into smaller files in includes/ (no change in how the plugin works).
 * New Leads page like the PluginChatBot app: Hot tab, filters (page, topic, came from, dates), sort by name, score, date or status, select leads to mark them qualified, not qualified or back to automatic, export all or only selected leads as CSV, add a lead by hand, and a details panel with the lead score reasons, what they asked about, remembered facts (with Forget) and the chat.
 * Leads with a name, email and phone are now qualified automatically, unless your team set a status. Hot, Warm and Cold follow the lead score; marking a lead qualified lifts a Cold lead to Warm.
+* New Tickets: when your team is offline (live chat hours in AI Builder → Actions), visitors can "Leave a message", and anyone can "Request a call" with their phone number and the best time. The AI offers these buttons when a visitor asks for a person or a call. Turn this off in AI Builder → Actions.
+* New Tickets page: Open, Replied and Closed tabs, search, My tickets, priority, assign, close, reopen and delete. Your reply is emailed to the visitor with WordPress mail (wp_mail) and shows in the chat; you see if the email was sent or failed and can send it again. The menu shows how many tickets are waiting.
+* The "Say sorry and open an urgent ticket" skill now works: the ticket the visitor leaves is marked urgent.
 * New Leads page: search, filter by status, mark Qualified or Not qualified, and download a CSV.
 * Chats saved by earlier versions are copied into the new pages automatically.
 * The privacy exporter and eraser, retention clean-up and uninstall cover the new tables.

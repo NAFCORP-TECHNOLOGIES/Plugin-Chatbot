@@ -33,6 +33,11 @@ if ( ! function_exists( 'nafcorp_app_pages' ) ) {
                 'title'  => __( 'Conversations', 'plug-chatbot' ),
                 'render' => 'nafcorp_app_render_conversations',
             ),
+            'nafcorp-ai-intake-tickets'       => array(
+                'title'  => __( 'Tickets', 'plug-chatbot' ),
+                'render' => 'nafcorp_app_render_tickets',
+                'badge'  => 'nafcorp_tickets_waiting_count',
+            ),
             'nafcorp-ai-intake-leads'         => array(
                 'title'  => __( 'Leads', 'plug-chatbot' ),
                 'render' => 'nafcorp_app_render_leads',
@@ -78,7 +83,12 @@ if ( ! function_exists( 'nafcorp_app_register_menu' ) ) {
 
         foreach ( nafcorp_app_pages() as $slug => $page ) {
             if ( empty( $page['hidden'] ) ) {
-                add_submenu_page( NAFCORP_APP_DASHBOARD, $page['title'], $page['title'], 'manage_options', $slug, $page['render'] );
+                $menu_title = $page['title'];
+                $count      = ! empty( $page['badge'] ) && is_callable( $page['badge'] ) ? (int) call_user_func( $page['badge'] ) : 0;
+                if ( $count > 0 ) {
+                    $menu_title .= ' <span class="awaiting-mod count-' . (int) $count . '"><span class="pending-count">' . esc_html( $count > 99 ? '99+' : (string) $count ) . '</span></span>';
+                }
+                add_submenu_page( NAFCORP_APP_DASHBOARD, $page['title'], $menu_title, 'manage_options', $slug, $page['render'] );
             }
         }
 
@@ -418,6 +428,7 @@ require_once __DIR__ . '/templates.php';
 require_once __DIR__ . '/builder.php';
 require_once __DIR__ . '/inbox-page.php';
 require_once __DIR__ . '/leads-page.php';
+require_once __DIR__ . '/tickets-page.php';
 
 /* ------------------------------------------------------------------ leads */
 

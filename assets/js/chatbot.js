@@ -1086,6 +1086,8 @@ function showTypingIndicator() {
         addMessage(response.data.reply, 'bot');
         renderStoreExtras(response.data);
         if (response.data && response.data.offer_person) offerPerson();
+        if (response.data && response.data.offer_ticket) offerTicket('message');
+        if (response.data && response.data.offer_call) offerTicket('call');
         scheduleTeamPoll(teamMode ? 1500 : 8000);
 
         if (response.data.audio_url) {
@@ -1160,10 +1162,96 @@ function showTypingIndicator() {
     const personBar = $('<div class="nafcorp-person-bar"></div>');
     const personBtn = $('<button type="button" class="nafcorp-person-btn"></button>').text(t('talk_to_person', 'Talk to a person'));
     const teamBanner = $('<div class="nafcorp-team-banner" role="status"></div>').text(t('with_team', 'You are chatting with our team.')).hide();
-    personBar.append(personBtn);
+    const leaveBtn = $('<button type="button" class="nafcorp-person-btn nafcorp-leave-btn"></button>').text(t('leave_message', 'Leave a message'));
+    const callBtn = $('<button type="button" class="nafcorp-person-btn nafcorp-call-btn"></button>').text(t('request_call', 'Request a call')).hide();
+    personBar.append(personBtn, leaveBtn, callBtn);
     chatBox.after(teamBanner);
-    if (config.personEnabled) {
+    personBtn.toggle(!!config.personEnabled);
+    leaveBtn.toggle(!!(config.ticketsEnabled && config.teamOffline));
+    if (config.personEnabled || config.ticketsEnabled) {
         teamBanner.after(personBar);
+    }
+    personBar.toggle(!!(config.personEnabled || (config.ticketsEnabled && config.teamOffline)));
+
+    // Leave a message / Request a call: a small form inside the chat.
+    let ticketForm = null;
+    function openTicketForm(kind) {
+        if (!config.ticketsEnabled) return;
+        if (ticketForm) ticketForm.remove();
+        const isCall = kind === 'call';
+        const uid = 'nafcorp-tf-' + Date.now();
+        const field = function(name, label, type, required, attrs) {
+            const wrap = $('<label class="nafcorp-ticket-field"></label>');
+            wrap.append($('<span></span>').text(label));
+            const input = type === 'textarea' ? $('<textarea rows="3"></textarea>') : $('<input>').attr('type', type);
+            input.attr($.extend({ name: name, id: uid + '-' + name }, attrs || {}));
+            if (required) input.attr('required', 'required');
+            wrap.append(input);
+            return wrap;
+        };
+        ticketForm = $('<form class="nafcorp-ticket-form" novalidate></form>').attr('aria-label', isCall ? t('request_call', 'Request a call') : t('leave_message', 'Leave a message'));
+        if (!isCall && config.offlineText) {
+            ticketForm.append($('<p class="nafcorp-ticket-intro"></p>').text(config.offlineText));
+        }
+        ticketForm.append(
+            field('name', t('form_name', 'Your name'), 'text', true, { maxlength: 191, autocomplete: 'name' }),
+            isCall ? field('phone', t('form_phone', 'Phone'), 'tel', true, { maxlength: 40, autocomplete: 'tel' }) : field('email', t('form_email', 'Email'), 'email', true, { maxlength: 191, autocomplete: 'email' }),
+            isCall ? field('email', t('form_email_optional', 'Email (optional)'), 'email', false, { maxlength: 191, autocomplete: 'email' }) : field('phone', t('form_phone_optional', 'Phone (optional)'), 'tel', false, { maxlength: 40, autocomplete: 'tel' })
+        );
+        if (isCall) ticketForm.append(field('best_time', t('form_best_time', 'Best time to call (optional)'), 'text', false, { maxlength: 120 }));
+        ticketForm.append(field('message', isCall ? t('form_call_about', 'What is it about?') : t('form_message', 'Your message'), 'textarea', true, { maxlength: 2000 }));
+        const consent = $('<label class="nafcorp-ticket-consent"></label>');
+        consent.append($('<input type="checkbox" name="consent" value="1" required>'), $('<span></span>').text(t('form_consent', 'I agree that this business may contact me about this conversation.')));
+        const error = $('<p class="nafcorp-ticket-error" role="alert"></p>').hide();
+        const send = $('<button type="submit" class="nafcorp-ticket-send"></button>').text(t('form_send', 'Send'));
+        const cancel = $('<button type="button" class="nafcorp-ticket-cancel"></button>').text(t('form_cancel', 'Cancel'));
+        ticketForm.append(consent, error, $('<div class="nafcorp-ticket-actions"></div>').append(cancel, send));
+        chatBox.append(ticketForm);
+        chatBox.scrollTop(chatBox[0].scrollHeight);
+        ticketForm.find('[name="name"]').trigger('focus');
+        cancel.on('click', function() { ticketForm.remove(); ticketForm = null; inputBox.trigger('focus'); });
+        ticketForm.on('submit', function(e) {
+            e.preventDefault();
+            const data = { action: 'nafcorp_chat_ticket', kind: isCall ? 'call' : 'message' };
+            ticketForm.find('input[name], textarea[name]').each(function() {
+                data[this.name] = this.type === 'checkbox' ? (this.checked ? '1' : '') : String(this.value || '').trim();
+            });
+            if (!data.consent) {
+                error.text(t('form_consent', 'I agree that this business may contact me about this conversation.')).show();
+                return;
+            }
+            send.prop('disabled', true).text(t('form_sending', 'Sending…'));
+            error.hide();
+            postChatAjax(data)
+                .done(function(response) {
+                    if (response && response.success) {
+                        ticketForm.remove();
+                        ticketForm = null;
+                        addMessage(response.data.message, 'bot');
+                        callBtn.hide();
+                    } else {
+                        error.text((response && response.data && response.data.error) || t('try_again', 'Please try again.')).show();
+                    }
+                })
+                .fail(function(xhr) {
+                    const d = xhr && xhr.responseJSON && xhr.responseJSON.data;
+                    error.text((d && d.error) || t('try_again', 'Please try again.')).show();
+                    if (d && d.field) ticketForm.find('[name="' + d.field + '"]').trigger('focus');
+                })
+                .always(function() {
+                    if (ticketForm) send.prop('disabled', false).text(t('form_send', 'Send'));
+                });
+        });
+    }
+    leaveBtn.on('click', function() { openTicketForm('message'); });
+    callBtn.on('click', function() { openTicketForm('call'); });
+
+    function offerTicket(kind) {
+        if (teamMode || !config.ticketsEnabled) return;
+        const btn = kind === 'call' ? callBtn : leaveBtn;
+        btn.show();
+        personBar.show().addClass('is-offered');
+        window.setTimeout(function() { personBar.removeClass('is-offered'); }, 6000);
     }
 
     // A skill offered a person: show the button and draw the eye to it.
@@ -1176,7 +1264,7 @@ function showTypingIndicator() {
     function setTeamMode(on) {
         teamMode = !!on;
         teamBanner.toggle(teamMode);
-        personBar.toggle(!teamMode && !!config.personEnabled);
+        personBar.toggle(!teamMode && !!(config.personEnabled || (config.ticketsEnabled && (config.teamOffline || callBtn.is(':visible') || leaveBtn.is(':visible')))));
     }
 
     function addTeamMessage(m) {
@@ -1280,8 +1368,16 @@ function showTypingIndicator() {
                 }
             })
             .fail(function(xhr) {
-                const err = xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.error;
-                addMessage(err || t('try_again', 'Please try again.'), 'system');
+                const d = xhr && xhr.responseJSON && xhr.responseJSON.data;
+                // The team went offline: offer to leave a message instead.
+                if (d && d.offline && config.ticketsEnabled) {
+                    addMessage(d.error, 'bot');
+                    personBtn.hide();
+                    offerTicket('message');
+                    openTicketForm('message');
+                    return;
+                }
+                addMessage((d && d.error) || t('try_again', 'Please try again.'), 'system');
             })
             .always(function() {
                 personBtn.prop('disabled', false);

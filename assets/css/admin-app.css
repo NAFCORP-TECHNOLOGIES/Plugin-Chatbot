@@ -6447,3 +6447,325 @@ body:has(.nafcorp-ib) #wpcontent {
 .nafcorp-ld-bulk.is-js:not(.has-selection) .nafcorp-ld-bulk-btn {
 	display: none;
 }
+
+/* ------------------------------------------------------------------ tickets */
+
+.nafcorp-tk-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 14px;
+}
+
+.nafcorp-tk-filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin: 0;
+}
+
+.nafcorp-tk-filters select {
+	min-height: 36px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 9px;
+	font-size: 13px;
+}
+
+.nafcorp-tk-mine {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 13px;
+}
+
+.nafcorp-tk-grid {
+	display: grid;
+	grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+	gap: 16px;
+	align-items: start;
+}
+
+.nafcorp-tk-list,
+.nafcorp-tk-detail {
+	min-width: 0;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: var(--nafcorp-ui-radius);
+	background: var(--nafcorp-ui-card);
+}
+
+.nafcorp-tk-list ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.nafcorp-tk-list li {
+	margin: 0;
+	border-bottom: 1px solid var(--nafcorp-ui-line);
+}
+
+.nafcorp-tk-list li a {
+	display: grid;
+	gap: 5px;
+	padding: 12px 14px;
+	color: var(--nafcorp-ui-ink);
+	text-decoration: none;
+	border-left: 3px solid transparent;
+}
+
+.nafcorp-tk-list li a:hover {
+	background: var(--nafcorp-ui-ground);
+}
+
+.nafcorp-tk-list li.is-active a {
+	border-left-color: var(--nafcorp-ui-red);
+	background: var(--nafcorp-ui-ground);
+}
+
+.nafcorp-tk-row1 {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 13.5px;
+}
+
+.nafcorp-tk-row1 strong {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.nafcorp-tk-row1 time,
+.nafcorp-tk-muted,
+.nafcorp-tk-best {
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+	white-space: nowrap;
+}
+
+.nafcorp-tk-snippet {
+	display: -webkit-box;
+	overflow: hidden;
+	color: var(--nafcorp-ui-muted);
+	font-size: 12.5px;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow-wrap: anywhere;
+}
+
+.nafcorp-tk-pills {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+}
+
+.nafcorp-tk-pills:empty {
+	display: none;
+}
+
+.nafcorp-tk-pill {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: var(--nafcorp-ui-ground);
+	color: var(--nafcorp-ui-ink);
+	font-size: 11.5px;
+	font-weight: 600;
+}
+
+.nafcorp-tk-pill.is-call { background: #e8f0fd; color: #2459b8; }
+.nafcorp-tk-pill.is-waiting { background: #fff4dc; color: #8a5a00; }
+.nafcorp-tk-pill.is-urgent { background: var(--nafcorp-ui-red); color: #fff; }
+.nafcorp-tk-pill.is-high { background: #fdeceb; color: var(--nafcorp-ui-red); }
+.nafcorp-tk-pill.is-low { color: var(--nafcorp-ui-muted); }
+
+.nafcorp-tk-list .nafcorp-ui-empty,
+.nafcorp-tk-detail .nafcorp-ui-empty {
+	padding: 28px 18px;
+}
+
+.nafcorp-tk-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 16px 20px;
+	border-bottom: 1px solid var(--nafcorp-ui-line);
+}
+
+.nafcorp-tk-head h2 {
+	margin: 0 0 6px;
+	font-size: 17px;
+	overflow-wrap: anywhere;
+}
+
+.nafcorp-tk-head p {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+}
+
+.nafcorp-tk-head-actions {
+	display: flex;
+	gap: 8px;
+}
+
+.nafcorp-tk-head-actions form {
+	margin: 0;
+}
+
+.nafcorp-tk-body {
+	display: grid;
+	gap: 16px;
+	padding: 16px 20px 20px;
+}
+
+.nafcorp-tk-controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px;
+	margin: 0;
+}
+
+.nafcorp-tk-controls label {
+	display: grid;
+	gap: 4px;
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.nafcorp-tk-controls select {
+	min-width: 160px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 9px;
+}
+
+.nafcorp-tk-card {
+	padding: 14px 16px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-left: 3px solid var(--nafcorp-ui-red);
+	border-radius: 10px;
+	background: var(--nafcorp-ui-ground);
+}
+
+.nafcorp-tk-card.is-call {
+	border-left-color: #3b7bea;
+}
+
+.nafcorp-tk-call {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 8px;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.nafcorp-tk-call span {
+	color: var(--nafcorp-ui-muted);
+	font-weight: 500;
+}
+
+.nafcorp-tk-text {
+	margin: 0;
+	font-size: 13.5px;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.nafcorp-tk-delivery {
+	display: block;
+	margin-top: 4px;
+	font-size: 11.5px;
+	font-style: normal;
+	opacity: 0.85;
+}
+
+.nafcorp-tk-delivery.is-good { color: #7ee2a8; }
+.nafcorp-tk-delivery.is-bad { color: #ffb3ad; }
+
+.nafcorp-tk-resend {
+	margin: 6px 0 0;
+}
+
+.nafcorp-tk-resend button {
+	padding: 3px 9px;
+	border: 1px solid rgba(255, 255, 255, 0.4);
+	border-radius: 7px;
+	background: transparent;
+	color: #fff;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.nafcorp-tk-reply {
+	display: grid;
+	gap: 6px;
+	margin: 0;
+}
+
+.nafcorp-tk-reply label {
+	font-weight: 600;
+}
+
+.nafcorp-tk-reply textarea {
+	width: 100%;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 10px;
+	font-size: 13.5px;
+}
+
+.nafcorp-tk-reply-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+
+.nafcorp-tk-reply-foot .nafcorp-tk-muted {
+	white-space: normal;
+}
+
+@media screen and (max-width: 960px) {
+	.nafcorp-tk-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.nafcorp-tk-search input[type="search"],
+	.nafcorp-tk .nafcorp-ld-search input[type="search"] {
+		min-width: 0;
+		width: 100%;
+	}
+
+	.nafcorp-tk-filters,
+	.nafcorp-tk .nafcorp-ld-search {
+		width: 100%;
+	}
+}
+
+.nafcorp-tk-earlier {
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 10px;
+	padding: 10px 14px;
+}
+
+.nafcorp-tk-earlier summary {
+	color: var(--nafcorp-ui-muted);
+	font-size: 12.5px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.nafcorp-tk-earlier[open] summary {
+	margin-bottom: 10px;
+}

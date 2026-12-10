@@ -741,6 +741,10 @@ if ( ! function_exists( 'nafcorp_inbox_request_person' ) ) {
         if ( ! nafcorp_saving_conversations() ) {
             return new WP_Error( 'off', __( 'This is not available right now.', 'plug-chatbot' ) );
         }
+        if ( function_exists( 'nafcorp_within_live_chat_hours' ) && ! nafcorp_within_live_chat_hours( $settings ) ) {
+            $text = trim( (string) nafcorp_setting( $settings, 'offline_text' ) );
+            return new WP_Error( 'offline', '' !== $text ? $text : nafcorp_offline_text_default() );
+        }
         $id = nafcorp_current_conversation_id( true );
         if ( $id <= 0 ) {
             return new WP_Error( 'failed', __( 'Please try again.', 'plug-chatbot' ) );
@@ -775,7 +779,7 @@ if ( ! function_exists( 'nafcorp_inbox_ajax_request_person' ) ) {
         }
         $result = nafcorp_inbox_request_person();
         if ( is_wp_error( $result ) ) {
-            wp_send_json_error( array( 'error' => $result->get_error_message() ), 400 );
+            wp_send_json_error( array( 'error' => $result->get_error_message(), 'offline' => 'offline' === $result->get_error_code() ), 400 );
         }
         wp_send_json_success( $result );
     }

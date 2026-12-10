@@ -84,7 +84,7 @@ if ( ! function_exists( 'nafcorp_ai_intake_activate' ) ) {
 }
 
 if ( ! defined( 'NAFCORP_DB_VERSION' ) ) {
-    define( 'NAFCORP_DB_VERSION', 8 );
+    define( 'NAFCORP_DB_VERSION', 9 );
 }
 
 if ( ! function_exists( 'nafcorp_create_tables' ) ) {

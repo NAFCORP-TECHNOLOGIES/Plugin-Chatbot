@@ -46,6 +46,12 @@ if ( ! function_exists( 'nafcorp_builder_defaults' ) ) {
             'store_offers'         => array(),
             'person_enabled'       => false,
             'person_message'       => '',
+            'offline_messages_enabled' => true,
+            'offline_text'         => '',
+            'live_chat_mode'       => 'always',
+            'live_chat_days'       => array( 'mon', 'tue', 'wed', 'thu', 'fri' ),
+            'live_chat_start'      => '09:00',
+            'live_chat_end'        => '18:00',
         );
     }
 }
@@ -604,7 +610,7 @@ if ( ! function_exists( 'nafcorp_skill_actions' ) ) {
      */
     function nafcorp_skill_actions() {
         return array(
-            'priority_ticket' => array( 'label' => __( 'Say sorry and open an urgent ticket', 'plug-chatbot' ), 'ready' => false ),
+            'priority_ticket' => array( 'label' => __( 'Say sorry and open an urgent ticket', 'plug-chatbot' ), 'ready' => function_exists( 'nafcorp_tickets_enabled' ) && nafcorp_tickets_enabled() ),
             'offer_person'    => array( 'label' => __( 'Offer to connect them with a person', 'plug-chatbot' ), 'ready' => nafcorp_skill_person_ready() ),
             'share_offer'     => array( 'label' => __( 'Share a store offer', 'plug-chatbot' ), 'ready' => function_exists( 'nafcorp_store_active' ) && nafcorp_store_active() ),
             'ask_questions'   => array( 'label' => __( 'Ask a few questions, then show products', 'plug-chatbot' ), 'ready' => function_exists( 'nafcorp_store_active' ) && nafcorp_store_active() ),
@@ -769,6 +775,9 @@ if ( ! function_exists( 'nafcorp_skill_instruction' ) ) {
         if ( 'offer_person' === $action && nafcorp_skill_person_ready( $settings ) ) {
             $do = ( 'complaint' === $rule['kind'] ? 'Say sorry briefly and sincerely. ' : '' )
                 . 'Tell them a person from the team can help with this and that they can tap the "Talk to a person" button under the chat. Keep it short. Do not ask for their name or email first.';
+        }
+        if ( 'priority_ticket' === $action && function_exists( 'nafcorp_tickets_enabled' ) && nafcorp_tickets_enabled( $settings ) ) {
+            $do = 'Say sorry briefly and sincerely. Tell them they can tap "Leave a message" under the chat to send the details to the team, and it will be marked urgent. Keep it short.';
         }
         if ( 'ask_questions' === $action && $store['ready'] ) {
             $do = 'Act as a personal shopper: ask at most two short questions (who it is for, budget or style), then call search_products.';

@@ -992,6 +992,38 @@ if ( ! function_exists( 'nafcorp_builder_step_actions' ) ) {
             <span class="nafcorp-ui-help"><?php esc_html_e( 'Up to 300 characters. Leave empty to use the text shown.', 'plug-chatbot' ); ?></span>
         </p>
         <?php
+        $hours = nafcorp_live_chat_hours_clean( nafcorp_setting( $s, 'live_chat_mode' ), nafcorp_setting( $s, 'live_chat_days' ), nafcorp_setting( $s, 'live_chat_start' ), nafcorp_setting( $s, 'live_chat_end' ) );
+        ?>
+        <fieldset class="nafcorp-ui-field nafcorp-b-hours" data-show-when="person_enabled=1">
+            <legend><?php esc_html_e( 'When is your team online?', 'plug-chatbot' ); ?></legend>
+            <label><input type="radio" name="live_chat_mode" value="always" <?php checked( 'always', $hours['mode'] ); ?>> <?php esc_html_e( 'Always', 'plug-chatbot' ); ?></label>
+            <label><input type="radio" name="live_chat_mode" value="hours" <?php checked( 'hours', $hours['mode'] ); ?>> <?php esc_html_e( 'Only at these times', 'plug-chatbot' ); ?></label>
+            <div class="nafcorp-b-hours-row" data-show-when="live_chat_mode=hours">
+                <?php foreach ( nafcorp_live_chat_days() as $day => $label ) : ?>
+                    <label class="nafcorp-b-day"><input type="checkbox" name="live_chat_days[]" value="<?php echo esc_attr( $day ); ?>" <?php checked( in_array( $day, $hours['days'], true ) ); ?>> <?php echo esc_html( $label ); ?></label>
+                <?php endforeach; ?>
+                <label><?php esc_html_e( 'From', 'plug-chatbot' ); ?> <input type="time" name="live_chat_start" value="<?php echo esc_attr( $hours['start'] ); ?>"></label>
+                <label><?php esc_html_e( 'To', 'plug-chatbot' ); ?> <input type="time" name="live_chat_end" value="<?php echo esc_attr( $hours['end'] ); ?>"></label>
+                <span class="nafcorp-ui-help">
+                    <?php
+                    /* translators: %s: the site time zone, for example Asia/Dhaka. */
+                    echo esc_html( sprintf( __( 'Times are in your site time zone (%s, from Settings → General). Outside these times visitors see “Leave a message” instead.', 'plug-chatbot' ), wp_timezone_string() ) );
+                    ?>
+                </span>
+            </div>
+        </fieldset>
+        <?php
+        nafcorp_builder_card_close();
+
+        nafcorp_builder_card_open( 'mail', __( 'Leave a message and Request a call', 'plug-chatbot' ), __( 'When your team is offline, visitors can leave a message, and anyone can ask for a phone call. Each one becomes a ticket in Tickets, and your reply is emailed to the visitor.', 'plug-chatbot' ), 'blue' );
+        nafcorp_builder_switch( 'offline_messages_enabled', (bool) nafcorp_setting( $s, 'offline_messages_enabled' ), __( 'Let visitors leave a message or request a call', 'plug-chatbot' ), __( 'The visitor gives their name, email or phone and agrees to be contacted. You get an email for each new ticket.', 'plug-chatbot' ) );
+        ?>
+        <p class="nafcorp-ui-field" data-show-when="offline_messages_enabled=1">
+            <label for="nafcorp-b-offline-text"><?php esc_html_e( 'Text when the team is offline', 'plug-chatbot' ); ?></label>
+            <textarea id="nafcorp-b-offline-text" name="offline_text" rows="2" maxlength="600" placeholder="<?php echo esc_attr( nafcorp_offline_text_default() ); ?>"><?php echo esc_textarea( (string) nafcorp_setting( $s, 'offline_text' ) ); ?></textarea>
+            <span class="nafcorp-ui-help"><?php esc_html_e( 'Up to 600 characters. Leave empty to use the text shown.', 'plug-chatbot' ); ?></span>
+        </p>
+        <?php
         nafcorp_builder_card_close();
 
         nafcorp_builder_card_open( 'sparkles', __( 'Skills', 'plug-chatbot' ), __( 'When this happens, do that. The first rule that matches a message is used, for that message only.', 'plug-chatbot' ) );
@@ -1231,6 +1263,13 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $settings['lead_score_enabled']      = $on( 'lead_score_enabled' );
         $settings['person_enabled']          = $on( 'person_enabled' );
         $settings['person_message']          = nafcorp_cut( trim( $area( 'person_message' ) ), 300 );
+        $live_hours                          = nafcorp_live_chat_hours_clean( $text( 'live_chat_mode', 'always' ), isset( $_POST['live_chat_days'] ) ? (array) wp_unslash( $_POST['live_chat_days'] ) : array(), $text( 'live_chat_start', '09:00' ), $text( 'live_chat_end', '18:00' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked by the caller; cleaned in nafcorp_live_chat_hours_clean().
+        $settings['live_chat_mode']          = $live_hours['mode'];
+        $settings['live_chat_days']          = $live_hours['days'];
+        $settings['live_chat_start']         = $live_hours['start'];
+        $settings['live_chat_end']           = $live_hours['end'];
+        $settings['offline_messages_enabled'] = $on( 'offline_messages_enabled' );
+        $settings['offline_text']            = nafcorp_cut( trim( $area( 'offline_text' ) ), 600 );
         $settings['qualifying_questions']    = nafcorp_clean_lines( $area( 'qualifying_questions' ), 3, 160 );
 
         // Memory.

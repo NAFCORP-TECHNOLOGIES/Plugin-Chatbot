@@ -1661,3 +1661,112 @@ body.nafcorp-chat-fullscreen .nafcorp-footer-controls {
 	font-size: 12px;
 	font-style: italic;
 }
+
+/* Leave a message / Request a call */
+.nafcorp-person-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-form {
+    display: grid;
+    gap: 8px;
+    margin: 6px 0 10px;
+    padding: 12px;
+    border: 1px solid var(--nafcorp-glass-border, #e5e5e5);
+    border-radius: 14px;
+    background: #fff;
+    color: #17171a;
+    font-size: 13px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-intro {
+    margin: 0;
+    color: #55545c;
+    line-height: 1.4;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-field {
+    display: grid;
+    gap: 3px;
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #55545c;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-field input,
+#nafcorp-chat-widget .nafcorp-ticket-field textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 36px;
+    margin: 0;
+    padding: 7px 10px;
+    border: 1px solid #d9d7dd;
+    border-radius: 9px;
+    background: #fff;
+    color: #17171a;
+    font: inherit;
+    font-weight: 400;
+    font-size: 14px;
+    resize: vertical;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-field input:focus,
+#nafcorp-chat-widget .nafcorp-ticket-field textarea:focus {
+    outline: 2px solid var(--nafcorp-accent-primary, #1DFF85);
+    outline-offset: 1px;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.35;
+    color: #55545c;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-consent input {
+    margin: 2px 0 0;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-error {
+    margin: 0;
+    color: #b8241b;
+    font-size: 12px;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-actions button {
+    min-height: 34px;
+    padding: 0 14px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-cancel {
+    border: 1px solid #d9d7dd;
+    background: #fff;
+    color: #17171a;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-send {
+    border: 0;
+    background: var(--nafcorp-accent-primary, #1DFF85);
+    color: var(--nafcorp-bg-pure-black, #000);
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-send[disabled] {
+    opacity: 0.6;
+    cursor: default;
+}
