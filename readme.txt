@@ -1,0 +1,292 @@
+=== Plug ChatBot ===
+Contributors: nafcorptech
+Tags: chatbot, ai, openai, grok, xai
+Requires at least: 6.2
+Requires PHP: 7.4
+Tested up to: 7.1
+Stable tag: 2.2.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+A WordPress AI assistant with OpenAI and Grok, business knowledge, visitor follow-up, conversation records, email copies, and voice replies.
+
+== Description ==
+
+Plug ChatBot helps WordPress businesses answer common customer questions, guide visitors to the right service, and collect useful follow-up details when the team is unavailable.
+
+The administrator can connect OpenAI, Grok, or both, then choose which service prepares live customer replies. Business files are managed separately for each provider so information is sent only to the selected document library.
+
+Current capabilities include:
+
+* OpenAI and xAI Grok customer chat integrations
+* Dashboard with conversations, visitors, leads, conversion funnel and top questions
+* Conversations inbox and Leads list (with status and CSV download), all stored in your own WordPress database
+* Provider-specific business knowledge files
+* Custom AI identity, welcome message, conversation shortcuts, and business guidelines
+* Optional visitor name and email capture with an optional phone number
+* Conversation history stored in WordPress (can be turned off)
+* Team email copies of completed conversations
+* Optional OpenAI voice replies with an AI-generated voice disclosure
+* OpenAI-only extra content safety when OpenAI is the active provider
+* Live widget design preview
+* Brand colour, widget position, reply length, and usage protection controls
+
+== External services ==
+
+This plugin connects to external AI services only when the corresponding integration or feature is configured and used.
+
+= PluginChatBot AI (optional) =
+
+Only when the administrator clicks "Use PluginChatBot AI" in Plug ChatBot > Settings, and only while no own OpenAI key is saved, the plugin sends its OpenAI requests to PluginChatBot (https://app.pluginchatbot.com), run by NAFCORP, instead of to OpenAI directly. PluginChatBot checks each request and sends it to OpenAI with PluginChatBot's own OpenAI account, so the site owner does not need an OpenAI account. Free use has a daily and monthly message limit.
+
+PluginChatBot receives:
+
+* When you turn it on: your site address and the plugin version
+* The same requests listed under OpenAI below (visitor messages, instructions, knowledge files, voice text and safety checks), to pass them to OpenAI
+* A site token that identifies your site; PluginChatBot keeps only a hash of it and counts how many messages your site used
+
+PluginChatBot does not keep chat messages or files itself; they go on to OpenAI as described below. Chats, leads and settings stay in WordPress. "Stop using PluginChatBot AI" removes the site's knowledge libraries on PluginChatBot's OpenAI account.
+
+* Privacy policy: https://pluginchatbot.com/legal/privacy-policy/
+* Terms of service: https://pluginchatbot.com/legal/terms-of-service/
+
+= OpenAI =
+
+OpenAI may receive:
+
+* Visitor chat messages and configured business instructions when OpenAI is the active provider
+* Optional visitor contact details included in conversation context
+* Business files uploaded under the OpenAI Business Knowledge view
+* The text of your own published pages and posts, when "Learn from this site" is on (AI Builder, step Knowledge)
+* The text of website pages you chose under "Other websites" (AI Builder, step Knowledge)
+* Answers you write on the Improve answers page
+* Optional content-safety requests when OpenAI is active
+* Optional text sent for voice generation when OpenAI is active
+* When lead scoring is on: the newest messages of a chat that has a lead, to note the budget, timeline and need the visitor mentioned (sent with `store` off)
+* When visitor memory is on and the visitor agreed: the newest chat messages, to note the visitor's name, preferred contact and what they asked about (sent with `store` off)
+* When the Store step is on: product names and prices from your WooCommerce store that match the visitor's question (links, images and stock data stay on your site)
+* Notes you type in "Write a Knowledge Page", to draft the page (sent with `store` off)
+
+Chat requests are sent with OpenAI's `store` option turned on, so OpenAI keeps the conversation on its side to continue it on the next message (OpenAI's own data-retention rules apply).
+
+Service information:
+
+* API documentation: https://platform.openai.com/docs/api-reference
+* API pricing: https://openai.com/api/pricing/
+* Privacy policy: https://openai.com/policies/row-privacy-policy/
+* Terms of use: https://openai.com/policies/terms-of-use/
+
+= xAI =
+
+xAI may receive:
+
+* Visitor chat messages and configured business instructions when Grok is the active provider
+* Optional visitor contact details included in conversation context
+* Business files uploaded under the Grok Business Knowledge view
+* The text of your own published pages and posts, when "Learn from this site" is on (AI Builder, step Knowledge)
+* The text of website pages you chose under "Other websites" (AI Builder, step Knowledge)
+* Answers you write on the Improve answers page
+* Document-management requests when a xAI Management API Key is configured
+
+Service information:
+
+* API documentation: https://docs.x.ai/
+* Console and API keys: https://console.x.ai/
+* Privacy policy: https://x.ai/legal/privacy-policy
+* Terms of service: https://x.ai/legal/terms-of-service
+
+= Email =
+
+When a visitor ends a chat, the transcript is emailed with your site's own email system (`wp_mail`) to the team addresses you set on the Email & logs page. If the visitor gave an email address, they get a copy too. Resetting a chat never sends email. Visitor copies are limited to 3 per visitor IP and 50 per site each day.
+
+= Data stored in WordPress =
+
+When "Save conversations and leads" is on (the default for new installs), the plugin stores each chat message, the page the chat started on, the visitor's browser language, the visitor's country when your host or CDN already provides it (such as Cloudflare's CF-IPCountry header; no lookup service is used), any name, email address and phone number the visitor shares, and any chat rating or answer feedback the visitor gives, in this site's own database. Nothing is sent to Plug ChatBot or NAFCORP. Older chat transcripts saved by earlier versions may also include the visitor's IP address. Daily counts (chat button shown, chat opened, conversations, leads) are kept without any personal details, for up to two years. A short-lived, HTTP-only browser cookie and WordPress transients maintain chatbot state for logged-out visitors, and the widget remembers in the browser session that it was already counted. The plugin does not start PHP sessions on frontend page loads. Saved conversations are deleted automatically after the number of days set on the Email & logs page (180 by default). Leads stay until you delete them or erase them with the WordPress personal data tools (Tools > Erase Personal Data), which also remove the visitor's conversations.
+
+== Features ==
+
+* Select OpenAI or Grok as the active customer chat service
+* Configure separate authenticated-encrypted API keys and refresh available provider models from the connected account
+* Keep OpenAI-only voice and extra content safety hidden and inactive while Grok is selected
+* Upload, use, stop using, list, and delete business files without exposing storage IDs
+* Enable uploaded-file answers and file analysis separately for each provider
+* Preview the real Plug ChatBot widget style, AI name, welcome message, brand colour, voice status, and widget position before saving
+* Review human-readable completed conversations
+* Configure one or more team email recipients
+* Preserve existing settings during the 2.1.0 upgrade
+* Use capability checks and nonces for administrator settings and AJAX actions
+
+== Installation ==
+
+= Automated Installation =
+
+1. Log in to your WordPress admin dashboard.
+2. Navigate to **Plugins → Add New → Upload Plugin**.
+3. Upload the `plug-chatbot.zip` file and click **Install Now**.
+4. Click **Activate Plugin**.
+5. Open **Plug ChatBot** from the WordPress admin menu.
+6. Complete the initial setup by connecting your AI provider (OpenAI, Grok, or both).
+7. Choose your preferred AI model and configure your chatbot settings.
+8. Test the chatbot on your website to ensure everything is working correctly.
+
+= Manual Installation =
+
+1. Download the `plug-chatbot.zip` plugin package.
+2. Extract the ZIP file on your computer.
+3. Upload the `plug-chatbot` folder to `/wp-content/plugins/` using FTP or your hosting file manager.
+4. Log in to your WordPress admin dashboard.
+5. Navigate to **Plugins** and activate **Plug ChatBot**.
+6. Open **Plug ChatBot** from the WordPress admin menu.
+7. Connect your AI provider (OpenAI, Grok, or both).
+8. Select your preferred AI model.
+9. Configure your chatbot's Identity, Knowledge Base, and Interface Design.
+10. Visit your website and verify that the chatbot is working as expected.
+
+== Screenshots ==
+
+1. Plug Chatbot Customizes AI for your WordPress website.
+2. Plug Chatbot Conversation History & Email Notifications for your WordPress site.
+3. Plug Chatbot Capture Leads and all conversation with WordPress plugin
+4. Plug Chatbot dashboard for WordPress plugin
+
+== Frequently Asked Questions ==
+
+= Do I need both OpenAI and xAI API keys? =
+
+No. Connect the service you want to use for customer chat. Both can be saved so you can switch later.
+
+= Why is a second Grok key used for business files? =
+
+Grok uses a separate document-management credential to organise files used in customer answers. The interface calls this the xAI Management API Key.
+
+= Does Grok use OpenAI business files? =
+
+No. Each provider maintains its own business file library. Choose the provider at the top of the Business Knowledge page before uploading or managing files.
+
+= Are voice replies available with Grok? =
+
+No. Voice replies and extra content safety are shown and executed only when OpenAI is the active customer chat service. Saved preferences are retained when switching providers.
+
+= Is a visitor phone number required? =
+
+No. A visitor name and valid email address are sufficient when visitor follow-up is enabled. The phone number is optional.
+
+= Does this plugin send data to external services? =
+
+Yes. Messages and configured instructions are sent to the active AI provider. Business files are sent to the provider selected on the Business Knowledge page. Optional OpenAI voice and content-safety requests run only when OpenAI is active.
+
+= Can I store conversations in WordPress? =
+
+Yes. New installs save conversations and leads in WordPress so the Dashboard, Conversations and Leads pages work. You can turn this off on the Email & logs page.
+
+== Changelog ==
+
+= 2.2.0 =
+
+* New Plug ChatBot menu: Dashboard, Conversations, Leads, Templates, AI Builder, Knowledge, Settings and Email & logs, in the standard WordPress admin style.
+* New Templates page: save several chatbots (name, model, instructions, look, lead capture), edit one without changing your live chatbot, set any of them as active, rename, and delete with 30 days to restore. API keys, knowledge, limits and email settings are shared by all templates.
+* New AI Builder: set up each chatbot in 8 steps (Basics, Look, Knowledge, Store, Behaviour, Leads & Memory, Actions, Install) with a live preview. Adds a profile image, greetings by page, chat size, answer mode (Strict, Balanced, General), tone, reply length, fallback message, business hours and holidays, qualifying questions, keyword skills, and choosing which pages show the chat.
+* New Settings page for the API keys and limits shared by all templates.
+* New lead score (0-100, Hot, Warm or Cold) on the Leads page. Your AI service also notes the budget, timeline and need a lead mentions in the chat; they raise the score and show on the Leads page and in the CSV.
+* New visitor memory (off by default): with the visitor's consent ("Remember me"), the chatbot remembers their name, preferred contact and what they asked about, for 30 to 365 days, and greets them by name next time. Visitors can say "Forget me" at any time. Covered by the privacy exporter and eraser.
+* New Store step for WooCommerce: the chatbot searches your products and shows them as cards with picture, price, sale price, View and Add to cart, compares two products side by side, and shares up to 5 store offers (discount codes) with rules. Includes "Try a search" in the AI Builder.
+* Skills can now ask a few questions and then show products, or share a store offer.
+* New "PluginChatBot AI" in Settings: use the chatbot without an OpenAI key (free, with a daily and monthly message limit). An own OpenAI key always takes over.
+* Knowledge is now managed in the AI Builder Knowledge step: library, answering tools, file upload, Write a Knowledge Page and the file list in one place. The old Knowledge menu link opens that step.
+* New "Write a Knowledge Page" in the Knowledge step: turn rough notes into a clear page with your AI service (up to 10 a day), review it, and add it to your knowledge.
+* New: every chat message is saved as it arrives, in new conversation, message and lead tables in your WordPress database.
+* New Dashboard for the last 7, 30, 90 or 180 days or your own dates: conversations, leads, team reply time, resolved by AI, helpful replies, time saved by AI, trends, a daily chart of new and returning visitors, conversion funnel, top questions, questions the chatbot could not answer, chats passed to your team, topics, busiest hours, where leads came from, starter questions, campaigns (utm_campaign), visitor languages and countries, and recent leads. Export it as CSV.
+* New Conversations inbox: reply to visitors yourself, take a chat over from the AI and hand it back, assign chats, set priority, add private notes and tags, use saved replies, see the visitor's details, lead score and earlier chats, and get new messages without reloading. Views for Waiting, Mine, Unassigned, Open and Closed. Your replies show up in the visitor's chat within a few seconds, and while your team has a chat the AI does not answer. Optional "Talk to a person" button in the chat (AI Builder → Actions).
+* New Settings tabs for Saved replies (up to 100) and Conversation tags (up to 50, 8 colours): add, edit and delete them, and see how many chats use each tag.
+* New "Write an AI summary" in a conversation's Private notes: your AI service reads the chat and saves a short summary for your team as a note (up to 20 a day).
+* Conversations inbox now looks like the PluginChatBot app: full-width, chat bubbles, notes and status in the right panel, filter by agent, and "is typing…" both ways (team and visitor).
+* After your team hands a chat back to the AI, the AI knows what your team said.
+* The "Offer to connect them with a person" skill now works when "Talk to a person" is on: the AI offers a person and the button lights up.
+* Chat widget: better keyboard and screen reader support (chat button state, focus goes back to the button on close, Tab stays inside the full-screen chat) and more widget messages can be translated.
+* Removed unused old code.
+* Code is now split into smaller files in includes/ (no change in how the plugin works).
+* New Leads page like the PluginChatBot app: Hot tab, filters (page, topic, came from, dates), sort by name, score, date or status, select leads to mark them qualified, not qualified or back to automatic, export all or only selected leads as CSV, add a lead by hand, and a details panel with the lead score reasons, what they asked about, remembered facts (with Forget) and the chat.
+* Leads with a name, email and phone are now qualified automatically, unless your team set a status. Hot, Warm and Cold follow the lead score; marking a lead qualified lifts a Cold lead to Warm.
+* New Tickets: when your team is offline (live chat hours in AI Builder → Actions), visitors can "Leave a message", and anyone can "Request a call" with their phone number and the best time. The AI offers these buttons when a visitor asks for a person or a call. Turn this off in AI Builder → Actions.
+* New Tickets page: Open, Replied and Closed tabs, search, My tickets, priority, assign, close, reopen and delete. Your reply is emailed to the visitor with WordPress mail (wp_mail) and shows in the chat; you see if the email was sent or failed and can send it again. The menu shows how many tickets are waiting.
+* The "Say sorry and open an urgent ticket" skill now works: the ticket the visitor leaves is marked urgent.
+* New Playground page: chat with any template (live or not) at desktop or phone width before visitors do, and see the files and pages each answer comes from. Test chats are not saved to Conversations, Leads or the Dashboard. Save up to 30 test questions per template ("should answer and mention these words" or "should say it does not know") and run them all after you change knowledge or settings. A checklist shows what the template has switched on.
+* Visitor feedback: after a chat with at least 2 messages, visitors are asked "How was your chat?" (Bad, Okay or Good, with a reason and comment when it was Bad) when they end the chat or your team closes a live chat. Visitors can also mark each AI answer helpful or not helpful. Chats rated Bad show under a new Unhappy view in Conversations with the reason and comment, and the Dashboard shows a Visitor ratings card (share rated Good, AI vs team, reasons) and Helpful replies from the marked answers. Both can be turned off in AI Builder, step Look. Ratings are stored on the conversation in this site's database and included in personal data exports.
+* Suggested next questions: up to 3 buttons under each answer with questions the visitor may ask next (in their language); tapping one asks it. Also shown in the Playground. Turn off in AI Builder, step Look.
+* Light or dark chat window: choose Dark, Light or Match the device in AI Builder, step Look. A visitor's own choice with the Theme button is remembered in their browser (local storage, no cookie).
+* 14 visitor languages: the chatbot's fixed lines (the name/email questions, "someone from our team will reply", the ticket thanks, the rating card and the form and button labels) follow the language the visitor writes in, starting from their browser language: English, Spanish, French, German, Portuguese, Italian, Indonesian, Vietnamese, Arabic, Bengali, Hindi, Chinese, Japanese and Korean. Text you wrote yourself stays as written. The language is worked out on your site from the message text; nothing is sent to an outside service for this.
+* Answers show while they are written (OpenAI): words appear one by one instead of all at the end. If your host or browser can't stream, the full answer shows when it is ready, as before. Strict answer mode with a knowledge base does not stream. Turn off in AI Builder, step Look.
+* Learn from this site: the chatbot learns your published pages and posts (and WooCommerce products) as text files in its knowledge library. Updated pages are learned again, unpublished or deleted ones are forgotten, and you can leave any page out. Pages with a password, drafts and private pages are never used. AI Builder, step Knowledge.
+* Other websites: add a help centre, another site or a sitemap. The plugin reads up to 100 pages of that site (same site only, robots.txt and noindex respected, links followed two levels when there is no sitemap), you tick the pages the chatbot should learn, and it reads them again every day, week or month. If most pages fail on a refresh, nothing is changed. Up to 20 websites and 10 reads a day.
+* Improve answers page: questions the chatbot could not answer, answers marked not helpful and AI chats rated Bad for a wrong answer, from the last 30 days. Write the right answer once and it is added to the knowledge library (saving again replaces it). The Dashboard's "Add the answer" opens it for that question.
+* New Leads page: search, filter by status, mark Qualified or Not qualified, and download a CSV.
+* Chats saved by earlier versions are copied into the new pages automatically.
+* The privacy exporter and eraser, retention clean-up and uninstall cover the new tables.
+* Removed the hover quick-jump menu from the admin sidebar.
+
+= 2.1.6 =
+
+* Security: rate limits now count by visitor IP as well as the browser cookie, so clearing cookies no longer bypasses them.
+* Security: new site-wide limits for AI replies per minute and per day, to protect your API credit.
+* Security: the transcript email can no longer be used to send email to any address. Reset no longer sends email.
+* Security: fixed a link-formatting issue in the chat window that could let unsafe HTML through.
+* Security: message length is always limited, even when guardrails are off; empty messages never reach the AI.
+* Security: form-mode visitor details are now required on the server too.
+* Privacy: removed Google Fonts. The widget uses the visitor's system fonts and makes no third-party font requests.
+* Privacy: the privacy eraser now removes every matching conversation.
+* Privacy: saved conversations are deleted after a set number of days (180 by default).
+* Code interpreter runs only for site administrators unless a developer allows it for visitors.
+* Voice replies are off by default on new installs.
+* Fixed empty replies on gpt-5 and o-series models.
+* Fixed guardrails blocking normal words and answers.
+* A visitor's request can no longer switch off the Knowledge Base; admins see a notice instead.
+* Fixed saving one Conversation History tab clearing the other tab's settings.
+* The widget fits small laptop and phone screens, cannot double-send, and is hidden from the keyboard when closed.
+* Widget styles are prefixed so they no longer affect your theme.
+* Uninstall now removes all plugin data, including on multisite.
+
+= 2.1.5 =
+
+* Updated WordPress.org release metadata for the 2.1.5 tag.
+* Updated Images
+
+= 2.1.0 =
+
+* Rebuilt the full administrator experience with a responsive, card-based interface.
+* Rewrote dashboard, settings, conversation, email, and business knowledge content for non-technical business users.
+* Added a live widget preview for AI name, welcome message, conversation shortcuts, brand colour, and position.
+* Added consistent, accessible information tooltips and status badges.
+* Replaced technical business-file storage controls with automatic provider-specific management.
+* Added secure `admin-post.php` settings handling with capability checks, nonces, early sanitisation, allowlist validation, and escaped output.
+* Upgraded new API-key storage to authenticated encryption while preserving compatibility with existing encrypted keys.
+* Added live Grok text-model discovery with a safe fallback list.
+* Updated OpenAI voice replies to the current GPT-4o mini TTS model and expanded supported voice choices.
+* Kept OpenAI-only voice replies and extra content safety hidden and inactive while Grok is selected.
+* Made visitor phone numbers optional across both capture experiences.
+* Added a customer-facing AI-generated voice disclosure when voice replies are enabled.
+* Removed the legacy PHP-session compatibility shim; frontend state continues through HTTP-only cookies and WordPress transients.
+* Improved human-readable error, empty, loading, and success states.
+
+= 2.0.3 =
+
+* Improved provider activation states so API key and model selection are both required.
+* Added clean dashboard empty states for unconfigured providers.
+* Added local OpenAI and Grok provider logos.
+* Replaced persistent helper descriptions with accessible information tooltips.
+* Updated the xAI Management API key placeholder.
+
+= 2.0.2 =
+
+* Fixed a frontend fatal error when conversation starters were not yet saved.
+* Fixed Grok business file and document listing requests.
+* Fixed the xAI Management API Key warning state.
+* Improved OpenAI model discovery and surfaced model-loading errors.
+
+= 2.0.1 =
+
+* Added xAI Grok chat integration.
+* Added separate OpenAI and Grok integration cards.
+* Added provider-specific conversation state and API error handling.
+* Added provider-specific business knowledge management.
+* Preserved OpenAI settings through an automatic upgrade migration.
+* Updated privacy and external-service disclosures.

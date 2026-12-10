@@ -1,7 +1,100 @@
 <?php
-// If uninstall not called from WordPress, exit.
-if (!defined('WP_UNINSTALL_PLUGIN')) { exit; }
+/**
+ * Plug ChatBot uninstall: removes every option, table, transient, scheduled
+ * event and uploaded file the plugin created. Runs on each site of a
+ * multisite network.
+ */
 
-// Cleanup plugin settings
-delete_option('nafcorp_ai_intake_settings');
-delete_option('nafcorp_openai_api_key');
+if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
+    exit;
+}
+
+if ( ! function_exists( 'nafcorp_uninstall_site' ) ) {
+    function nafcorp_uninstall_site() {
+        global $wpdb;
+
+        $options = array(
+            'nafcorp_ai_intake_settings',
+            'nafcorp_openai_api_key',
+            'nafcorp_xai_api_key',
+            'nafcorp_xai_management_api_key',
+            'nafcorp_ai_intake_version',
+            'nafcorp_db_version',
+            'nafcorp_legacy_logs_migrated',
+            'nafcorp_legacy_logs_last_id',
+            'nafcorp_legacy_logs_max_id',
+            'nafcorp_insights_since',
+            'nafcorp_dashboard_prefs',
+            'nafcorp_templates',
+            'nafcorp_active_template',
+            'nafcorp_test_questions',
+            'nafcorp_platform',
+            'nafcorp_kb_site',
+        );
+
+        foreach ( $options as $option ) {
+            delete_option( $option );
+        }
+
+        // Plugin tables.
+        foreach ( array( 'chat_logs', 'conversations', 'messages', 'leads', 'daily_stats', 'visitor_memory', 'visitor_facts', 'notes', 'tags', 'conversation_tags', 'saved_replies', 'kb_sources', 'kb_items' ) as $name ) {
+            $table = preg_replace( '/[^A-Za-z0-9_]/', '', (string) $wpdb->prefix . 'nafcorp_' . $name );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.SchemaChange
+            $wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table ) );
+        }
+
+        // Transients: visitor state, rate-limit counters, model caches, notices.
+        $like_value   = $wpdb->esc_like( '_transient_nafcorp_' ) . '%';
+        $like_timeout = $wpdb->esc_like( '_transient_timeout_nafcorp_' ) . '%';
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $wpdb->query(
+            $wpdb->prepare(
+                "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+                $like_value,
+                $like_timeout
+            )
+        );
+
+        wp_clear_scheduled_hook( 'nafcorp_cleanup_audio_files' );
+        wp_unschedule_hook( 'nafcorp_lead_details' );
+        wp_unschedule_hook( 'nafcorp_memory_facts' );
+        wp_unschedule_hook( 'nafcorp_kb_sync' );
+        wp_unschedule_hook( 'nafcorp_kb_refresh' );
+
+        // Uploaded audio files and their folder.
+        $upload_dir = wp_upload_dir( null, false );
+        $audio_dir  = trailingslashit( $upload_dir['basedir'] ) . 'nafcorp-ai/';
+
+        if ( is_dir( $audio_dir ) ) {
+            $files = scandir( $audio_dir );
+
+            if ( is_array( $files ) ) {
+                foreach ( $files as $file ) {
+                    if ( '.' !== $file && '..' !== $file && is_file( $audio_dir . $file ) ) {
+                        wp_delete_file( $audio_dir . $file );
+                    }
+                }
+            }
+
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
+            @rmdir( $audio_dir );
+        }
+    }
+}
+
+if ( is_multisite() ) {
+    $nafcorp_site_ids = get_sites(
+        array(
+            'fields' => 'ids',
+            'number' => 0,
+        )
+    );
+
+    foreach ( $nafcorp_site_ids as $nafcorp_site_id ) {
+        switch_to_blog( (int) $nafcorp_site_id );
+        nafcorp_uninstall_site();
+        restore_current_blog();
+    }
+} else {
+    nafcorp_uninstall_site();
+}

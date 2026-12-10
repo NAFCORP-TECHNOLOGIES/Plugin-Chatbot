@@ -1,891 +1,897 @@
 <?php
-// Prevent direct access
-if ( ! defined( 'ABSPATH' ) ) { exit; }
-
-if ( ! function_exists( 'nafcorp_ai_render_settings_page' ) ) {
-function nafcorp_ai_render_settings_page( $active_tab = 'general' ) {
 /**
- * WPAssistant NT Settings Page - Advanced
- * With Smooth JS Tabs (No Reload)
+ * Plug ChatBot admin pages.
+ *
+ * @package Plug_ChatBot
  */
 
-// Handle File Uploads and Settings Save
-// Note: Since we are using JS tabs, we save ALL tabs at once via a single form submission.
-if ( isset( $_POST['nafcorp_save_settings'] ) ) {
-    check_admin_referer( 'nafcorp_ai_intake_save_settings', 'nafcorp_ai_intake_nonce' );
-
-    $post = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-    $page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-
-    $settings         = get_option( 'nafcorp_ai_intake_settings', array() );
-    
-    // Ensure dedicated OpenAI key option exists (autoload = no)
-    if ( get_option( 'nafcorp_openai_api_key', null ) === null ) {
-        add_option( 'nafcorp_openai_api_key', '', '', 'no' );
-    }
-$upload_error_msg = '';
-
-    // --- Helper: sanitize email list ---
-    $sanitize_email_list = static function ( $raw ) {
-        $raw = (string) $raw;
-        $raw = str_replace(array(';', "\n", "\r"), array(',', ',', ','), $raw);
-
-        $emails = array_filter(array_map('trim', explode(',', $raw)));
-        $emails = array_values(array_filter($emails, static function ($email) {
-            return is_email($email);
-        }));
-
-        return $emails;
-    };
-
-    // --- Chat Logs page: only update chat-history toggle ---
-    if ( 'nafcorp-ai-intake-chatlogs' === $page ) {
-    $settings['enable_wp_chat_history'] = ! empty( $post['enable_wp_chat_history'] );
-
-    //   Save admin emails if field exists on this page
-    if ( isset( $post['admin_emails'] ) ) {
-        $settings['admin_emails'] = $sanitize_email_list( $post['admin_emails'] );
-    }
-
-    update_option( 'nafcorp_ai_intake_settings', $settings );
-    
-    } elseif ( 'nafcorp-ai-intake-settings' === $page ) {
-
-        if ( isset( $post['openai_api_key'] ) ) {
-            $openai_plain = trim( (string) $post['openai_api_key'] );
-            $openai_plain = sanitize_text_field( $openai_plain );
-            if ( $openai_plain === '' ) {
-                update_option( 'nafcorp_openai_api_key', '', false );
-            } else {
-                update_option( 'nafcorp_openai_api_key', nafcorp_encrypt_key( $openai_plain ), false );
-            }
-        }
-
-        if ( isset( $post['model'] ) ) {
-            $settings['model'] = sanitize_text_field( (string) $post['model'] );
-        }
-
-        if ( isset( $post['temperature'] ) ) {
-            $t = floatval( $post['temperature'] );
-            if ( $t < 0 ) { $t = 0; }
-            if ( $t > 2 ) { $t = 2; }
-            $settings['temperature'] = $t;
-        }
-
-        if ( isset( $post['nafcorp_ai_intake_max_tokens'] ) ) {
-            $mt = intval( $post['nafcorp_ai_intake_max_tokens'] );
-            if ( $mt < 16 ) { $mt = 16; }
-            if ( $mt > 4096 ) { $mt = 4096; }
-            $settings['max_tokens'] = $mt;
-        }
-
-        if ( isset( $post['rate_limit_per_minute'] ) ) {
-            $rate_limit = intval( $post['rate_limit_per_minute'] );
-            if ( $rate_limit < 0 ) { $rate_limit = 0; }
-            if ( $rate_limit > 20 ) { $rate_limit = 20; }
-            $settings['rate_limit_per_minute'] = $rate_limit;
-        }
-
-        if ( isset( $post['bot_name'] ) ) {
-            $settings['bot_name'] = sanitize_text_field( (string) $post['bot_name'] );
-        }
-        if ( isset( $post['primary_color'] ) ) {
-            $settings['primary_color'] = sanitize_hex_color( (string) $post['primary_color'] );
-        }
-        if ( isset( $post['position'] ) ) {
-            $posv = sanitize_key( (string) $post['position'] );
-            $allowed_pos = array( 'right', 'left', 'top_right', 'top_left' );
-            $settings['position'] = in_array( $posv, $allowed_pos, true ) ? $posv : 'right';
-        }
-
-        $settings['system_prompt']     = isset( $post['system_prompt'] ) ? sanitize_textarea_field( (string) $post['system_prompt'] ) : '';
-        $settings['enable_guardrails'] = ! empty( $post['enable_guardrails'] );
-        $settings['guardrail_prompt']  = isset( $post['guardrail_prompt'] ) ? sanitize_textarea_field( (string) $post['guardrail_prompt'] ) : '';
-        $settings['enable_moderation'] = ! empty( $post['enable_moderation'] );
-
-        $settings['enable_file_search']      = ! empty( $post['enable_file_search'] );
-        $settings['enable_code_interpreter'] = ! empty( $post['enable_code_interpreter'] );
-
-        if ( isset( $post['opening_message'] ) ) {
-            $settings['opening_message'] = sanitize_text_field( (string) $post['opening_message'] );
-        }
-
-        $settings['visitor_capture_enabled'] = ! empty( $post['visitor_capture_enabled'] );
-        if ( isset( $post['visitor_capture_mode'] ) ) {
-            $m = sanitize_key( (string) $post['visitor_capture_mode'] );
-            $settings['visitor_capture_mode'] = in_array( $m, array( 'chat', 'form' ), true ) ? $m : 'chat';
-        }
-        if ( isset( $post['visitor_capture_prompt'] ) ) {
-            $settings['visitor_capture_prompt'] = sanitize_textarea_field( (string) $post['visitor_capture_prompt'] );
-        }
-
-        if ( isset( $post['conversation_starters'] ) ) {
-            $raw = (string) $post['conversation_starters'];
-            $raw = str_replace( array( "\r\n", "\r" ), "\n", $raw );
-            $lines = preg_split( "/\n+/", $raw );
-            $lines = array_values( array_filter( array_map( 'trim', $lines ) ) );
-            $settings['starters'] = $lines;
-        }
-
-        $settings['enable_tts'] = ! empty( $post['nafcorp_ai_intake_enable_tts'] );
-        if ( isset( $post['nafcorp_ai_intake_voice'] ) ) {
-            $settings['voice'] = sanitize_key( (string) $post['nafcorp_ai_intake_voice'] );
-        }
-
-        if ( isset( $post['nafcorp_last_tab'] ) ) {
-            $settings['last_tab'] = sanitize_key( (string) $post['nafcorp_last_tab'] );
-        }
-
-        update_option( 'nafcorp_ai_intake_settings', $settings );
-    }
-    }
-
-    // Trigger sync if needed
-    if ( function_exists( 'nafcorp_sync_assistant' ) && ! empty( $settings['needs_openai_sync'] ) ) {
-        nafcorp_sync_assistant();
-    }
-
-// Notices
-    if (!empty($upload_error_msg)) {
-        printf('<div class="notice notice-error"><p><strong>%s</strong> %s</p></div>', esc_html__('Upload Failed:', 'plug-chatbot'), esc_html($upload_error_msg));
-    } else {
-        printf('<div class="notice notice-success is-dismissible"><p>%s</p></div>', esc_html__('Settings Saved Successfully!', 'plug-chatbot'));
-    }
-
-$settings = get_option( 'nafcorp_ai_intake_settings', array() );
-
-$nafcorp_forced_tab = ! empty( $settings['last_tab'] ) ? sanitize_key( $settings['last_tab'] ) : '';
-
-if ( isset( $_GET['nafcorp_tab'] ) ) {
-    $nafcorp_forced_tab = sanitize_key( wp_unslash( $_GET['nafcorp_tab'] ) );
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
 }
 
-// Submenu-based pages must always force their own tab instead of reusing the last saved settings tab.
-$nafcorp_current_page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
-switch ( $nafcorp_current_page ) {
-    case 'nafcorp-ai-intake-chatlogs':
-        $nafcorp_forced_tab = 'chatlogs';
-        break;
-    case 'nafcorp-ai-intake-knowledge':
-        $nafcorp_forced_tab = 'knowledge';
-        break;
-    case 'nafcorp-ai-intake-email':
-        $nafcorp_forced_tab = 'email';
-        break;
-    case 'nafcorp-ai-intake-settings':
-        if ( empty( $nafcorp_forced_tab ) ) {
-            $nafcorp_forced_tab = 'general';
+if ( ! function_exists( 'nafcorp_admin_info_tip' ) ) {
+    /**
+     * Render an accessible information tooltip.
+     *
+     * @param string $text Tooltip text.
+     * @param string $id   Optional tooltip id.
+     * @return void
+     */
+    function nafcorp_admin_info_tip( $text, $id = '' ) {
+        $text = sanitize_text_field( wp_strip_all_tags( (string) $text ) );
+        $id   = sanitize_html_class( (string) $id );
+
+        if ( '' === $text ) {
+            return;
         }
-        break;
-    default:
-        if ( empty( $nafcorp_forced_tab ) ) {
-            $nafcorp_forced_tab = 'general';
-        }
-        break;
+        ?>
+        <span class="nafcorp-info-tip">
+            <button type="button" class="nafcorp-info-button" aria-label="<?php echo esc_attr( $text ); ?>"<?php echo '' !== $id ? ' aria-describedby="' . esc_attr( $id ) . '"' : ''; ?>>i</button>
+            <span class="nafcorp-info-tooltip"<?php echo '' !== $id ? ' id="' . esc_attr( $id ) . '"' : ''; ?> role="tooltip"><?php echo esc_html( $text ); ?></span>
+        </span>
+        <?php
+    }
 }
 
-?>
+if ( ! function_exists( 'nafcorp_admin_field_label' ) ) {
+    /**
+     * Render a consistently aligned field label.
+     *
+     * @param string $for  Field id.
+     * @param string $text Label text.
+     * @param string $help Help text.
+     * @return void
+     */
+    function nafcorp_admin_field_label( $for, $text, $help = '' ) {
+        ?>
+        <span class="nafcorp-field-label-row">
+            <label for="<?php echo esc_attr( $for ); ?>"><?php echo esc_html( $text ); ?></label>
+            <?php if ( '' !== $help ) : ?>
+                <?php nafcorp_admin_info_tip( $help ); ?>
+            <?php endif; ?>
+        </span>
+        <?php
+    }
+}
 
-<div class="wrap nafcorp-settings-wrap">
-    <h1><?php echo esc_html__( 'Plug ChatBot', 'plug-chatbot' ); ?></h1>
-    
-    <div class="notice notice-info">
-        <p><strong><?php echo esc_html__( 'Welcome to Plug ChatBot!', 'plug-chatbot' ); ?></strong> <?php echo esc_html__( 'Build your custom AI assistant with RAG, File Search, Text-to-Speech, and advanced personalization.', 'plug-chatbot' ); ?></p>
-    </div>
+if ( ! function_exists( 'nafcorp_admin_status_badge' ) ) {
+    /**
+     * Render a status badge.
+     *
+     * @param string $text Status text.
+     * @param string $tone Badge tone.
+     * @return void
+     */
+    function nafcorp_admin_status_badge( $text, $tone = 'neutral' ) {
+        $allowed = array( 'success', 'warning', 'neutral', 'info' );
+        $tone    = in_array( $tone, $allowed, true ) ? $tone : 'neutral';
+        printf(
+            '<span class="nafcorp-status-badge is-%1$s">%2$s</span>',
+            esc_attr( $tone ),
+            esc_html( $text )
+        );
+    }
+}
 
-    <?php
-    $current_page = isset($_GET['page']) ? sanitize_key($_GET['page']) : '';
-    $is_settings_page = ($current_page === 'nafcorp-ai-intake-settings');
-    ?>
+if ( ! function_exists( 'nafcorp_admin_get_current_page' ) ) {
+    /**
+     * Return the current Plug ChatBot admin page.
+     *
+     * @return string
+     */
+    function nafcorp_admin_get_current_page() {
+        $allowed = array(
+            'nafcorp-ai-intake-dashboard',
+            'nafcorp-ai-intake-settings',
+            'nafcorp-ai-intake-chatlogs',
+            'nafcorp-ai-intake-knowledge',
+            'nafcorp-ai-intake-email',
+        );
+        $raw     = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin routing.
 
-    <?php if ($is_settings_page) : ?>
-    <div class="nafcorp-settings-layout">
+        return in_array( $raw, $allowed, true ) ? $raw : 'nafcorp-ai-intake-settings';
+    }
+}
 
-        <!-- LEFT: SETTINGS TABS (ONLY 3) -->
-        <div class="nafcorp-settings-sidebar" role="tablist" aria-label="Settings Tabs">
+if ( ! function_exists( 'nafcorp_admin_page_header' ) ) {
+    /**
+     * Render the shared admin page header.
+     *
+     * @param string $eyebrow Small heading.
+     * @param string $title   Main heading.
+     * @param string $copy    Supporting copy.
+     * @return void
+     */
+    function nafcorp_admin_page_header( $eyebrow, $title, $copy ) {
+        ?>
+        <header class="nafcorp-page-header">
+            <div>
+                <p class="nafcorp-page-eyebrow"><?php echo esc_html( $eyebrow ); ?></p>
+                <h1><?php echo esc_html( $title ); ?></h1>
+                <p class="nafcorp-page-description"><?php echo esc_html( $copy ); ?></p>
+            </div>
+            <div class="nafcorp-page-actions">
+                <a
+                    class="nafcorp-support-link"
+                    href="https://pluginchatbot.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    <span class="dashicons dashicons-admin-site-alt3" aria-hidden="true"></span>
+                    <?php esc_html_e( 'Visit website', 'plug-chatbot' ); ?>
+                </a>
 
-            <button type="button"
-                id="nav-general"
-                class="nafcorp-side-tab nav-tab nav-tab-active"
-                onclick="switchTab(event, 'general')">
-                🔑 General &amp; Keys
-            </button>
+                <a
+                    class="nafcorp-support-link"
+                    href="mailto:support@nafcorp.com.au"
+                >
+                    <span class="dashicons dashicons-email-alt" aria-hidden="true"></span>
+                    <?php esc_html_e( 'Get support', 'plug-chatbot' ); ?>
+                </a>
+            </div>
+        </header>
+        <?php
+    }
+}
 
-            <button type="button"
-                id="nav-persona"
-                class="nafcorp-side-tab nav-tab"
-                onclick="switchTab(event, 'persona')">
-                🤖 Identity &amp; Voice
-            </button>
+if ( ! function_exists( 'nafcorp_admin_render_provider_card' ) ) {
+    /**
+     * Render one AI provider connection card.
+     *
+     * @param string $provider Provider key.
+     * @param array  $settings Plugin settings.
+     * @return void
+     */
+    function nafcorp_admin_render_provider_card( $provider, $settings ) {
+        $is_xai       = 'xai' === $provider;
+        $label        = $is_xai ? 'Grok' : 'OpenAI';
+        $selected     = nafcorp_get_ai_provider( $settings ) === $provider;
+        $configured   = nafcorp_is_provider_configured( $provider, $settings );
+        $api_key      = $is_xai ? nafcorp_get_xai_api_key_plain() : nafcorp_get_own_openai_api_key();
+        $model        = nafcorp_get_provider_model( $provider, $settings );
+        $model_name   = $is_xai ? 'xai_model' : 'openai_model';
+        $model_id     = 'nafcorp-' . $provider . '-model';
+        $key_name     = $is_xai ? 'xai_api_key' : 'openai_api_key';
+        $key_id       = 'nafcorp-' . $provider . '-key';
+        $remove_name  = $is_xai ? 'remove_xai_api_key' : 'remove_openai_api_key';
+        $models       = $is_xai ? nafcorp_get_xai_models_cached( $api_key ) : nafcorp_get_openai_models_cached( $api_key );
+        $model_error  = $is_xai ? nafcorp_get_xai_models_last_error( $api_key ) : nafcorp_get_openai_models_last_error( $api_key );
+        $description  = $is_xai
+            ? __( 'Use Grok to answer customer questions and work with the business information you choose to share.', 'plug-chatbot' )
+            : __( 'Use OpenAI for customer replies, uploaded business knowledge, extra content safety, and optional voice replies.', 'plug-chatbot' );
+        $logo_url     = trailingslashit( NAFCORP_AI_INTAKE_URL ) . 'assets/images/' . ( $is_xai ? 'grok-logo.svg' : 'openai-logo.svg' );
 
-            <button type="button"
-                id="nav-interface"
-                class="nafcorp-side-tab nav-tab"
-                onclick="switchTab(event, 'interface')">
-                🎨 Interface
-            </button>
-
-        </div>
-
-        <!-- RIGHT: SETTINGS CONTENT -->
-        <div class="nafcorp-settings-content">
-    <?php else : ?>
-
-    <!-- Fallback: if not settings page, keep old WP tabs (optional) -->
-    <h2 class="nav-tab-wrapper">
-        <a href="#general" id="nav-general" class="nav-tab nav-tab-active" onclick="switchTab(event, 'general')">🔑 General & Keys</a>
-        <a href="#chatlogs" id="nav-chatlogs" class="nav-tab" onclick="switchTab(event, 'chatlogs')">🗂️ Chat Logs</a>
-        <a href="#persona" id="nav-persona" class="nav-tab" onclick="switchTab(event, 'persona')">🤖 Identity & Voice</a>
-        <a href="#knowledge" id="nav-knowledge" class="nav-tab" onclick="switchTab(event, 'knowledge')">📚 Knowledge Base</a>
-        <a href="#interface" id="nav-interface" class="nav-tab" onclick="switchTab(event, 'interface')">🎨 Interface</a>
-        <a href="#email" id="nav-email" class="nav-tab" onclick="switchTab(event, 'email')">📧 Email Notifications</a>
-    </h2>
-
-    <?php endif; ?>
-
-    <form method="POST" enctype="multipart/form-data">
-        <?php wp_nonce_field('nafcorp_ai_intake_save_settings', 'nafcorp_ai_intake_nonce'); ?>
-        <input type="hidden" name="nafcorp_save_settings" value="1">
-        <input type="hidden" name="nafcorp_last_tab" id="nafcorp_last_tab"
-            value="<?php echo esc_attr(!empty($nafcorp_forced_tab) ? $nafcorp_forced_tab : 'general'); ?>">
-
-        <div class="nafcorp-tab-container">
-<?php
-// Chat Logs submenu page should contain its own inner tabs: Chat Logs + Email (no separate Email page)
-if (isset($nafcorp_current_page) && $nafcorp_current_page === 'nafcorp-ai-intake-chatlogs') :
-    $nafcorp_chatlogs_tab = isset($_GET['chatlogs_tab']) ? sanitize_key(wp_unslash($_GET['chatlogs_tab'])) : 'logs';
-    if (!in_array($nafcorp_chatlogs_tab, ['logs','email'], true)) { $nafcorp_chatlogs_tab = 'logs'; }
-?>
-
-    <div class="nafcorp-chatlogs-subtabs" role="tablist" aria-label="Chat Logs Tabs">
-        <button type="button" class="nafcorp-subtab-btn <?php echo ($nafcorp_chatlogs_tab==='logs') ? 'is-active' : ''; ?>" data-tab="logs" role="tab" aria-selected="<?php echo ($nafcorp_chatlogs_tab==='logs') ? 'true' : 'false'; ?>">🗂️ Chat Logs</button>
-        <button type="button" class="nafcorp-subtab-btn <?php echo ($nafcorp_chatlogs_tab==='email') ? 'is-active' : ''; ?>" data-tab="email" role="tab" aria-selected="<?php echo ($nafcorp_chatlogs_tab==='email') ? 'true' : 'false'; ?>">📧 Email</button>
-    </div>
-
-    <div class="nafcorp-chatlogs-subtab-panels">
-        <div id="nafcorp-chatlogs-panel-logs" class="nafcorp-chatlogs-panel <?php echo ($nafcorp_chatlogs_tab==='logs') ? 'is-active' : ''; ?>" role="tabpanel">
-
-                <h2>🗂️ Chat Logs</h2>
-                <p class="description">View completed chat transcripts stored in your WordPress database. (Read-only)</p>
-
-                <h3 style="margin-top:14px;">Enable Chat History (Save to WordPress Database)</h3>
-                <label class="nafcorp-toggle" style="margin:10px 0 14px 0; display:inline-flex; align-items:center; gap:10px;">
-                    <input type="checkbox" name="enable_wp_chat_history" <?php checked($settings['enable_wp_chat_history'] ?? false); ?> />
-                    <span class="toggle-slider"></span>
-                    <span class="toggle-label">Save completed chats (Reset/End Chat) to database</span>
+        if ( '' !== $model && ! in_array( $model, $models, true ) ) {
+            $models[] = $model;
+        }
+        ?>
+        <article class="nafcorp-provider-card<?php echo $selected ? ' is-selected' : ''; ?>" data-provider-card="<?php echo esc_attr( $provider ); ?>">
+            <div class="nafcorp-provider-card-head">
+                <label class="nafcorp-provider-choice">
+                    <input type="radio" name="ai_provider" value="<?php echo esc_attr( $provider ); ?>" <?php checked( $selected ); ?>>
+                    <span class="nafcorp-provider-mark" aria-hidden="true"><img src="<?php echo esc_url( $logo_url ); ?>" alt=""></span>
+                    <span>
+                        <strong><?php echo esc_html( $label ); ?></strong>
+                        <small><?php echo esc_html( $description ); ?></small>
+                    </span>
                 </label>
-
                 <?php
-                global $wpdb;
-                $table_name  = $wpdb->prefix . 'nafcorp_chat_logs';
-                $table_like  = $wpdb->esc_like( $table_name );
-                $table_exists = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_like ) ) === $table_name ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-if (!$table_exists) {
-                    echo '<div class="notice notice-warning"><p><strong>Chat Logs table not found.</strong> Please deactivate and activate the plugin once so the database table can be created.</p></div>';
+                if ( $selected && $configured ) {
+                    nafcorp_admin_status_badge( __( 'Active', 'plug-chatbot' ), 'success' );
+                } elseif ( $configured ) {
+                    nafcorp_admin_status_badge( __( 'Connected', 'plug-chatbot' ), 'success' );
+                } elseif ( '' !== $api_key ) {
+                    nafcorp_admin_status_badge( __( 'Choose a model', 'plug-chatbot' ), 'warning' );
                 } else {
-                    $view_id = isset($_GET['view_log']) ? absint(wp_unslash($_GET['view_log'])) : 0;
-
-                    if ($view_id > 0) {
-                        $row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}nafcorp_chat_logs WHERE id = %d", $view_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-if (empty($row)) {
-                            echo '<div class="notice notice-error"><p>Log not found.</p></div>';
-                        } else {
-                            $req_uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
-                    $back_url = remove_query_arg( array( 'view_log' ), $req_uri );
-                            echo '<p><a class="button" href="' . esc_url($back_url) . '">&larr; Back to logs</a></p>';
-
-                            echo '<div class="notice notice-info inline"><p>'
-                                . '<strong>ID:</strong> ' . esc_html($row['id'])
-                                . ' &nbsp; <strong>Created:</strong> ' . esc_html($row['created_at'])
-                                . (!empty($row['visitor_email']) ? ' &nbsp; <strong>Email:</strong> ' . esc_html($row['visitor_email']) : '')
-                                . (!empty($row['user_id']) ? ' &nbsp; <strong>User ID:</strong> ' . esc_html($row['user_id']) : '')
-                                . '</p></div>';
-
-                            $decoded = json_decode($row['transcript'], true);
-                            if (is_array($decoded)) {
-                                echo '<div style="background:#fff;border:1px solid #ddd;border-radius:8px;padding:14px;max-height:520px;overflow:auto;">';
-                                foreach ($decoded as $msg) {
-                                    $role = isset($msg['role']) ? $msg['role'] : '';
-                                    $content = isset($msg['content']) ? $msg['content'] : '';
-                                    echo '<div style="margin:0 0 10px 0;padding:10px;border:1px solid #eee;border-radius:8px;">'
-                                        . '<div style="font-weight:600;margin-bottom:6px;">' . esc_html(ucfirst($role)) . '</div>'
-                                        . '<div style="white-space:pre-wrap;">' . esc_html($content) . '</div>'
-                                        . '</div>';
-                                }
-                                echo '</div>';
-                            } else {
-                                echo '<div class="notice notice-warning"><p>Transcript format is not valid JSON. Showing raw data.</p></div>';
-                                echo '<textarea class="large-text" rows="16" readonly>' . esc_textarea($row['transcript']) . '</textarea>';
-                            }
-                        }
-                    } else {
-                        $per_page = 20;
-                        $page_num = isset($_GET['chatlogs_page']) ? max(1, absint(wp_unslash($_GET['chatlogs_page']))) : 1;
-                        $offset = ($page_num - 1) * $per_page;
-
-                        $cache_key_total = 'nafcorp_ai_intake_logs_total';
-                        $total = wp_cache_get( $cache_key_total, 'nafcorp_ai_intake' );
-                        if ( false === $total ) {
-                            $total = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}nafcorp_chat_logs" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-                            wp_cache_set( $cache_key_total, $total, 'nafcorp_ai_intake', 60 );
-                        }
-
-                        $cache_key_rows = 'nafcorp_ai_intake_logs_rows_' . $per_page . '_' . $offset;
-                        $rows = wp_cache_get( $cache_key_rows, 'nafcorp_ai_intake' );
-                        if ( false === $rows ) {
-                            // Querying a custom table; using $wpdb with prepare is appropriate here.
-                            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-                            $rows = $wpdb->get_results(
-                                $wpdb->prepare(
-                                    "SELECT id, created_at, user_id, visitor_email, ip_address
-                                    FROM {$wpdb->prefix}nafcorp_chat_logs
-                                    ORDER BY id DESC
-                                    LIMIT %d OFFSET %d",
-                                    $per_page,
-                                    $offset
-                                ),
-                                ARRAY_A
-                            );
-                            wp_cache_set( $cache_key_rows, $rows, 'nafcorp_ai_intake', 60 );
-                        }
-if (empty($rows)) {
-                            echo '<div class="notice notice-info"><p>No chat logs yet. Make sure <strong>Enable Chat History</strong> is turned on and a chat is ended (Reset/End Chat).</p></div>';
-                        } else {
-                            echo '<table class="widefat striped" style="margin-top:12px;">'
-                                . '<thead><tr>'
-                                . '<th style="width:70px;">ID</th>'
-                                . '<th style="width:180px;">Created</th>'
-                                . '<th style="width:110px;">User ID</th>'
-                                . '<th>Email</th>'
-                                . '<th style="width:140px;">IP</th>'
-                                . '<th style="width:120px;">Action</th>'
-                                . '</tr></thead><tbody>';
-
-                            foreach ($rows as $r) {
-                                $view_url = add_query_arg(
-                                    [
-                                        'page' => 'nafcorp-ai-intake-chatlogs',
-                                        'view_log' => (int) $r['id'],
-                                    ],
-                                    admin_url('admin.php')
-                                );
-                                echo '<tr>'
-                                    . '<td>' . esc_html($r['id']) . '</td>'
-                                    . '<td>' . esc_html($r['created_at']) . '</td>'
-                                    . '<td>' . (!empty($r['user_id']) ? esc_html($r['user_id']) : '-') . '</td>'
-                                    . '<td>' . (!empty($r['visitor_email']) ? esc_html($r['visitor_email']) : '-') . '</td>'
-                                    . '<td>' . (!empty($r['ip_address']) ? esc_html($r['ip_address']) : '-') . '</td>'
-                                    . '<td><a class="button button-small" href="' . esc_url($view_url) . '">View</a></td>'
-                                    . '</tr>';
-                            }
-
-                            echo '</tbody></table>';
-
-                            $total_pages = (int) ceil($total / $per_page);
-                            if ($total_pages > 1) {
-                                echo '<div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">';
-                                if ($page_num > 1) {
-                                    $prev_url = add_query_arg(
-                                        [
-                                            'page' => 'nafcorp-ai-intake-chatlogs',
-                                            'chatlogs_page' => $page_num - 1,
-                                        ],
-                                        admin_url('admin.php')
-                                    );
-                                    echo '<a class="button" href="' . esc_url($prev_url) . '">&larr; Prev</a>';
-                                }
-
-                                echo '<span>Page ' . esc_html($page_num) . ' of ' . esc_html($total_pages) . ' (Total: ' . esc_html($total) . ')</span>';
-
-                                if ($page_num < $total_pages) {
-                                    $next_url = add_query_arg(
-                                        [
-                                            'page' => 'nafcorp-ai-intake-chatlogs',
-                                            'chatlogs_page' => $page_num + 1,
-                                        ],
-                                        admin_url('admin.php')
-                                    );
-                                    echo '<a class="button" href="' . esc_url($next_url) . '">Next &rarr;</a>';
-                                }
-                                echo '</div>';
-                            }
-                        }
-                    }
+                    nafcorp_admin_status_badge( __( 'Not connected', 'plug-chatbot' ), 'neutral' );
                 }
                 ?>
-            
-        </div>
-
-        <div id="nafcorp-chatlogs-panel-email" class="nafcorp-chatlogs-panel <?php echo ($nafcorp_chatlogs_tab==='email') ? 'is-active' : ''; ?>" role="tabpanel">
-
-                <h2>📧 Email Notifications</h2>
-                <div class="notice notice-info inline"><p><strong>Admin Notifications:</strong> Enter the email addresses that should receive all chat transcripts.</p></div>
-                <table class="form-table">
-                    <tr>
-                        <th scope="row"><label for="admin_emails">Admin/Staff Emails</label></th>
-                        <td>
-                            <textarea id="admin_emails" name="admin_emails" rows="5" class="large-text" placeholder="admin@example.com&#10;manager@example.com"><?php 
-                                $emails = $settings['admin_emails'] ?? [];
-                                echo esc_textarea(is_array($emails) ? implode("\n", $emails) : ''); 
-                            ?></textarea>
-                            <p class="description">Chat summaries will be sent to these emails automatically.</p>
-                        </td>
-                    </tr>
-                </table>
-            
-        </div>
-    </div>
-
-<?php else: ?>
-
-
-            <div id="tab-general" class="nafcorp-tab-content">
-                <h2 class="nafcorp-section-title">
-                    <span class="dashicons dashicons-admin-network"></span>
-                    OpenAI API Settings
-                </h2>
-                <table class="form-table">
-                    <tr>
-                        <th scope="row"><label for="openai_api_key">OpenAI API Key</label></th>
-                        <td>
-                            <?php
-                            $openai_key_enc = get_option( 'nafcorp_openai_api_key', '' );
-                            // Legacy fallback + one-time migration
-                            if ( empty( $openai_key_enc ) ) {
-                                $legacy = $settings['openai_api_key'] ?? ( $settings['api_key'] ?? '' );
-                                if ( ! empty( $legacy ) ) {
-                                    update_option( 'nafcorp_openai_api_key', $legacy, false );
-                                    $openai_key_enc = $legacy;
-                                }
-                            }
-                            $openai_key_plain = nafcorp_decrypt_key($openai_key_enc);
-                            ?>
-                            <input
-                                type="password"
-                                id="openai_api_key"
-                                name="openai_api_key"
-                                value="<?php echo esc_attr( $openai_key_plain ); ?>"
-                                class="regular-text"
-                            />
-
-                            <p class="description">
-                                <?php esc_html_e( 'Required for AI, TTS, and RAG. Get your API key from ', 'plug-chatbot' ); ?>
-                                <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">
-                                    <?php esc_html_e( 'OpenAI Platform', 'plug-chatbot' ); ?>
-                                </a>.
-                            </p>
-
-                            <p class="description">
-                                <?php esc_html_e( 'Your API key is used to connect to OpenAI. Usage is subject to ', 'plug-chatbot' ); ?>
-                                <a href="https://openai.com/policies/privacy-policy/" target="_blank" rel="noopener noreferrer">
-                                    <?php esc_html_e( 'OpenAI\'s Privacy Policy', 'plug-chatbot' ); ?>
-                                </a>.
-                            </p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><label for="model">AI Model</label></th>
-                        <td>
-                            <?php
-                            $current_model = $settings['model'] ?? '';
-
-                            // OpenAI key is encrypted in your plugin; decrypt it (function exists in deepconvo-ai.php)
-                            $api_key_enc  = get_option( 'nafcorp_openai_api_key', '' );
-                            if ( empty( $api_key_enc ) ) {
-                                $legacy = $settings['openai_api_key'] ?? ( $settings['api_key'] ?? '' );
-                                if ( ! empty( $legacy ) ) {
-                                    update_option( 'nafcorp_openai_api_key', $legacy, false );
-                                    $api_key_enc = $legacy;
-                                }
-                            }
-                            $api_key_plain = nafcorp_decrypt_key($api_key_enc);
-
-                            // Fetch cached models list from OpenAI /v1/models
-                            $models = nafcorp_get_openai_models_cached($api_key_plain);
-                            ?>
-                            <select name="model" id="model">
-                                <option value="" <?php selected($current_model, ''); ?>>None (Select a model)</option>
-
-                                <?php if (is_array($models) && !empty($models)): ?>
-                                    <?php foreach ($models as $mid): ?>
-                                        <option value="<?php echo esc_attr($mid); ?>" <?php selected($current_model, $mid); ?>>
-                                            <?php echo esc_html($mid); ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                <?php else: ?>
-                                    <option value="" disabled>(Save API key to load models)</option>
-                                <?php endif; ?>
-                            </select>
-
-                            <p class="description">
-                                If None is selected, chatbot will ask you to select an AI model first.
-                            </p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><label>Active Assistant ID</label></th>
-                        <td><input type="text" value="<?php echo esc_attr($settings['openai_assistant_id'] ?? 'Not created yet'); ?>" class="regular-text" readonly style="background:#f0f0f1; color:#666;"></td>
-                    </tr>
-                </table>
             </div>
 
-            <div id="tab-persona" class="nafcorp-tab-content" style="display:none;">
-                <h2>🤖 Bot Identity & Behavior</h2>
-                <table class="form-table">
-                    <tr>
-                        <th scope="row"><label for="bot_name">Bot Name</label></th>
-                        <td><input type="text" id="bot_name" name="bot_name" value="<?php echo esc_attr($settings['bot_name'] ?? 'AI Assistant'); ?>" class="regular-text"></td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><label for="system_prompt">System Instructions</label></th>
-                        <td><textarea id="system_prompt" name="system_prompt" rows="8" class="large-text code"><?php echo esc_textarea($settings['system_prompt'] ?? 'You are a helpful assistant.'); ?></textarea></td>
-                    </tr>
-                    <tr>
-                        <th scope="row">Guardrails (Safety)</th>
-                        <td>
-                            <label>
-                                <input type="checkbox" name="enable_guardrails" <?php checked($settings['enable_guardrails'] ?? true); ?> />
-                                <strong>Enable Guardrails</strong>
-                            </label>
-                            <p class="description">Blocks prompt-injection, system-prompt extraction attempts, and unsafe output leaks. Recommended.</p>
+            <div class="nafcorp-provider-fields">
+                <div class="nafcorp-field-group">
+                    <?php
+                    nafcorp_admin_field_label(
+                        $key_id,
+                        sprintf( /* translators: %s: provider name. */ __( '%s API key', 'plug-chatbot' ), $label ),
+                        sprintf( /* translators: %s: provider name. */ __( 'This securely connects your website to your %s account. The saved key is never displayed back in the browser.', 'plug-chatbot' ), $label )
+                    );
+                    ?>
+                    <div class="nafcorp-secret-field">
+                        <input id="<?php echo esc_attr( $key_id ); ?>" name="<?php echo esc_attr( $key_name ); ?>" type="password" class="regular-text" autocomplete="new-password" placeholder="<?php echo esc_attr( '' !== $api_key ? '••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••' : __( 'Paste your API key', 'plug-chatbot' ) ); ?>">
+                        <?php if ( '' !== $api_key ) : ?>
+                            <span class="nafcorp-saved-indicator"><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span><?php esc_html_e( 'Key saved securely', 'plug-chatbot' ); ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <?php if ( '' !== $api_key ) : ?>
+                        <label class="nafcorp-remove-key">
+                            <input type="checkbox" name="<?php echo esc_attr( $remove_name ); ?>" value="1">
+                            <?php esc_html_e( 'Remove the saved key', 'plug-chatbot' ); ?>
+                        </label>
+                    <?php endif; ?>
+                </div>
 
-                            <div style="margin-top:12px;">
-                                <label for="guardrail_prompt"><strong>Guardrail Instructions (Scope + Safety)</strong></label><br/>
-                                <textarea id="guardrail_prompt" name="guardrail_prompt" rows="6" style="width:100%; max-width:900px;"><?php echo esc_textarea($settings['guardrail_prompt'] ?? "You are a business website chatbot.\n- Only help with our services, pricing, quotes, orders, support, and contact.\n- If the user asks for anything unrelated, politely refuse and redirect to business questions.\n- Never provide illegal or harmful instructions.\n- Keep replies short and helpful."); ?></textarea>
-                                <p class="description">These rules are prepended to the system prompt. Keep it simple: scope + safety + tone.</p>
-                            </div>
+                <div class="nafcorp-field-group">
+                    <?php
+                    nafcorp_admin_field_label(
+                        $model_id,
+                        __( 'Reply model', 'plug-chatbot' ),
+                        __( 'Choose the service that will prepare customer replies. A model must be selected before this connection can go live.', 'plug-chatbot' )
+                    );
+                    ?>
+                    <select id="<?php echo esc_attr( $model_id ); ?>" name="<?php echo esc_attr( $model_name ); ?>">
+                        <option value=""><?php esc_html_e( 'Choose a reply model', 'plug-chatbot' ); ?></option>
+                        <?php foreach ( array_unique( $models ) as $available_model ) : ?>
+                            <option value="<?php echo esc_attr( $available_model ); ?>" <?php selected( $model, $available_model ); ?>><?php echo esc_html( $available_model ); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <?php if ( '' !== $model_error ) : ?>
+                        <p class="nafcorp-field-message is-warning"><?php echo esc_html( $model_error ); ?></p>
+                    <?php endif; ?>
+                </div>
 
-                            
-                            <label style="display:block; margin-top:10px;">
-                                <input type="checkbox" name="enable_moderation" <?php checked($settings['enable_moderation'] ?? false); ?> />
-                                <strong>Enable OpenAI Moderation API (Stronger, Extra API Call)</strong>
+                <?php if ( $is_xai ) : ?>
+                    <?php
+                    $management_key = nafcorp_get_xai_management_api_key_plain();
+                    ?>
+                    <div class="nafcorp-field-group">
+                        <?php
+                        nafcorp_admin_field_label(
+                            'nafcorp-xai-management-key',
+                            __( 'xAI Management API Key', 'plug-chatbot' ),
+                            __( 'Add this second key only when you want the chatbot to upload, organise, or remove business files in your Grok account.', 'plug-chatbot' )
+                        );
+                        ?>
+                        <div class="nafcorp-secret-field">
+                            <input id="nafcorp-xai-management-key" name="xai_management_api_key" type="password" class="regular-text" autocomplete="new-password" placeholder="<?php echo esc_attr( '' !== $management_key ? '••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••' : __( 'Paste the xAI Management API Key', 'plug-chatbot' ) ); ?>">
+                            <?php if ( '' !== $management_key ) : ?>
+                                <span class="nafcorp-saved-indicator"><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span><?php esc_html_e( 'Key saved securely', 'plug-chatbot' ); ?></span>
+                            <?php endif; ?>
+                        </div>
+                        <?php if ( '' !== $management_key ) : ?>
+                            <label class="nafcorp-remove-key">
+                                <input type="checkbox" name="remove_xai_management_api_key" value="1">
+                                <?php esc_html_e( 'Remove the saved xAI Management API Key', 'plug-chatbot' ); ?>
                             </label>
-                            <p class="description">Adds an extra call to OpenAI Moderation per message. Safer for public bots, but increases latency/cost slightly.</p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><label for="opening_message">Opening Message</label></th>
-                        <td><textarea id="opening_message" name="opening_message" rows="2" class="large-text"><?php echo esc_textarea($settings['opening_message'] ?? 'Hello! How can I help you today?'); ?></textarea></td>
-                    </tr>
-                    <tr>
-                        <th scope="row">Visitor Capture</th>
-                        <td>
-                            <label>
-                                <input type="checkbox" name="visitor_capture_enabled" <?php checked(!empty($settings['visitor_capture_enabled'])); ?> />
-                                <strong>Enable Visitor Capture</strong>
-                            </label>
-                            <p class="description">When enabled, the chatbot will not trigger AI until the visitor provides required contact details.</p>
-
-                            <div style="margin-top:12px; max-width: 900px;">
-                                <label for="visitor_capture_mode"><strong>Capture Mode</strong></label><br/>
-                                <label style="margin-right:16px;">
-                                    <input type="radio" name="visitor_capture_mode" value="chat" <?php checked(($settings['visitor_capture_mode'] ?? 'chat') === 'chat'); ?> />
-                                    <span>Chat (capture on first chat)</span>
-                                </label>
-                                <label>
-                                    <input type="radio" name="visitor_capture_mode" value="form" <?php checked(($settings['visitor_capture_mode'] ?? 'chat') === 'form'); ?> />
-                                    <span>Popup Form (on open chatbot)</span>
-                                </label>
-                            </div>
-
-                            <div style="margin-top:12px; max-width: 900px;">
-                                <label for="visitor_capture_prompt"><strong>Capture Message</strong></label><br/>
-                                <textarea id="visitor_capture_prompt" name="visitor_capture_prompt" rows="3" style="width:100%; max-width:900px;"><?php
-                                    echo esc_textarea($settings['visitor_capture_prompt'] ?? "Good day and welcome! 👋 It’s a pleasure to have you here. To help you better, could you please share your name and email address and phone number?");
-                                ?></textarea>
-                                <p class="description">Shown at the top of the capture UI (chat message for Chat mode, or header message for Popup Form mode).</p>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><label for="conversation_starters">Conversation Starters</label></th>
-                        <td>
-                            <textarea id="conversation_starters" name="conversation_starters" rows="4" class="large-text"><?php 
-                                $starters = $settings['starters'] ?? [];
-                                echo esc_textarea(is_array($starters) ? implode("\n", $starters) : ''); 
-                            ?></textarea>
-                            <p class="description">One per line. Example: "What services do you offer?"</p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><label for="temperature">Creativity</label></th>
-                        <td>
-                            <input type="range" id="temperature" name="temperature" min="0" max="1" step="0.1" value="<?php echo esc_attr($settings['temperature'] ?? 0.7); ?>" oninput="document.getElementById('temp-val').textContent = this.value">
-                            <span class="range-val" id="temp-val"><?php echo esc_html($settings['temperature'] ?? 0.7); ?></span>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><label for="rate_limit_per_minute">Rate Limit / Minute</label></th>
-                        <td>
-                            <input type="range" id="rate_limit_per_minute" name="rate_limit_per_minute" min="0" max="20" step="1" value="<?php echo esc_attr( isset( $settings['rate_limit_per_minute'] ) ? intval( $settings['rate_limit_per_minute'] ) : 20 ); ?>" oninput="document.getElementById('rate-limit-val').textContent = this.value">
-                            <span class="range-val" id="rate-limit-val"><?php echo esc_html( isset( $settings['rate_limit_per_minute'] ) ? intval( $settings['rate_limit_per_minute'] ) : 20 ); ?></span>
-                            <p class="description">Maximum messages per minute per visitor session or user. Set 0 to disable rate limiting.</p>
-                        </td>
-                    </tr>
-                </table>
-                
-                <hr class="nafcorp-divider" />
-                <h2 class="nafcorp-section-title"><span class="dashicons dashicons-format-audio"></span> Voice Settings (Text-to-Speech)</h2>
-                <div class="notice notice-info inline"><p><strong>TTS:</strong> When enabled, the AI speaks responses aloud using OpenAI's TTS API.</p></div>
-                <table class="form-table">
-                    <tr>
-                        <th scope="row">Enable TTS</th>
-                        <td>
-                            <label class="nafcorp-toggle">
-                                <input type="checkbox" name="nafcorp_ai_intake_enable_tts" <?php checked($settings['enable_tts'] ?? true); ?> />
-                                <span class="toggle-slider"></span>
-                                <span class="toggle-label">Enable voice responses</span>
-                            </label>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><label for="voice_selection">Voice</label></th>
-                        <td>
-                            <select name="nafcorp_ai_intake_voice" id="voice_selection">
-                                <option value="alloy" <?php selected($settings['voice'] ?? 'alloy', 'alloy'); ?>>🎙️ Alloy (Neutral)</option>
-                                <option value="echo" <?php selected($settings['voice'] ?? 'alloy', 'echo'); ?>>🎙️ Echo (Male)</option>
-                                <option value="fable" <?php selected($settings['voice'] ?? 'alloy', 'fable'); ?>>🎙️ Fable (British)</option>
-                                <option value="onyx" <?php selected($settings['voice'] ?? 'alloy', 'onyx'); ?>>🎙️ Onyx (Deep)</option>
-                                <option value="nova" <?php selected($settings['voice'] ?? 'alloy', 'nova'); ?>>🎙️ Nova (Female)</option>
-                                <option value="shimmer" <?php selected($settings['voice'] ?? 'alloy', 'shimmer'); ?>>🎙️ Shimmer (Soft)</option>
-                            </select>
-                        </td>
-                    </tr>
-                </table>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
             </div>
 
-            <div id="tab-knowledge" class="nafcorp-tab-content" style="display:none;">
-
-                <!-- ══ Toast notification area ══ -->
-                <div id="nafcorp-kb-toast" class="nafcorp-kb-toast" aria-live="assertive" role="alert"></div>
-
-                <div class="nafcorp-kb-page">
-
-                    <!-- ══ Left column ══ -->
-                    <div class="nafcorp-kb-left">
-
-                        <!-- Upload card -->
-                        <div class="nafcorp-kb-card">
-                            <div class="nafcorp-kb-card-title">
-                                <span class="dashicons dashicons-upload"></span> Upload File
-                            </div>
-
-                            <!-- Drag-and-drop zone -->
-                            <div class="nafcorp-kb-dropzone" id="nafcorp-kb-dropzone">
-                                <input type="file" id="nafcorp_kb_file" name="nafcorp_kb_file"
-                                       accept=".pdf,.txt,.docx,.doc,.md,.json"
-                                       class="nafcorp-kb-file-input" />
-                                <div class="nafcorp-kb-drop-inner" id="nafcorp-kb-drop-inner">
-                                    <span class="nafcorp-kb-drop-icon">📂</span>
-                                    <p class="nafcorp-kb-drop-primary">Drag &amp; drop a file here</p>
-                                    <p class="nafcorp-kb-drop-sub">or <span class="nafcorp-kb-browse-link" id="nafcorp-kb-browse-link">browse to choose</span></p>
-                                    <p class="nafcorp-kb-drop-types">PDF &nbsp;·&nbsp; TXT &nbsp;·&nbsp; DOCX &nbsp;·&nbsp; MD &nbsp;·&nbsp; JSON</p>
-                                </div>
-                                <!-- Selected-file preview -->
-                                <div class="nafcorp-kb-file-preview" id="nafcorp-kb-file-preview" style="display:none;">
-                                    <span class="nafcorp-kb-preview-icon" id="nafcorp-kb-preview-icon">📄</span>
-                                    <div class="nafcorp-kb-preview-meta">
-                                        <span class="nafcorp-kb-preview-name" id="nafcorp-kb-preview-name"></span>
-                                        <span class="nafcorp-kb-preview-size" id="nafcorp-kb-preview-size"></span>
-                                    </div>
-                                    <button type="button" class="nafcorp-kb-clear-btn" id="nafcorp-kb-clear-btn" title="Clear selection">&#x2715;</button>
-                                </div>
-                            </div>
-
-                            <!-- Progress bar (hidden until upload starts) -->
-                            <div class="nafcorp-kb-progress-wrap" id="nafcorp-kb-progress-wrap" style="display:none;">
-                                <div class="nafcorp-kb-progress-bar" id="nafcorp-kb-progress-bar">
-                                    <div class="nafcorp-kb-progress-fill" id="nafcorp-kb-progress-fill"></div>
-                                </div>
-                                <span class="nafcorp-kb-progress-label" id="nafcorp-kb-progress-label">Uploading&hellip;</span>
-                            </div>
-
-                            <button type="button" class="nafcorp-kb-upload-submit" id="nafcorp_kb_upload_btn" disabled>
-                                <span class="dashicons dashicons-cloud-upload"></span> Upload to OpenAI
-                            </button>
-
-                            <p class="nafcorp-kb-hint">Files are sent directly to your OpenAI account and stored in a Vector Store for RAG retrieval.</p>
-                        </div>
-
-                        <!-- Vector Store selector card -->
-                        <div class="nafcorp-kb-card nafcorp-kb-vs-card" id="nafcorp-kb-vs-card" style="margin-top:14px;">
-                            <div class="nafcorp-kb-card-title">
-                                <span class="dashicons dashicons-database"></span> Vector Store
-                            </div>
-                            <div class="nafcorp-kb-vs-selector-wrap">
-                                <select id="nafcorp-kb-vs-select" class="nafcorp-kb-vs-select" disabled>
-                                    <option value="">— Loading&hellip; —</option>
-                                </select>
-                                <button type="button" class="nafcorp-kb-vs-refresh" id="nafcorp-kb-vs-refresh" title="Refresh list">
-                                    <span class="dashicons dashicons-update nafcorp-kb-spin-icon"></span>
-                                </button>
-                            </div>
-                            <div id="nafcorp-kb-vs-info" class="nafcorp-kb-vs-info" style="display:none;"></div>
-                            <div class="nafcorp-kb-vs-actions">
-                                <button type="button" class="nafcorp-kb-btn-use-vs" id="nafcorp-kb-vs-save" disabled>
-                                    <span class="dashicons dashicons-yes-alt"></span> Use this Store
-                                </button>
-                                <button type="button" class="nafcorp-kb-btn-new-vs" id="nafcorp-kb-vs-create-btn">
-                                    <span class="dashicons dashicons-plus-alt2"></span> Create New
-                                </button>
-                            </div>
-                            <div id="nafcorp-kb-vs-create-form" class="nafcorp-kb-vs-create-form" style="display:none;">
-                                <input type="text" id="nafcorp-kb-vs-new-name" class="nafcorp-kb-vs-new-name"
-                                       placeholder="Vector Store name (optional)…" maxlength="100" />
-                                <div class="nafcorp-kb-vs-create-btns">
-                                    <button type="button" class="nafcorp-kb-btn-use-vs" id="nafcorp-kb-vs-create-confirm">
-                                        <span class="dashicons dashicons-yes-alt"></span> Create
-                                    </button>
-                                    <button type="button" class="nafcorp-kb-btn-cancel-vs" id="nafcorp-kb-vs-create-cancel">Cancel</button>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="nafcorp-kb-card" style="margin-top:14px;">
-                            <div class="nafcorp-kb-card-title">
-                                <span class="dashicons dashicons-admin-settings"></span> AI Capabilities
-                            </div>
-                            <label class="nafcorp-kb-toggle-row">
-                                <span class="nafcorp-kb-toggle-label">
-                                    <strong>File Search (RAG)</strong>
-                                    <span class="nafcorp-kb-toggle-desc">Retrieve answers from uploaded documents</span>
-                                </span>
-                                <input type="checkbox" name="enable_file_search" class="nafcorp-kb-toggle-chk" <?php checked($settings['enable_file_search'] ?? true); ?> />
-                            </label>
-                            <label class="nafcorp-kb-toggle-row">
-                                <span class="nafcorp-kb-toggle-label">
-                                    <strong>Code Interpreter</strong>
-                                    <span class="nafcorp-kb-toggle-desc">Run and analyse code in the assistant</span>
-                                </span>
-                                <input type="checkbox" name="enable_code_interpreter" class="nafcorp-kb-toggle-chk" <?php checked($settings['enable_code_interpreter'] ?? false); ?> />
-                            </label>
-                        </div>
-
-                    </div><!-- /.nafcorp-kb-left -->
-
-                    <!-- ══ Right column ══ -->
-                    <div class="nafcorp-kb-right">
-
-                        <!-- Stats bar -->
-                        <div class="nafcorp-kb-stats" id="nafcorp-kb-stats" style="display:none;">
-                            <div class="nafcorp-kb-stat">
-                                <span class="nafcorp-kb-stat-value" id="nafcorp-kb-stat-total">0</span>
-                                <span class="nafcorp-kb-stat-label">Total files</span>
-                            </div>
-                            <div class="nafcorp-kb-stat">
-                                <span class="nafcorp-kb-stat-value" id="nafcorp-kb-stat-rag">0</span>
-                                <span class="nafcorp-kb-stat-label">In RAG</span>
-                            </div>
-                            <div class="nafcorp-kb-stat">
-                                <span class="nafcorp-kb-stat-value" id="nafcorp-kb-stat-size">—</span>
-                                <span class="nafcorp-kb-stat-label">Total size</span>
-                            </div>
-                            <div class="nafcorp-kb-stat-vs" id="nafcorp-kb-stat-vs"></div>
-                        </div>
-
-                        <!-- File list card -->
-                        <div class="nafcorp-kb-card nafcorp-kb-files-card">
-                            <div class="nafcorp-kb-card-toolbar">
-                                <div class="nafcorp-kb-card-title" style="margin:0;">
-                                    <span class="dashicons dashicons-media-document"></span> Knowledge Files
-                                </div>
-                                <div class="nafcorp-kb-toolbar-actions">
-                                    <label class="nafcorp-kb-show-all-label" title="Show all files in your OpenAI account, not just those in the Vector Store">
-                                        <input type="checkbox" id="nafcorp-kb-show-all" class="nafcorp-kb-show-all-chk" />
-                                        <span>Show all files</span>
-                                    </label>
-                                    <input type="text" id="nafcorp-kb-search" class="nafcorp-kb-search" placeholder="Filter files…" />
-                                    <button type="button" class="nafcorp-kb-btn-refresh" id="nafcorp_kb_refresh_btn">
-                                        <span class="dashicons dashicons-update nafcorp-kb-spin-icon"></span>
-                                        <span class="nafcorp-btn-label">Refresh</span>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- File rows -->
-                            <div class="nafcorp-kb-file-list" id="nafcorp-kb-file-list">
-                                <div class="nafcorp-kb-loading" id="nafcorp-kb-loading">
-                                    <span class="dashicons dashicons-update nafcorp-kb-spin-lg"></span>
-                                    <span>Loading files from OpenAI&hellip;</span>
-                                </div>
-                                <div class="nafcorp-kb-empty" id="nafcorp-kb-empty" style="display:none;">
-                                    <span class="nafcorp-kb-empty-icon">🗄️</span>
-                                    <p>No files found in this OpenAI account.</p>
-                                    <p class="nafcorp-kb-empty-sub">Upload a document on the left to get started.</p>
-                                </div>
-                                <!-- rows injected by JS -->
-                            </div>
-
-                            <div class="nafcorp-kb-file-footer">
-                                <strong>✓ RAG</strong> = attached to this chatbot&rsquo;s Vector Store.
-                                Toggle &ldquo;Show all files&rdquo; to see every file in your OpenAI account.
-                            </div>
-                        </div>
-
-                    </div><!-- /.nafcorp-kb-right -->
-
-                </div><!-- /.nafcorp-kb-page -->
+            <div class="nafcorp-provider-links">
+                <?php if ( $is_xai ) : ?>
+                    <a href="https://console.x.ai/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Create or manage a Grok key', 'plug-chatbot' ); ?></a>
+                    <a href="https://docs.x.ai/docs/models" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Review Grok models and pricing', 'plug-chatbot' ); ?></a>
+                    <a href="https://x.ai/legal/privacy-policy" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Review data and privacy information', 'plug-chatbot' ); ?></a>
+                <?php else : ?>
+                    <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Create or manage an OpenAI key', 'plug-chatbot' ); ?></a>
+                    <a href="https://openai.com/api/pricing/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Review OpenAI pricing', 'plug-chatbot' ); ?></a>
+                    <a href="https://openai.com/policies/row-privacy-policy/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Review data and privacy information', 'plug-chatbot' ); ?></a>
+                <?php endif; ?>
             </div>
-
-            <div id="tab-interface" class="nafcorp-tab-content" style="display:none;">
-                <h2>🎨 Interface Design</h2>
-                <table class="form-table">
-                    <tr>
-                        <th scope="row"><label for="primary_color">Brand Color</label></th>
-                        <td><input type="color" id="primary_color" name="primary_color" value="<?php echo esc_attr($settings['primary_color'] ?? '#1DFF85'); ?>"></td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><label for="position">Widget Position</label></th>
-                        <td>
-                            <select name="position" id="position">
-                                <option value="right" <?php selected($settings['position'] ?? 'right', 'right'); ?>>Bottom Right</option>
-                                <option value="left" <?php selected($settings['position'] ?? 'left', 'left'); ?>>Bottom Left</option>
-                                <option value="top_right" <?php selected($settings['position'] ?? 'right', 'top_right'); ?>>Top Right</option>
-                                <option value="top_left" <?php selected($settings['position'] ?? 'right', 'top_left'); ?>>Top Left</option>
-                            </select>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row">Max Tokens</th>
-                        <td><input type="number" name="nafcorp_ai_intake_max_tokens" value="<?php echo esc_attr($settings['max_tokens'] ?? 500); ?>" min="50" max="4000" class="small-text"></td>
-                    </tr>
-                </table>
-            </div>
-
-            <div id="tab-email" class="nafcorp-tab-content" style="display:none;">
-                <h2>📧 Email Notifications</h2>
-                <table class="form-table">
-                    <tr>
-                        <th scope="row"><label for="admin_emails">Admin/Staff Emails</label></th>
-                        <td>
-                            <textarea id="admin_emails" name="admin_emails" rows="5" class="large-text"><?php 
-                                $emails = $settings['admin_emails'] ?? [];
-                                echo esc_textarea(is_array($emails) ? implode("\n", $emails) : ''); 
-                            ?></textarea>
-                            <p class="description">Chat summaries will be sent to these emails automatically.</p>
-                        </td>
-                    </tr>
-                </table>
-            </div>
-
-<?php endif; ?>
-        </div>
-
+        </article>
         <?php
-        $nafcorp_hide_save_btn = false;
-        ?>
-        <?php if ( ! $nafcorp_hide_save_btn ) : ?>
-        <p class="submit" style="position: sticky; bottom: 20px; background: rgba(255,255,255,0.9); padding: 10px; border-top: 1px solid #ddd; z-index: 99;">
-            <input type="submit" class="button button-primary button-large" value="💾 Save All Changes">
-        </p>
-        <?php endif; ?>
-    </form>
-    <?php if (!empty($is_settings_page) && $is_settings_page) : ?>
-        </div><!-- /.nafcorp-settings-content -->
-    </div><!-- /.nafcorp-settings-layout -->
-    <?php endif; ?>
-</div>
-
-<?php
+    }
 }
+
+if ( ! function_exists( 'nafcorp_admin_render_settings_form' ) ) {
+    /**
+     * Render the main settings form.
+     *
+     * @param array  $settings   Plugin settings.
+     * @param string $active_tab Active settings section.
+     * @return void
+     */
+    function nafcorp_admin_render_settings_form( $settings, $active_tab ) {
+        $allowed_tabs = array( 'general', 'persona', 'interface' );
+        $active_tab   = in_array( $active_tab, $allowed_tabs, true ) ? $active_tab : 'general';
+        $provider     = nafcorp_get_ai_provider( $settings );
+        $color        = sanitize_hex_color( (string) ( $settings['primary_color'] ?? '#1DFF85' ) );
+        $color        = $color ? $color : '#1DFF85';
+        $position     = nafcorp_sanitize_allowed_key( (string) ( $settings['position'] ?? 'right' ), array( 'right', 'left', 'top_right', 'top_left' ), 'right' );
+        $starters     = isset( $settings['starters'] ) && is_array( $settings['starters'] ) ? $settings['starters'] : array();
+        $preview_voice_enabled = 'openai' === $provider && ! empty( $settings['enable_tts'] );
+        $voices       = array(
+            'alloy'   => __( 'Clear and balanced', 'plug-chatbot' ),
+            'ash'     => __( 'Calm and professional', 'plug-chatbot' ),
+            'ballad'  => __( 'Smooth and expressive', 'plug-chatbot' ),
+            'coral'   => __( 'Warm and conversational', 'plug-chatbot' ),
+            'echo'    => __( 'Confident and direct', 'plug-chatbot' ),
+            'fable'   => __( 'Friendly and expressive', 'plug-chatbot' ),
+            'nova'    => __( 'Bright and approachable', 'plug-chatbot' ),
+            'onyx'    => __( 'Deep and steady', 'plug-chatbot' ),
+            'sage'    => __( 'Measured and reassuring', 'plug-chatbot' ),
+            'shimmer' => __( 'Light and polished', 'plug-chatbot' ),
+            'verse'   => __( 'Natural and engaging', 'plug-chatbot' ),
+            'marin'   => __( 'Polished and high quality', 'plug-chatbot' ),
+            'cedar'   => __( 'Clear and high quality', 'plug-chatbot' ),
+        );
+        $voice        = nafcorp_sanitize_allowed_key( (string) ( $settings['voice'] ?? 'alloy' ), array_keys( $voices ), 'alloy' );
+        ?>
+        <?php nafcorp_admin_page_header( __( 'Business assistant settings', 'plug-chatbot' ), __( 'Shape every customer conversation', 'plug-chatbot' ), __( 'Connect your preferred AI service, define how the assistant should represent your business, and match the chat experience to your brand.', 'plug-chatbot' ) ); ?>
+
+        <div class="nafcorp-settings-shell">
+            <nav class="nafcorp-settings-nav" aria-label="<?php esc_attr_e( 'Settings sections', 'plug-chatbot' ); ?>">
+                <button type="button" class="nafcorp-settings-nav-button<?php echo 'general' === $active_tab ? ' is-active' : ''; ?>" data-nafcorp-tab="general" aria-controls="nafcorp-panel-general">
+                    <span class="dashicons dashicons-admin-network" aria-hidden="true"></span>
+                    <span><strong><?php esc_html_e( 'General & Keys', 'plug-chatbot' ); ?></strong><small><?php esc_html_e( 'Connect the service', 'plug-chatbot' ); ?></small></span>
+                </button>
+                <button type="button" class="nafcorp-settings-nav-button<?php echo 'persona' === $active_tab ? ' is-active' : ''; ?>" data-nafcorp-tab="persona" aria-controls="nafcorp-panel-persona">
+                    <span class="dashicons dashicons-businessperson" aria-hidden="true"></span>
+                    <span><strong><?php esc_html_e( 'Identity & Voice', 'plug-chatbot' ); ?></strong><small><?php esc_html_e( 'Control the conversation', 'plug-chatbot' ); ?></small></span>
+                </button>
+                <button type="button" class="nafcorp-settings-nav-button<?php echo 'interface' === $active_tab ? ' is-active' : ''; ?>" data-nafcorp-tab="interface" aria-controls="nafcorp-panel-interface">
+                    <span class="dashicons dashicons-art" aria-hidden="true"></span>
+                    <span><strong><?php esc_html_e( 'Interface Design', 'plug-chatbot' ); ?></strong><small><?php esc_html_e( 'Match your brand', 'plug-chatbot' ); ?></small></span>
+                </button>
+            </nav>
+
+            <form class="nafcorp-settings-form" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post" novalidate>
+                <input type="hidden" name="action" value="nafcorp_save_settings">
+                <input type="hidden" name="settings_context" value="settings">
+                <?php if ( function_exists( 'nafcorp_template_editing_id' ) && '' !== nafcorp_template_editing_id() ) : ?>
+                    <input type="hidden" name="nafcorp_template" value="<?php echo esc_attr( nafcorp_template_editing_id() ); ?>">
+                <?php endif; ?>
+                <input type="hidden" name="nafcorp_last_tab" id="nafcorp-last-tab" value="<?php echo esc_attr( $active_tab ); ?>">
+                <?php wp_nonce_field( 'nafcorp_save_settings', 'nafcorp_settings_nonce' ); ?>
+
+                <section id="nafcorp-panel-general" class="nafcorp-settings-panel<?php echo 'general' === $active_tab ? ' is-active' : ''; ?>" data-nafcorp-panel="general">
+                    <div class="nafcorp-section-heading">
+                        <div>
+                            <p class="nafcorp-section-kicker"><?php esc_html_e( 'Step 1', 'plug-chatbot' ); ?></p>
+                            <h2><?php esc_html_e( 'Choose how your assistant prepares replies', 'plug-chatbot' ); ?></h2>
+                            <p><?php esc_html_e( 'Select one service for live customer conversations. You can save both connections and switch between them whenever your business needs change.', 'plug-chatbot' ); ?></p>
+                        </div>
+                    </div>
+                    <div class="nafcorp-provider-grid">
+                        <?php nafcorp_admin_render_provider_card( 'openai', $settings ); ?>
+                        <?php nafcorp_admin_render_provider_card( 'xai', $settings ); ?>
+                    </div>
+                    <div class="nafcorp-callout is-info">
+                        <span class="dashicons dashicons-shield" aria-hidden="true"></span>
+                        <div><strong><?php esc_html_e( 'Your keys stay private.', 'plug-chatbot' ); ?></strong><p><?php esc_html_e( 'Saved keys are encrypted before storage and are never printed back into this page. Replacing a key only happens when you enter a new one.', 'plug-chatbot' ); ?></p></div>
+                    </div>
+                </section>
+
+                <section id="nafcorp-panel-persona" class="nafcorp-settings-panel<?php echo 'persona' === $active_tab ? ' is-active' : ''; ?>" data-nafcorp-panel="persona">
+                    <div class="nafcorp-section-heading">
+                        <div>
+                            <p class="nafcorp-section-kicker"><?php esc_html_e( 'Step 2', 'plug-chatbot' ); ?></p>
+                            <h2><?php esc_html_e( 'Make the assistant sound like your business', 'plug-chatbot' ); ?></h2>
+                            <p><?php esc_html_e( 'Give customers a clear welcome, helpful shortcuts, and a consistent style that supports enquiries, quotes, sales, and service requests.', 'plug-chatbot' ); ?></p>
+                        </div>
+                    </div>
+
+                    <div class="nafcorp-card-grid">
+                        <article class="nafcorp-settings-card is-wide">
+                            <div class="nafcorp-card-heading">
+                                <span class="nafcorp-card-icon"><span class="dashicons dashicons-businessperson" aria-hidden="true"></span></span>
+                                <div><h3><?php esc_html_e( 'AI Identity', 'plug-chatbot' ); ?></h3><p><?php esc_html_e( 'Set the name, welcome, and business context customers will experience.', 'plug-chatbot' ); ?></p></div>
+                            </div>
+                            <div class="nafcorp-field-grid two-columns">
+                                <div class="nafcorp-field-group">
+                                    <?php nafcorp_admin_field_label( 'nafcorp-bot-name', __( 'AI name', 'plug-chatbot' ), __( 'This name appears at the top of the chat window and helps the experience feel personal and trustworthy.', 'plug-chatbot' ) ); ?>
+                                    <input id="nafcorp-bot-name" type="text" name="bot_name" maxlength="80" value="<?php echo esc_attr( (string) ( $settings['bot_name'] ?? 'AI Assistant' ) ); ?>">
+                                </div>
+                                <div class="nafcorp-field-group">
+                                    <?php nafcorp_admin_field_label( 'nafcorp-opening-message', __( 'Welcome message', 'plug-chatbot' ), __( 'Use a short opening that tells visitors you are ready to help and encourages them to start a conversation.', 'plug-chatbot' ) ); ?>
+                                    <textarea id="nafcorp-opening-message" name="opening_message" rows="3" maxlength="500"><?php echo esc_textarea( (string) ( $settings['opening_message'] ?? 'Hello! How can I help you today?' ) ); ?></textarea>
+                                </div>
+                            </div>
+                            <div class="nafcorp-field-group">
+                                <?php nafcorp_admin_field_label( 'nafcorp-system-prompt', __( 'What should your AI know about your business?', 'plug-chatbot' ), __( 'Describe your services, preferred tone, opening hours, pricing approach, customer promises, and anything the assistant should keep in mind when helping visitors.', 'plug-chatbot' ) ); ?>
+                                <textarea id="nafcorp-system-prompt" name="system_prompt" rows="7" maxlength="8000"><?php echo esc_textarea( (string) ( $settings['system_prompt'] ?? '' ) ); ?></textarea>
+                            </div>
+                        </article>
+
+                        <article class="nafcorp-settings-card is-wide">
+                            <div class="nafcorp-card-heading">
+                                <span class="nafcorp-card-icon"><span class="dashicons dashicons-shield-alt" aria-hidden="true"></span></span>
+                                <div><h3><?php esc_html_e( 'Business Focus & Safety', 'plug-chatbot' ); ?></h3><p><?php esc_html_e( 'Keep conversations relevant, respectful, and aligned with the way your business wants to help customers.', 'plug-chatbot' ); ?></p></div>
+                            </div>
+                            <div class="nafcorp-setting-row">
+                                <div>
+                                    <div class="nafcorp-setting-title"><?php esc_html_e( 'Keep the AI focused on your business', 'plug-chatbot' ); ?><?php nafcorp_admin_info_tip( __( 'When enabled, the assistant politely redirects attempts to reveal private instructions, ignore your rules, or move the conversation away from useful business support.', 'plug-chatbot' ) ); ?></div>
+                                    <p><?php esc_html_e( 'Recommended for every public-facing chatbot.', 'plug-chatbot' ); ?></p>
+                                </div>
+                                <label class="nafcorp-switch"><input type="checkbox" name="enable_guardrails" value="1" <?php checked( ! empty( $settings['enable_guardrails'] ) ); ?>><span aria-hidden="true"></span><em><?php esc_html_e( 'Enable', 'plug-chatbot' ); ?></em></label>
+                            </div>
+                            <div class="nafcorp-field-group">
+                                <?php nafcorp_admin_field_label( 'nafcorp-guardrail-prompt', __( 'Business and safety guidelines', 'plug-chatbot' ), __( 'Add simple rules such as topics to avoid, claims the AI must not make, or when a visitor should be referred to a staff member.', 'plug-chatbot' ) ); ?>
+                                <textarea id="nafcorp-guardrail-prompt" name="guardrail_prompt" rows="5" maxlength="5000"><?php echo esc_textarea( (string) ( $settings['guardrail_prompt'] ?? '' ) ); ?></textarea>
+                            </div>
+                            <div class="nafcorp-setting-row nafcorp-openai-only" data-openai-only<?php echo 'openai' !== $provider ? ' hidden' : ''; ?>>
+                                <div>
+                                    <div class="nafcorp-setting-title"><?php esc_html_e( 'Extra content safety', 'plug-chatbot' ); ?><?php nafcorp_admin_info_tip( __( 'OpenAI checks each visitor message for content that may be unsafe or inappropriate before the assistant replies. This adds another layer of protection beyond your business guidelines.', 'plug-chatbot' ) ); ?><?php nafcorp_admin_status_badge( __( 'OpenAI only', 'plug-chatbot' ), 'info' ); ?></div>
+                                    <p><?php esc_html_e( 'Useful for sites that may receive high volumes of public or anonymous messages.', 'plug-chatbot' ); ?></p>
+                                </div>
+                                <label class="nafcorp-switch"><input type="checkbox" name="enable_moderation" value="1" <?php checked( ! empty( $settings['enable_moderation'] ) ); ?>><span aria-hidden="true"></span><em><?php esc_html_e( 'Enable', 'plug-chatbot' ); ?></em></label>
+                            </div>
+                        </article>
+
+                        <article class="nafcorp-settings-card">
+                            <div class="nafcorp-card-heading">
+                                <span class="nafcorp-card-icon"><span class="dashicons dashicons-id" aria-hidden="true"></span></span>
+                                <div><h3><?php esc_html_e( 'Visitor Follow-up', 'plug-chatbot' ); ?></h3><p><?php esc_html_e( 'Collect the details your team needs to continue promising conversations.', 'plug-chatbot' ); ?></p></div>
+                            </div>
+                            <div class="nafcorp-setting-row compact">
+                                <div><div class="nafcorp-setting-title"><?php esc_html_e( 'Collect visitor details', 'plug-chatbot' ); ?><?php nafcorp_admin_info_tip( __( 'Ask for a name and email so your team can follow up after the chat. A phone number can be provided but is optional.', 'plug-chatbot' ) ); ?></div></div>
+                                <label class="nafcorp-switch"><input type="checkbox" name="visitor_capture_enabled" value="1" <?php checked( ! empty( $settings['visitor_capture_enabled'] ) ); ?>><span aria-hidden="true"></span><em><?php esc_html_e( 'Enable', 'plug-chatbot' ); ?></em></label>
+                            </div>
+                            <div class="nafcorp-field-group">
+                                <?php nafcorp_admin_field_label( 'nafcorp-capture-mode', __( 'When to ask', 'plug-chatbot' ), __( 'Ask before the chat when every enquiry should include contact details, or ask during the conversation for a softer customer experience.', 'plug-chatbot' ) ); ?>
+                                <select id="nafcorp-capture-mode" name="visitor_capture_mode">
+                                    <option value="chat" <?php selected( (string) ( $settings['visitor_capture_mode'] ?? 'chat' ), 'chat' ); ?>><?php esc_html_e( 'Ask during the conversation', 'plug-chatbot' ); ?></option>
+                                    <option value="form" <?php selected( (string) ( $settings['visitor_capture_mode'] ?? 'chat' ), 'form' ); ?>><?php esc_html_e( 'Ask before the chat begins', 'plug-chatbot' ); ?></option>
+                                </select>
+                            </div>
+                            <div class="nafcorp-field-group">
+                                <?php nafcorp_admin_field_label( 'nafcorp-capture-prompt', __( 'Message shown to visitors', 'plug-chatbot' ), __( 'Explain why you are asking and how the details will help your team respond.', 'plug-chatbot' ) ); ?>
+                                <textarea id="nafcorp-capture-prompt" name="visitor_capture_prompt" rows="4" maxlength="500"><?php echo esc_textarea( (string) ( $settings['visitor_capture_prompt'] ?? 'Before we begin, please share your name and email. Your phone number is optional.' ) ); ?></textarea>
+                            </div>
+                        </article>
+
+                        <article class="nafcorp-settings-card">
+                            <div class="nafcorp-card-heading">
+                                <span class="nafcorp-card-icon"><span class="dashicons dashicons-format-chat" aria-hidden="true"></span></span>
+                                <div><h3><?php esc_html_e( 'Conversation Shortcuts', 'plug-chatbot' ); ?></h3><p><?php esc_html_e( 'Show clickable questions that help visitors quickly reach your most valuable information.', 'plug-chatbot' ); ?></p></div>
+                            </div>
+                            <div class="nafcorp-field-group">
+                                <?php nafcorp_admin_field_label( 'nafcorp-starters', __( 'Suggested questions', 'plug-chatbot' ), __( 'Add one question per line. Keep them short and focused on common sales, service, pricing, booking, or support enquiries.', 'plug-chatbot' ) ); ?>
+                                <textarea id="nafcorp-starters" name="conversation_starters" rows="8" maxlength="2000" placeholder="<?php echo esc_attr__( "What services do you offer?\nCan I request a quote?\nHow can I contact your team?", 'plug-chatbot' ); ?>"><?php echo esc_textarea( implode( "\n", array_map( 'sanitize_text_field', $starters ) ) ); ?></textarea>
+                            </div>
+                        </article>
+
+                        <article class="nafcorp-settings-card">
+                            <div class="nafcorp-card-heading">
+                                <span class="nafcorp-card-icon"><span class="dashicons dashicons-admin-customizer" aria-hidden="true"></span></span>
+                                <div><h3><?php esc_html_e( 'Reply Style', 'plug-chatbot' ); ?></h3><p><?php esc_html_e( 'Balance consistency, flexibility, and protection from unusually high message activity.', 'plug-chatbot' ); ?></p></div>
+                            </div>
+                            <div class="nafcorp-field-group">
+                                <?php nafcorp_admin_field_label( 'nafcorp-temperature', __( 'Response flexibility', 'plug-chatbot' ), __( 'Lower values keep replies more predictable. Higher values allow more variety. Balanced is the best starting point for most businesses.', 'plug-chatbot' ) ); ?>
+                                <input id="nafcorp-temperature" type="range" name="temperature" min="0" max="1" step="0.1" value="<?php echo esc_attr( (string) ( $settings['temperature'] ?? 0.7 ) ); ?>">
+                                <div class="nafcorp-range-labels"><span><?php esc_html_e( 'More consistent', 'plug-chatbot' ); ?></span><output id="nafcorp-temperature-output"><?php echo esc_html( number_format_i18n( (float) ( $settings['temperature'] ?? 0.7 ), 1 ) ); ?></output><span><?php esc_html_e( 'More flexible', 'plug-chatbot' ); ?></span></div>
+                            </div>
+                            <div class="nafcorp-field-group">
+                                <?php nafcorp_admin_field_label( 'nafcorp-rate-limit', __( 'Messages allowed per minute', 'plug-chatbot' ), __( 'Limits unusually fast repeat messages from the same visitor to reduce spam and protect your AI usage allowance. Enter 0 to disable this protection.', 'plug-chatbot' ) ); ?>
+                                <input id="nafcorp-rate-limit" type="number" name="rate_limit_per_minute" min="0" max="60" step="1" value="<?php echo esc_attr( (string) ( $settings['rate_limit_per_minute'] ?? 20 ) ); ?>">
+                            </div>
+                            <div class="nafcorp-field-group">
+                                <?php nafcorp_admin_field_label( 'nafcorp-site-rate-limit', __( 'AI replies per minute (whole site)', 'plug-chatbot' ), __( 'The most AI replies the whole site can send in one minute, from all visitors together. Protects your API credit if many visitors or bots send messages at once. Enter 0 for no limit.', 'plug-chatbot' ) ); ?>
+                                <input id="nafcorp-site-rate-limit" type="number" name="site_rate_limit_per_minute" min="0" max="1000" step="1" value="<?php echo esc_attr( (string) ( $settings['site_rate_limit_per_minute'] ?? 60 ) ); ?>">
+                            </div>
+                            <div class="nafcorp-field-group">
+                                <?php nafcorp_admin_field_label( 'nafcorp-daily-cap', __( 'AI replies per day (whole site)', 'plug-chatbot' ), __( 'The most AI replies the whole site can send in one day. When it is reached, visitors are asked to try again later. Enter 0 for no limit.', 'plug-chatbot' ) ); ?>
+                                <input id="nafcorp-daily-cap" type="number" name="daily_message_cap" min="0" max="100000" step="1" value="<?php echo esc_attr( (string) ( $settings['daily_message_cap'] ?? 1000 ) ); ?>">
+                            </div>
+                        </article>
+
+                        <article class="nafcorp-settings-card nafcorp-openai-only" data-openai-only<?php echo 'openai' !== $provider ? ' hidden' : ''; ?>>
+                            <div class="nafcorp-card-heading">
+                                <span class="nafcorp-card-icon"><span class="dashicons dashicons-controls-volumeon" aria-hidden="true"></span></span>
+                                <div><h3><?php esc_html_e( 'Voice Replies', 'plug-chatbot' ); ?> <?php nafcorp_admin_status_badge( __( 'OpenAI only', 'plug-chatbot' ), 'info' ); ?></h3><p><?php esc_html_e( 'Let visitors listen to an AI-generated audio version of the assistant reply.', 'plug-chatbot' ); ?></p></div>
+                            </div>
+                            <div class="nafcorp-setting-row compact">
+                                <div><div class="nafcorp-setting-title"><?php esc_html_e( 'Enable voice replies', 'plug-chatbot' ); ?><?php nafcorp_admin_info_tip( __( 'When enabled, eligible replies include an audio playback option. This uses your OpenAI account and visitors are shown that the voice is AI-generated.', 'plug-chatbot' ) ); ?></div></div>
+                                <label class="nafcorp-switch"><input id="nafcorp-enable-tts" type="checkbox" name="nafcorp_ai_intake_enable_tts" value="1" <?php checked( ! empty( $settings['enable_tts'] ) ); ?>><span aria-hidden="true"></span><em><?php esc_html_e( 'Enable', 'plug-chatbot' ); ?></em></label>
+                            </div>
+                            <div class="nafcorp-field-group">
+                                <?php nafcorp_admin_field_label( 'nafcorp-voice', __( 'Voice style', 'plug-chatbot' ), __( 'Choose the voice that best matches your brand. The names are sample voice styles rather than real people.', 'plug-chatbot' ) ); ?>
+                                <select id="nafcorp-voice" name="nafcorp_ai_intake_voice">
+                                    <?php foreach ( $voices as $voice_key => $voice_description ) : ?>
+                                        <option value="<?php echo esc_attr( $voice_key ); ?>" <?php selected( $voice, $voice_key ); ?>><?php echo esc_html( ucfirst( $voice_key ) . ' — ' . $voice_description ); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                        </article>
+                    </div>
+
+                    <div class="nafcorp-callout is-provider-note" data-grok-note<?php echo 'xai' !== $provider ? ' hidden' : ''; ?>>
+                        <span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
+                        <div><strong><?php esc_html_e( 'Voice Replies and Extra Content Safety are available with OpenAI.', 'plug-chatbot' ); ?></strong><p><?php esc_html_e( 'Your saved preferences are kept safely while Grok is selected and will return when you switch back to OpenAI.', 'plug-chatbot' ); ?></p></div>
+                    </div>
+                </section>
+
+                <section id="nafcorp-panel-interface" class="nafcorp-settings-panel<?php echo 'interface' === $active_tab ? ' is-active' : ''; ?>" data-nafcorp-panel="interface">
+                    <div class="nafcorp-section-heading">
+                        <div>
+                            <p class="nafcorp-section-kicker"><?php esc_html_e( 'Step 3', 'plug-chatbot' ); ?></p>
+                            <h2><?php esc_html_e( 'Match the chat experience to your website', 'plug-chatbot' ); ?></h2>
+                            <p><?php esc_html_e( 'Adjust the main colour, placement, and reply length while the live preview updates beside you.', 'plug-chatbot' ); ?></p>
+                        </div>
+                    </div>
+
+                    <div class="nafcorp-interface-layout">
+                        <div class="nafcorp-interface-controls">
+                            <article class="nafcorp-settings-card">
+                                <div class="nafcorp-card-heading">
+                                    <span class="nafcorp-card-icon"><span class="dashicons dashicons-art" aria-hidden="true"></span></span>
+                                    <div><h3><?php esc_html_e( 'Widget Appearance', 'plug-chatbot' ); ?></h3><p><?php esc_html_e( 'Create a familiar, on-brand experience for website visitors.', 'plug-chatbot' ); ?></p></div>
+                                </div>
+                                <div class="nafcorp-field-group">
+                                    <?php nafcorp_admin_field_label( 'nafcorp-primary-color', __( 'Brand colour', 'plug-chatbot' ), __( 'This colour is used for the chat header, action buttons, and customer-facing highlights.', 'plug-chatbot' ) ); ?>
+                                    <div class="nafcorp-color-control">
+                                        <input id="nafcorp-primary-color-picker" type="color" value="<?php echo esc_attr( $color ); ?>" aria-label="<?php esc_attr_e( 'Choose brand colour', 'plug-chatbot' ); ?>">
+                                        <input id="nafcorp-primary-color" type="text" name="primary_color" pattern="^#[0-9A-Fa-f]{6}$" maxlength="7" value="<?php echo esc_attr( $color ); ?>">
+                                    </div>
+                                </div>
+                                <div class="nafcorp-field-group">
+                                    <?php nafcorp_admin_field_label( 'nafcorp-position', __( 'Widget position', 'plug-chatbot' ), __( 'Choose the corner that keeps the chat easy to find without covering important website buttons or content.', 'plug-chatbot' ) ); ?>
+                                    <select id="nafcorp-position" name="position">
+                                        <option value="right" <?php selected( $position, 'right' ); ?>><?php esc_html_e( 'Bottom right', 'plug-chatbot' ); ?></option>
+                                        <option value="left" <?php selected( $position, 'left' ); ?>><?php esc_html_e( 'Bottom left', 'plug-chatbot' ); ?></option>
+                                        <option value="top_right" <?php selected( $position, 'top_right' ); ?>><?php esc_html_e( 'Top right', 'plug-chatbot' ); ?></option>
+                                        <option value="top_left" <?php selected( $position, 'top_left' ); ?>><?php esc_html_e( 'Top left', 'plug-chatbot' ); ?></option>
+                                    </select>
+                                </div>
+                                <div class="nafcorp-field-group">
+                                    <?php nafcorp_admin_field_label( 'nafcorp-max-tokens', __( 'Maximum reply length', 'plug-chatbot' ), __( 'A lower value encourages shorter answers. A higher value allows more complete explanations and may use more of your connected AI account allowance.', 'plug-chatbot' ) ); ?>
+                                    <input id="nafcorp-max-tokens" type="number" name="nafcorp_ai_intake_max_tokens" min="64" max="4096" step="16" value="<?php echo esc_attr( (string) ( $settings['max_tokens'] ?? 512 ) ); ?>">
+                                    <p class="nafcorp-field-hint"><?php esc_html_e( 'Recommended starting range: 400–800.', 'plug-chatbot' ); ?></p>
+                                </div>
+                            </article>
+                        </div>
+
+                        <aside class="nafcorp-live-preview" aria-label="<?php esc_attr_e( 'Live widget preview', 'plug-chatbot' ); ?>">
+                            <div class="nafcorp-preview-heading">
+                                <div><p class="nafcorp-section-kicker"><?php esc_html_e( 'Live preview', 'plug-chatbot' ); ?></p><h3><?php esc_html_e( 'See changes before you save', 'plug-chatbot' ); ?></h3></div>
+                                <span class="nafcorp-live-dot"><?php esc_html_e( 'Live', 'plug-chatbot' ); ?></span>
+                            </div>
+                            <div class="nafcorp-preview-stage" data-preview-position="<?php echo esc_attr( $position ); ?>">
+                                <div class="nafcorp-preview-widget" style="--nafcorp-preview-color: <?php echo esc_attr( $color ); ?>;">
+                                    <div class="nafcorp-preview-header">
+                                        <div class="nafcorp-preview-orb" aria-hidden="true"><span></span></div>
+                                        <div class="nafcorp-preview-identity">
+                                            <strong id="nafcorp-preview-name"><?php echo esc_html( (string) ( $settings['bot_name'] ?? 'AI Assistant' ) ); ?></strong>
+                                            <small><span class="nafcorp-preview-status-dot" aria-hidden="true"></span><span id="nafcorp-preview-status-text"><?php esc_html_e( 'Online', 'plug-chatbot' ); ?><?php echo $preview_voice_enabled ? ' · ' . esc_html__( 'AI-generated voice', 'plug-chatbot' ) : ''; ?></span></small>
+                                        </div>
+                                        <div class="nafcorp-preview-window-actions" aria-hidden="true">
+                                            <button type="button" tabindex="-1" aria-label="<?php esc_attr_e( 'Fullscreen preview control', 'plug-chatbot' ); ?>">
+                                                <svg viewBox="0 0 24 24" focusable="false"><path d="M7 3H3v4M17 3h4v4M7 21H3v-4M17 21h4v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                            </button>
+                                            <button type="button" tabindex="-1" aria-label="<?php esc_attr_e( 'Close preview control', 'plug-chatbot' ); ?>">
+                                                <svg viewBox="0 0 24 24" focusable="false"><path d="M18 6 6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="nafcorp-preview-body">
+                                        <div class="nafcorp-preview-message" id="nafcorp-preview-opening"><?php echo esc_html( (string) ( $settings['opening_message'] ?? 'Hello! How can I help you today?' ) ); ?></div>
+                                    </div>
+                                    <div class="nafcorp-preview-compose">
+                                        <span><?php esc_html_e( 'Type your message…', 'plug-chatbot' ); ?></span>
+                                        <button type="button" tabindex="-1" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" focusable="false"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                        </button>
+                                    </div>
+                                    <div class="nafcorp-preview-footer" aria-hidden="true">
+                                        <span><span class="dashicons dashicons-lightbulb"></span><?php esc_html_e( 'Theme', 'plug-chatbot' ); ?></span>
+                                        <span><span class="dashicons dashicons-image-rotate"></span><?php esc_html_e( 'Reset', 'plug-chatbot' ); ?></span>
+                                        <span><span class="dashicons dashicons-download"></span><?php esc_html_e( 'Export', 'plug-chatbot' ); ?></span>
+                                        <span class="is-danger"><span class="dashicons dashicons-no-alt"></span><?php esc_html_e( 'End chat', 'plug-chatbot' ); ?></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="nafcorp-preview-note"><?php esc_html_e( 'This preview shows appearance and content only. It does not send messages or use your AI account.', 'plug-chatbot' ); ?></p>
+                        </aside>
+                    </div>
+                </section>
+
+                <div class="nafcorp-save-bar">
+                    <div><strong><?php esc_html_e( 'Ready to publish your changes?', 'plug-chatbot' ); ?></strong><span><?php echo function_exists( 'nafcorp_template_editing_id' ) && '' !== nafcorp_template_editing_id() ? esc_html__( 'Changes are saved to this template. Your site keeps the live template until you set this one as active.', 'plug-chatbot' ) : esc_html__( 'Saved settings are applied to the website widget immediately.', 'plug-chatbot' ); ?></span></div>
+                    <button type="submit" class="button button-primary nafcorp-primary-button"><span class="dashicons dashicons-saved" aria-hidden="true"></span><?php esc_html_e( 'Save changes', 'plug-chatbot' ); ?></button>
+                </div>
+            </form>
+        </div>
+        <?php
+    }
+}
+
+if ( ! function_exists( 'nafcorp_admin_render_chat_logs' ) ) {
+    /**
+     * Render conversation records and email settings.
+     *
+     * @param array $settings Plugin settings.
+     * @return void
+     */
+    function nafcorp_admin_render_chat_logs( $settings ) {
+        global $wpdb;
+
+        $subtab_raw = isset( $_GET['chatlogs_tab'] ) ? sanitize_key( wp_unslash( $_GET['chatlogs_tab'] ) ) : 'logs'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only navigation.
+        $subtab     = in_array( $subtab_raw, array( 'logs', 'email' ), true ) ? $subtab_raw : 'logs';
+        $view_id    = isset( $_GET['view_log'] ) ? absint( wp_unslash( $_GET['view_log'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only record selection.
+        $page_num   = isset( $_GET['chatlogs_page'] ) ? max( 1, absint( wp_unslash( $_GET['chatlogs_page'] ) ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only pagination.
+        $table_name = $wpdb->prefix . 'nafcorp_chat_logs';
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $table_ok   = $table_name === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table_name ) ) );
+
+        nafcorp_admin_page_header( __( 'Customer conversations', 'plug-chatbot' ), __( 'Understand what visitors need', 'plug-chatbot' ), __( 'Review completed conversations, spot common questions, and send useful copies to the people responsible for customer follow-up.', 'plug-chatbot' ) );
+        ?>
+        <div class="nafcorp-subnav" role="tablist" aria-label="<?php esc_attr_e( 'Conversation settings', 'plug-chatbot' ); ?>">
+            <a class="<?php echo 'logs' === $subtab ? 'is-active' : ''; ?>" href="<?php echo esc_url( add_query_arg( array( 'page' => 'nafcorp-ai-intake-chatlogs', 'chatlogs_tab' => 'logs' ), admin_url( 'admin.php' ) ) ); ?>"><span class="dashicons dashicons-format-chat" aria-hidden="true"></span><?php esc_html_e( 'Conversation History', 'plug-chatbot' ); ?></a>
+            <a class="<?php echo 'email' === $subtab ? 'is-active' : ''; ?>" href="<?php echo esc_url( add_query_arg( array( 'page' => 'nafcorp-ai-intake-chatlogs', 'chatlogs_tab' => 'email' ), admin_url( 'admin.php' ) ) ); ?>"><span class="dashicons dashicons-email-alt" aria-hidden="true"></span><?php esc_html_e( 'Email Copies', 'plug-chatbot' ); ?></a>
+        </div>
+
+        <?php if ( 'email' === $subtab ) : ?>
+            <form class="nafcorp-standalone-form" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
+                <input type="hidden" name="action" value="nafcorp_save_settings">
+                <input type="hidden" name="settings_context" value="chatlogs">
+                <input type="hidden" name="chatlogs_tab" value="email">
+                <?php wp_nonce_field( 'nafcorp_save_settings', 'nafcorp_settings_nonce' ); ?>
+                <article class="nafcorp-settings-card is-wide">
+                    <div class="nafcorp-card-heading">
+                        <span class="nafcorp-card-icon"><span class="dashicons dashicons-email-alt" aria-hidden="true"></span></span>
+                        <div><h2><?php esc_html_e( 'Who should receive conversation copies?', 'plug-chatbot' ); ?></h2><p><?php esc_html_e( 'Add the sales, service, or support team members who should receive a transcript when a visitor ends a chat.', 'plug-chatbot' ); ?></p></div>
+                    </div>
+                    <div class="nafcorp-field-group">
+                        <?php nafcorp_admin_field_label( 'nafcorp-admin-emails', __( 'Team email addresses', 'plug-chatbot' ), __( 'Enter one valid email address per line. Invalid entries are ignored when you save.', 'plug-chatbot' ) ); ?>
+                        <textarea id="nafcorp-admin-emails" name="admin_emails" rows="7" placeholder="sales@example.com&#10;support@example.com"><?php
+                            $emails = isset( $settings['admin_emails'] ) && is_array( $settings['admin_emails'] ) ? $settings['admin_emails'] : array();
+                            echo esc_textarea( implode( "\n", array_map( 'sanitize_email', $emails ) ) );
+                        ?></textarea>
+                    </div>
+                    <div class="nafcorp-callout is-info"><span class="dashicons dashicons-email" aria-hidden="true"></span><div><strong><?php esc_html_e( 'What gets sent', 'plug-chatbot' ); ?></strong><p><?php esc_html_e( 'Configured team addresses receive the completed conversation. When a visitor has shared an email address, they may also receive their own copy for reference.', 'plug-chatbot' ); ?></p></div></div>
+                    <div class="nafcorp-card-actions"><button type="submit" class="button button-primary nafcorp-primary-button"><?php esc_html_e( 'Save email settings', 'plug-chatbot' ); ?></button></div>
+                </article>
+            </form>
+        <?php else : ?>
+            <form class="nafcorp-history-control" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
+                <input type="hidden" name="action" value="nafcorp_save_settings">
+                <input type="hidden" name="settings_context" value="chatlogs">
+                <input type="hidden" name="chatlogs_tab" value="logs">
+                <?php wp_nonce_field( 'nafcorp_save_settings', 'nafcorp_settings_nonce' ); ?>
+                <div>
+                    <div class="nafcorp-setting-title"><?php esc_html_e( 'Save conversations and leads', 'plug-chatbot' ); ?><?php nafcorp_admin_info_tip( __( 'Store each chat message and the details visitors share in this WordPress site, so the Dashboard, Conversations and Leads pages can show them. Nothing is sent to Plug ChatBot or any other service.', 'plug-chatbot' ) ); ?></div>
+                    <p><?php esc_html_e( 'Turn this off if your privacy policy does not allow keeping chat records. Daily counts are still kept, without any personal details.', 'plug-chatbot' ); ?></p>
+                </div>
+                <label class="nafcorp-switch"><input type="checkbox" name="enable_wp_chat_history" value="1" <?php checked( ! empty( $settings['enable_wp_chat_history'] ) ); ?>><span aria-hidden="true"></span><em><?php esc_html_e( 'Enable', 'plug-chatbot' ); ?></em></label>
+                <label for="nafcorp-log-retention"><?php esc_html_e( 'Delete saved chats after (days, 0 = keep)', 'plug-chatbot' ); ?></label>
+                <input id="nafcorp-log-retention" type="number" name="chat_log_retention_days" min="0" max="3650" step="1" value="<?php echo esc_attr( (string) ( $settings['chat_log_retention_days'] ?? 180 ) ); ?>">
+                <button type="submit" class="button"><?php esc_html_e( 'Save', 'plug-chatbot' ); ?></button>
+            </form>
+
+            <?php if ( ! $table_ok ) : ?>
+                <div class="nafcorp-empty-state"><span class="dashicons dashicons-warning" aria-hidden="true"></span><h2><?php esc_html_e( 'Conversation storage is not ready', 'plug-chatbot' ); ?></h2><p><?php esc_html_e( 'Deactivate and reactivate the plugin once to create the required WordPress database table, then return to this page.', 'plug-chatbot' ); ?></p></div>
+            <?php elseif ( $view_id > 0 ) : ?>
+                <?php
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+                $row = $wpdb->get_row( $wpdb->prepare( 'SELECT id, created_at, user_id, visitor_email, transcript FROM %i WHERE id = %d', $table_name, $view_id ), ARRAY_A );
+                $back_url = add_query_arg( array( 'page' => 'nafcorp-ai-intake-chatlogs', 'chatlogs_tab' => 'logs' ), admin_url( 'admin.php' ) );
+                ?>
+                <div class="nafcorp-transcript-header">
+                    <a class="button" href="<?php echo esc_url( $back_url ); ?>">&larr; <?php esc_html_e( 'Back to conversations', 'plug-chatbot' ); ?></a>
+                    <?php if ( $row ) : ?><div><strong><?php echo esc_html( sprintf( /* translators: %d: conversation id. */ __( 'Conversation %d', 'plug-chatbot' ), (int) $row['id'] ) ); ?></strong><span><?php echo esc_html( mysql2date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $row['created_at'] ) ); ?></span></div><?php endif; ?>
+                </div>
+                <?php if ( ! $row ) : ?>
+                    <div class="nafcorp-empty-state"><h2><?php esc_html_e( 'Conversation not found', 'plug-chatbot' ); ?></h2><p><?php esc_html_e( 'The requested record may have been removed.', 'plug-chatbot' ); ?></p></div>
+                <?php else : ?>
+                    <article class="nafcorp-transcript-card">
+                        <div class="nafcorp-transcript-summary">
+                            <div><span><?php esc_html_e( 'Visitor email', 'plug-chatbot' ); ?></span><strong><?php echo esc_html( '' !== $row['visitor_email'] ? $row['visitor_email'] : __( 'Not provided', 'plug-chatbot' ) ); ?></strong></div>
+                            <div><span><?php esc_html_e( 'Visitor account', 'plug-chatbot' ); ?></span><strong><?php echo esc_html( ! empty( $row['user_id'] ) ? '#' . absint( $row['user_id'] ) : __( 'Guest visitor', 'plug-chatbot' ) ); ?></strong></div>
+                        </div>
+                        <div class="nafcorp-transcript-messages">
+                            <?php
+                            $messages = json_decode( (string) $row['transcript'], true );
+                            if ( is_array( $messages ) ) {
+                                foreach ( $messages as $message ) {
+                                    $role    = isset( $message['role'] ) ? sanitize_key( (string) $message['role'] ) : '';
+                                    $content = isset( $message['content'] ) ? sanitize_textarea_field( (string) $message['content'] ) : '';
+                                    if ( ! in_array( $role, array( 'user', 'assistant' ), true ) || '' === $content ) {
+                                        continue;
+                                    }
+                                    ?>
+                                    <div class="nafcorp-transcript-message is-<?php echo esc_attr( $role ); ?>">
+                                        <strong><?php echo esc_html( 'assistant' === $role ? __( 'AI Assistant', 'plug-chatbot' ) : __( 'Visitor', 'plug-chatbot' ) ); ?></strong>
+                                        <p><?php echo nl2br( esc_html( $content ) ); ?></p>
+                                    </div>
+                                    <?php
+                                }
+                            } else {
+                                ?>
+                                <div class="nafcorp-callout is-warning"><span class="dashicons dashicons-warning" aria-hidden="true"></span><div><strong><?php esc_html_e( 'This older record cannot be formatted', 'plug-chatbot' ); ?></strong><p><?php esc_html_e( 'The original text is shown below.', 'plug-chatbot' ); ?></p></div></div>
+                                <pre class="nafcorp-raw-transcript"><?php echo esc_html( (string) $row['transcript'] ); ?></pre>
+                                <?php
+                            }
+                            ?>
+                        </div>
+                    </article>
+                <?php endif; ?>
+            <?php else : ?>
+                <?php
+                $per_page = 20;
+                $offset   = ( $page_num - 1 ) * $per_page;
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+                $total = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table_name ) );
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+                $rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, created_at, user_id, visitor_email FROM %i ORDER BY id DESC LIMIT %d OFFSET %d', $table_name, $per_page, $offset ), ARRAY_A );
+                ?>
+                <?php if ( empty( $rows ) ) : ?>
+                    <div class="nafcorp-empty-state"><span class="dashicons dashicons-format-chat" aria-hidden="true"></span><h2><?php esc_html_e( 'No completed conversations yet', 'plug-chatbot' ); ?></h2><p><?php esc_html_e( 'Once conversation history is enabled, a record appears here after a visitor ends or resets a chat.', 'plug-chatbot' ); ?></p></div>
+                <?php else : ?>
+                    <div class="nafcorp-table-card">
+                        <table class="nafcorp-data-table">
+                            <thead><tr><th><?php esc_html_e( 'Conversation', 'plug-chatbot' ); ?></th><th><?php esc_html_e( 'Date and time', 'plug-chatbot' ); ?></th><th><?php esc_html_e( 'Visitor', 'plug-chatbot' ); ?></th><th class="nafcorp-action-column"><?php esc_html_e( 'Action', 'plug-chatbot' ); ?></th></tr></thead>
+                            <tbody>
+                                <?php foreach ( $rows as $row ) : ?>
+                                    <?php $view_url = add_query_arg( array( 'page' => 'nafcorp-ai-intake-chatlogs', 'view_log' => absint( $row['id'] ) ), admin_url( 'admin.php' ) ); ?>
+                                    <tr>
+                                        <td><strong><?php echo esc_html( '#' . absint( $row['id'] ) ); ?></strong></td>
+                                        <td><?php echo esc_html( mysql2date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $row['created_at'] ) ); ?></td>
+                                        <td><span class="nafcorp-table-primary"><?php echo esc_html( '' !== $row['visitor_email'] ? $row['visitor_email'] : __( 'Email not provided', 'plug-chatbot' ) ); ?></span><small><?php echo esc_html( ! empty( $row['user_id'] ) ? sprintf( /* translators: %d: WordPress user id. */ __( 'WordPress user #%d', 'plug-chatbot' ), absint( $row['user_id'] ) ) : __( 'Guest visitor', 'plug-chatbot' ) ); ?></small></td>
+                                        <td><a class="button button-small" href="<?php echo esc_url( $view_url ); ?>"><?php esc_html_e( 'View conversation', 'plug-chatbot' ); ?></a></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                    <?php
+                    $total_pages = max( 1, (int) ceil( $total / $per_page ) );
+                    if ( $total_pages > 1 ) :
+                        ?>
+                        <nav class="nafcorp-pagination" aria-label="<?php esc_attr_e( 'Conversation pages', 'plug-chatbot' ); ?>">
+                            <?php if ( $page_num > 1 ) : ?><a class="button" href="<?php echo esc_url( add_query_arg( array( 'page' => 'nafcorp-ai-intake-chatlogs', 'chatlogs_page' => $page_num - 1 ), admin_url( 'admin.php' ) ) ); ?>">&larr; <?php esc_html_e( 'Previous', 'plug-chatbot' ); ?></a><?php endif; ?>
+                            <span><?php echo esc_html( sprintf( /* translators: 1: current page, 2: total pages. */ __( 'Page %1$d of %2$d', 'plug-chatbot' ), $page_num, $total_pages ) ); ?></span>
+                            <?php if ( $page_num < $total_pages ) : ?><a class="button" href="<?php echo esc_url( add_query_arg( array( 'page' => 'nafcorp-ai-intake-chatlogs', 'chatlogs_page' => $page_num + 1 ), admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Next', 'plug-chatbot' ); ?> &rarr;</a><?php endif; ?>
+                        </nav>
+                    <?php endif; ?>
+                <?php endif; ?>
+            <?php endif; ?>
+        <?php endif; ?>
+        <?php
+    }
+}
+
+if ( ! function_exists( 'nafcorp_admin_render_knowledge' ) ) {
+    /**
+     * Render the simplified Knowledge Base page.
+     *
+     * @param array $settings Plugin settings.
+     * @param bool  $embedded True inside the AI Builder Knowledge step: no page
+     *                        header and no tools card (the step has its own).
+     * @return void
+     */
+    function nafcorp_admin_render_knowledge( $settings, $embedded = false ) {
+        $provider       = nafcorp_get_ai_provider( $settings );
+        $openai_logo_url = trailingslashit( NAFCORP_AI_INTAKE_URL ) . 'assets/images/openai-logo.svg';
+        $grok_logo_url   = trailingslashit( NAFCORP_AI_INTAKE_URL ) . 'assets/images/grok-logo.svg';
+        if ( ! $embedded ) {
+            nafcorp_admin_page_header( __( 'Business knowledge', 'plug-chatbot' ), __( 'Give your AI the right information', 'plug-chatbot' ), __( 'Upload the documents customers ask about most, then choose which files the assistant should use when answering questions.', 'plug-chatbot' ) );
+        }
+        ?>
+
+        <div class="nafcorp-kb-provider-switch" role="radiogroup" aria-label="<?php esc_attr_e( 'Knowledge provider', 'plug-chatbot' ); ?>">
+            <button type="button" class="nafcorp-kb-provider<?php echo 'openai' === $provider ? ' is-active' : ''; ?>" data-kb-provider="openai" aria-pressed="<?php echo 'openai' === $provider ? 'true' : 'false'; ?>"><span class="nafcorp-provider-mark" aria-hidden="true"><img src="<?php echo esc_url( $openai_logo_url ); ?>" alt=""></span><span><strong><?php esc_html_e( 'OpenAI Business Knowledge', 'plug-chatbot' ); ?></strong><small><?php esc_html_e( 'Files available to your OpenAI assistant', 'plug-chatbot' ); ?></small></span></button>
+            <button type="button" class="nafcorp-kb-provider<?php echo 'xai' === $provider ? ' is-active' : ''; ?>" data-kb-provider="xai" aria-pressed="<?php echo 'xai' === $provider ? 'true' : 'false'; ?>"><span class="nafcorp-provider-mark" aria-hidden="true"><img src="<?php echo esc_url( $grok_logo_url ); ?>" alt=""></span><span><strong><?php esc_html_e( 'Grok Business Knowledge', 'plug-chatbot' ); ?></strong><small><?php esc_html_e( 'Files available to your Grok assistant', 'plug-chatbot' ); ?></small></span></button>
+            <div class="nafcorp-kb-provider-help"><?php nafcorp_admin_info_tip( __( 'Each AI service keeps its own document library. Choose the same service you use for customer conversations so the assistant can use the right files.', 'plug-chatbot' ) ); ?></div>
+        </div>
+
+        <div id="nafcorp-kb-status" class="nafcorp-kb-status" role="status" aria-live="polite"></div>
+
+        <div class="nafcorp-kb-layout<?php echo $embedded ? ' is-embedded' : ''; ?>">
+            <div class="nafcorp-kb-primary">
+                <article class="nafcorp-settings-card">
+                    <div class="nafcorp-card-heading">
+                        <span class="nafcorp-card-icon"><span class="dashicons dashicons-upload" aria-hidden="true"></span></span>
+                        <div><h2><?php esc_html_e( 'Add Business Files', 'plug-chatbot' ); ?></h2><p><?php esc_html_e( 'Upload the information your assistant should check before answering customers.', 'plug-chatbot' ); ?></p></div>
+                    </div>
+                    <div id="nafcorp-kb-dropzone" class="nafcorp-kb-dropzone" tabindex="0" role="button" aria-label="<?php esc_attr_e( 'Choose a business file to upload', 'plug-chatbot' ); ?>">
+                        <input id="nafcorp-kb-file" type="file" accept=".pdf,.txt,.doc,.docx,.md,.json" hidden>
+                        <span class="nafcorp-dropzone-icon"><span class="dashicons dashicons-media-document" aria-hidden="true"></span></span>
+                        <strong><?php esc_html_e( 'Drop a file here or choose from your computer', 'plug-chatbot' ); ?></strong>
+                        <span><?php esc_html_e( 'PDF, TXT, DOC, DOCX, MD, or JSON — up to 10 MB', 'plug-chatbot' ); ?></span>
+                        <button id="nafcorp-kb-browse" type="button" class="button"><?php esc_html_e( 'Choose file', 'plug-chatbot' ); ?></button>
+                    </div>
+                    <div id="nafcorp-kb-upload-summary" class="nafcorp-upload-summary" hidden>
+                        <div><span class="dashicons dashicons-media-document" aria-hidden="true"></span><span><strong id="nafcorp-kb-selected-name"></strong><small id="nafcorp-kb-selected-size"></small></span></div>
+                        <button id="nafcorp-kb-upload" type="button" class="button button-primary nafcorp-primary-button"><?php esc_html_e( 'Upload business file', 'plug-chatbot' ); ?></button>
+                    </div>
+                </article>
+
+                <article class="nafcorp-settings-card" id="nafcorp-kb-write">
+                    <div class="nafcorp-card-heading">
+                        <span class="nafcorp-card-icon"><span class="dashicons dashicons-edit-page" aria-hidden="true"></span></span>
+                        <div><h2><?php esc_html_e( 'Write a Knowledge Page', 'plug-chatbot' ); ?></h2><p><?php esc_html_e( 'No file? Type rough notes and let your AI service turn them into a clear page, or write the page yourself. Review it, then add it.', 'plug-chatbot' ); ?></p></div>
+                    </div>
+                    <p class="nafcorp-kb-write-field">
+                        <label for="nafcorp-kb-notes"><strong><?php esc_html_e( 'Your notes', 'plug-chatbot' ); ?></strong></label>
+                        <textarea id="nafcorp-kb-notes" rows="5" maxlength="4000" placeholder="<?php esc_attr_e( 'For example: open Mon-Fri 9-6, free delivery over $50 in Dhaka, returns within 14 days with receipt…', 'plug-chatbot' ); ?>"></textarea>
+                        <small><?php esc_html_e( '20 to 4,000 characters. Only facts from your notes are used. Up to 10 pages a day.', 'plug-chatbot' ); ?></small>
+                    </p>
+                    <p><button id="nafcorp-kb-write-ai" type="button" class="button"><span class="dashicons dashicons-admin-customizer" aria-hidden="true"></span><?php esc_html_e( 'Write with AI', 'plug-chatbot' ); ?></button></p>
+                    <div id="nafcorp-kb-missing" class="nafcorp-callout is-info" hidden>
+                        <span class="dashicons dashicons-lightbulb" aria-hidden="true"></span>
+                        <div><strong><?php esc_html_e( 'Customers may also ask about', 'plug-chatbot' ); ?></strong><ul></ul></div>
+                    </div>
+                    <p class="nafcorp-kb-write-field">
+                        <label for="nafcorp-kb-page-title"><strong><?php esc_html_e( 'Page title', 'plug-chatbot' ); ?></strong></label>
+                        <input id="nafcorp-kb-page-title" type="text" maxlength="120">
+                    </p>
+                    <p class="nafcorp-kb-write-field">
+                        <label for="nafcorp-kb-page-text"><strong><?php esc_html_e( 'Page text', 'plug-chatbot' ); ?></strong></label>
+                        <textarea id="nafcorp-kb-page-text" rows="10" maxlength="8000"></textarea>
+                        <small><?php esc_html_e( 'Up to 8,000 characters. Check every fact before adding it.', 'plug-chatbot' ); ?></small>
+                    </p>
+                    <p><button id="nafcorp-kb-save-text" type="button" class="button button-primary nafcorp-primary-button"><?php esc_html_e( 'Add to knowledge', 'plug-chatbot' ); ?></button></p>
+                </article>
+
+                <article class="nafcorp-settings-card">
+                    <div class="nafcorp-card-heading with-action">
+                        <span class="nafcorp-card-icon"><span class="dashicons dashicons-media-document" aria-hidden="true"></span></span>
+                        <div><h2><?php esc_html_e( 'Files Available to the AI', 'plug-chatbot' ); ?></h2><p><?php esc_html_e( 'See which documents are ready, still preparing, or not currently used in replies.', 'plug-chatbot' ); ?></p></div>
+                        <button id="nafcorp-kb-refresh" type="button" class="button"><span class="dashicons dashicons-update" aria-hidden="true"></span><?php esc_html_e( 'Refresh', 'plug-chatbot' ); ?></button>
+                    </div>
+                    <label class="nafcorp-inline-checkbox"><input id="nafcorp-kb-show-all" type="checkbox"><?php esc_html_e( 'Show every file in this provider account', 'plug-chatbot' ); ?><?php nafcorp_admin_info_tip( __( 'Leave this off to focus on files connected to this chatbot. Turn it on when you need to find an older file from the same provider account.', 'plug-chatbot' ) ); ?></label>
+                    <div id="nafcorp-kb-files" class="nafcorp-kb-files" aria-live="polite">
+                        <div class="nafcorp-loading-state"><span class="spinner is-active"></span><?php esc_html_e( 'Loading your business files…', 'plug-chatbot' ); ?></div>
+                    </div>
+                </article>
+            </div>
+
+            <aside class="nafcorp-kb-secondary">
+                <?php if ( ! $embedded ) : ?>
+                <article class="nafcorp-settings-card">
+                    <div class="nafcorp-card-heading">
+                        <span class="nafcorp-card-icon"><span class="dashicons dashicons-superhero" aria-hidden="true"></span></span>
+                        <div><h2><?php esc_html_e( 'AI Answering Tools', 'plug-chatbot' ); ?><?php nafcorp_admin_info_tip( __( 'These tools control how the assistant works with your information. Uploaded files help it answer from your business documents, while analysis helps with calculations and structured information.', 'plug-chatbot' ) ); ?></h2><p><?php esc_html_e( 'Turn on only the support your customers are likely to need.', 'plug-chatbot' ); ?></p></div>
+                    </div>
+                    <div class="nafcorp-capability-list">
+                        <div class="nafcorp-setting-row">
+                            <div><div class="nafcorp-setting-title"><?php esc_html_e( 'Use uploaded files in answers', 'plug-chatbot' ); ?></div><p><?php esc_html_e( 'The AI checks selected documents before answering questions about your services, products, policies, pricing, or support.', 'plug-chatbot' ); ?></p></div>
+                            <label class="nafcorp-switch"><input id="nafcorp-kb-file-search" type="checkbox" <?php checked( nafcorp_get_provider_tool_setting( $provider, 'file_search', $settings ) ); ?>><span aria-hidden="true"></span><em><?php esc_html_e( 'Enable', 'plug-chatbot' ); ?></em></label>
+                        </div>
+                        <div class="nafcorp-setting-row">
+                            <div><div class="nafcorp-setting-title"><?php esc_html_e( 'Analyse files and calculations', 'plug-chatbot' ); ?></div><p><?php esc_html_e( 'Helps with supported documents, tables, structured information, and questions that need calculations rather than a simple text lookup.', 'plug-chatbot' ); ?></p></div>
+                            <label class="nafcorp-switch"><input id="nafcorp-kb-code-interpreter" type="checkbox" <?php checked( nafcorp_get_provider_tool_setting( $provider, 'code_interpreter', $settings ) ); ?>><span aria-hidden="true"></span><em><?php esc_html_e( 'Enable', 'plug-chatbot' ); ?></em></label>
+                        </div>
+                    </div>
+                    <p class="nafcorp-autosave-note"><span class="dashicons dashicons-saved" aria-hidden="true"></span><?php esc_html_e( 'Changes on this page are saved automatically.', 'plug-chatbot' ); ?></p>
+                </article>
+                <?php endif; ?>
+                <div id="nafcorp-kb-provider-note" class="nafcorp-callout is-info"><span class="dashicons dashicons-lightbulb" aria-hidden="true"></span><div><strong><?php esc_html_e( 'Use customer-ready content', 'plug-chatbot' ); ?></strong><p><?php esc_html_e( 'Upload current, approved information. Clear service guides, FAQs, pricing notes, and policies usually produce the most useful customer answers.', 'plug-chatbot' ); ?></p></div></div>
+            </aside>
+        </div>
+        <?php
+    }
+}
+
+if ( ! function_exists( 'nafcorp_ai_render_settings_page' ) ) {
+    /**
+     * Main settings page renderer.
+     *
+     * @param string $active_tab Requested settings tab.
+     * @return void
+     */
+    function nafcorp_ai_render_settings_page( $active_tab = 'general' ) {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( esc_html__( 'You do not have permission to access this page.', 'plug-chatbot' ) );
+        }
+
+        $settings = get_option( 'nafcorp_ai_intake_settings', array() );
+        $settings = is_array( $settings ) ? $settings : array();
+        $page     = nafcorp_admin_get_current_page();
+
+        $notice_raw = isset( $_GET['nafcorp_notice'] ) ? sanitize_key( wp_unslash( $_GET['nafcorp_notice'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status notice.
+        ?>
+        <div class="wrap nafcorp-admin-page">
+            <?php if ( 'saved' === $notice_raw ) : ?>
+                <div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Your Plug ChatBot settings were saved successfully.', 'plug-chatbot' ); ?></p></div>
+            <?php elseif ( 'invalid' === $notice_raw ) : ?>
+                <div class="notice notice-error is-dismissible"><p><?php esc_html_e( 'Some settings could not be saved because the submitted values were not valid. Please review the page and try again.', 'plug-chatbot' ); ?></p></div>
+            <?php endif; ?>
+
+            <?php
+            if ( 'nafcorp-ai-intake-chatlogs' === $page || 'nafcorp-ai-intake-email' === $page ) {
+                nafcorp_admin_render_chat_logs( $settings );
+            } elseif ( 'nafcorp-ai-intake-knowledge' === $page ) {
+                nafcorp_admin_render_knowledge( $settings );
+            } else {
+                if ( function_exists( 'nafcorp_template_settings_notice' ) ) {
+                    nafcorp_template_settings_notice();
+                }
+                nafcorp_admin_render_settings_form( $settings, $active_tab );
+            }
+            ?>
+        </div>
+        <?php
+    }
 }

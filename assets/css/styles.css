@@ -1,47 +1,45 @@
-/* 
- * WPAssistant NT - Futuristic Bioluminescent UI
- * High-fidelity dark mode with neon mint green accents
- * Glassmorphism + OLED-optimized design
+/*
+ * Plug ChatBot - front-end chat widget styles.
+ * No external fonts: system fonts only (WordPress.org guideline 7).
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap');
 
 :root {
     /* Core Colors - OLED Optimized */
-    --bg-pure-black: #000000;
-    --bg-deep: #050505;
-    --bg-elevated: #0a0a0a;
-    --bg-surface: #111111;
+    --nafcorp-bg-pure-black: #000000;
+    --nafcorp-bg-deep: #050505;
+    --nafcorp-bg-elevated: #0a0a0a;
+    --nafcorp-bg-surface: #111111;
     
     /* Neon Mint Green Accent */
-    --accent-primary: #1DFF85;
-    --accent-glow: rgba(29, 255, 133, 0.6);
-    --accent-soft: rgba(29, 255, 133, 0.15);
-    --accent-subtle: rgba(29, 255, 133, 0.08);
+    --nafcorp-accent-primary: #1DFF85;
+    --nafcorp-accent-glow: rgba(29, 255, 133, 0.6);
+    --nafcorp-accent-soft: rgba(29, 255, 133, 0.15);
+    --nafcorp-accent-subtle: rgba(29, 255, 133, 0.08);
     
     /* Glassmorphism */
-    --glass-bg: rgba(255, 255, 255, 0.03);
-    --glass-border: rgba(255, 255, 255, 0.06);
-    --glass-highlight: rgba(255, 255, 255, 0.08);
+    --nafcorp-glass-bg: rgba(255, 255, 255, 0.03);
+    --nafcorp-glass-border: rgba(255, 255, 255, 0.06);
+    --nafcorp-glass-highlight: rgba(255, 255, 255, 0.08);
     
     /* Text */
-    --text-primary: #ffffff;
-    --text-secondary: rgba(255, 255, 255, 0.7);
-    --text-muted: rgba(255, 255, 255, 0.4);
+    --nafcorp-text-primary: #ffffff;
+    --nafcorp-text-secondary: rgba(255, 255, 255, 0.7);
+    --nafcorp-text-muted: rgba(255, 255, 255, 0.4);
     
     /* Shadows & Glows */
-    --shadow-ambient: 0 0 80px rgba(29, 255, 133, 0.08);
-    --glow-strong: 0 0 30px rgba(29, 255, 133, 0.4), 0 0 60px rgba(29, 255, 133, 0.2);
-    --glow-soft: 0 0 20px rgba(29, 255, 133, 0.2);
+    --nafcorp-shadow-ambient: 0 0 80px rgba(29, 255, 133, 0.08);
+    --nafcorp-glow-strong: 0 0 30px rgba(29, 255, 133, 0.4), 0 0 60px rgba(29, 255, 133, 0.2);
+    --nafcorp-glow-soft: 0 0 20px rgba(29, 255, 133, 0.2);
     
     /* Sizing */
-    --widget-width: 400px;
-    --widget-height: 680px;
-    --bubble-size: 64px;
-    --radius-lg: 28px;
-    --radius-md: 20px;
-    --radius-sm: 14px;
-    --radius-pill: 50px;
+    --nafcorp-widget-width: 400px;
+    --nafcorp-widget-height: 680px;
+    --nafcorp-bubble-size: 64px;
+    --nafcorp-radius-lg: 28px;
+    --nafcorp-radius-md: 20px;
+    --nafcorp-radius-sm: 14px;
+    --nafcorp-radius-pill: 50px;
 }
 
 /* ============================================
@@ -52,16 +50,16 @@
     position: fixed;
     bottom: 24px;
     right: 24px;
-    width: var(--bubble-size);
-    height: var(--bubble-size);
-    background: var(--accent-primary);
+    width: var(--nafcorp-bubble-size);
+    height: var(--nafcorp-bubble-size);
+    background: var(--nafcorp-accent-primary);
     border-radius: 50%;
     cursor: pointer;
     z-index: 9998 !important;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: var(--glow-strong);
+    box-shadow: var(--nafcorp-glow-strong);
     transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
     animation: bubbleFloat 6s ease-in-out infinite, bubbleEntrance 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -94,7 +92,7 @@
 }
 
 .nafcorp-bubble-icon {
-    color: var(--bg-pure-black);
+    color: var(--nafcorp-bg-pure-black);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -113,7 +111,7 @@
     height: 16px;
     background: #ff3366;
     border-radius: 50%;
-    border: 3px solid var(--bg-pure-black);
+    border: 3px solid var(--nafcorp-bg-pure-black);
     display: none;
     animation: notificationPing 2s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
@@ -136,19 +134,23 @@
     position: fixed;
     bottom: 100px;
     right: 24px;
-    width: var(--widget-width);
-    height: var(--widget-height);
-    background: var(--bg-pure-black);
-    border-radius: var(--radius-lg);
+    /* --nafcorp-widget-w/h come from the AI Builder size (desktop only;
+       phones use the full-width rules below). */
+    width: var(--nafcorp-widget-w, var(--nafcorp-widget-width));
+    height: var(--nafcorp-widget-h, var(--nafcorp-widget-height));
+    /* Fit short laptop screens: keep the header on screen. */
+    max-height: calc(100vh - 120px);
+    background: var(--nafcorp-bg-pure-black);
+    border-radius: var(--nafcorp-radius-lg);
     display: flex;
     flex-direction: column;
     z-index: 9999 !important;
     overflow: hidden;
-    border: 1px solid var(--glass-border);
+    border: 1px solid var(--nafcorp-glass-border);
     box-shadow: 
-        var(--shadow-ambient),
+        var(--nafcorp-shadow-ambient),
         0 25px 50px -12px rgba(0, 0, 0, 0.8),
-        inset 0 1px 0 var(--glass-highlight);
+        inset 0 1px 0 var(--nafcorp-glass-highlight);
     transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -170,10 +172,13 @@
     transform: translateY(130%) scale(0.8);
     opacity: 0;
     pointer-events: none;
+    /* Hidden widget leaves the keyboard tab order (fades out first). */
+    visibility: hidden;
 }
 
 #nafcorp-chat-widget.nafcorp-chat-open {
     transform: translateY(0) scale(1);
+    visibility: visible;
     opacity: 1;
     pointer-events: all;
     animation: widgetReveal 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -287,16 +292,16 @@
 
 .nafcorp-header-info h3 {
     margin: 0;
-    color: var(--text-primary);
-    font-family: 'Outfit', sans-serif;
+    color: var(--nafcorp-text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     font-size: 20px;
     font-weight: 500;
     letter-spacing: -0.02em;
 }
 
 .nafcorp-status-text {
-    color: var(--accent-primary);
-    font-family: 'Space Grotesk', sans-serif;
+    color: var(--nafcorp-accent-primary);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     font-size: 12px;
     font-weight: 500;
     display: flex;
@@ -312,9 +317,9 @@
     content: '';
     width: 6px;
     height: 6px;
-    background: var(--accent-primary);
+    background: var(--nafcorp-accent-primary);
     border-radius: 50%;
-    box-shadow: 0 0 10px var(--accent-primary);
+    box-shadow: 0 0 10px var(--nafcorp-accent-primary);
     animation: statusBlink 2s ease-in-out infinite;
 }
 
@@ -328,9 +333,9 @@
     position: absolute;
     top: 16px;
     right: 16px;
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
-    color: var(--text-secondary);
+    background: var(--nafcorp-glass-bg);
+    border: 1px solid var(--nafcorp-glass-border);
+    color: var(--nafcorp-text-secondary);
     cursor: pointer;
     padding: 10px;
     border-radius: 50%;
@@ -343,9 +348,9 @@
 }
 
 .nafcorp-close-btn:hover {
-    background: var(--accent-soft);
-    border-color: var(--accent-primary);
-    color: var(--accent-primary);
+    background: var(--nafcorp-accent-soft);
+    border-color: var(--nafcorp-accent-primary);
+    color: var(--nafcorp-accent-primary);
     transform: rotate(90deg);
 }
 
@@ -359,9 +364,9 @@
     position: absolute;
     top: 16px;
     right: 64px; /* sits left of close button */
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
-    color: var(--text-secondary);
+    background: var(--nafcorp-glass-bg);
+    border: 1px solid var(--nafcorp-glass-border);
+    color: var(--nafcorp-text-secondary);
     cursor: pointer;
     padding: 10px;
     border-radius: 50%;
@@ -374,9 +379,9 @@
 }
 
 .nafcorp-fullscreen-btn:hover {
-    background: var(--accent-soft);
-    border-color: var(--accent-primary);
-    color: var(--accent-primary);
+    background: var(--nafcorp-accent-soft);
+    border-color: var(--nafcorp-accent-primary);
+    color: var(--nafcorp-accent-primary);
     transform: scale(1.06);
 }
 
@@ -457,12 +462,12 @@ body.nafcorp-chat-fullscreen {
 }
 
 #nafcorp-chatbox::-webkit-scrollbar-thumb {
-    background: var(--accent-soft);
+    background: var(--nafcorp-accent-soft);
     border-radius: 10px;
 }
 
 #nafcorp-chatbox::-webkit-scrollbar-thumb:hover {
-    background: var(--accent-primary);
+    background: var(--nafcorp-accent-primary);
 }
 
 /* ============================================
@@ -471,10 +476,10 @@ body.nafcorp-chat-fullscreen {
 
 .nafcorp-message {
     padding: 14px 18px;
-    border-radius: var(--radius-md);
+    border-radius: var(--nafcorp-radius-md);
     max-width: 85%;
     line-height: 1.5;
-    font-family: 'Outfit', sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     font-size: 14px;
     font-weight: 400;
     animation: messageAppear 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -496,24 +501,24 @@ body.nafcorp-chat-fullscreen {
 
 /* User Messages */
 .nafcorp-message.user {
-    background: var(--accent-primary);
-    color: var(--bg-pure-black);
+    background: var(--nafcorp-accent-primary);
+    color: var(--nafcorp-bg-pure-black);
     margin-left: auto;
     align-self: flex-end;
-    border-radius: var(--radius-md) var(--radius-md) 6px var(--radius-md);
+    border-radius: var(--nafcorp-radius-md) var(--nafcorp-radius-md) 6px var(--nafcorp-radius-md);
     font-weight: 500;
-    box-shadow: var(--glow-soft);
+    box-shadow: var(--nafcorp-glow-soft);
 }
 
 /* Bot Messages - Glassmorphism */
 .nafcorp-message.bot {
-    background: var(--glass-bg);
+    background: var(--nafcorp-glass-bg);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border: 1px solid var(--glass-border);
-    color: var(--text-primary);
+    border: 1px solid var(--nafcorp-glass-border);
+    color: var(--nafcorp-text-primary);
     align-self: flex-start;
-    border-radius: var(--radius-md) var(--radius-md) var(--radius-md) 6px;
+    border-radius: var(--nafcorp-radius-md) var(--nafcorp-radius-md) var(--nafcorp-radius-md) 6px;
     box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
 }
 
@@ -524,22 +529,22 @@ body.nafcorp-chat-fullscreen {
     left: 0;
     right: 0;
     height: 1px;
-    background: linear-gradient(90deg, transparent, var(--glass-highlight), transparent);
+    background: linear-gradient(90deg, transparent, var(--nafcorp-glass-highlight), transparent);
 }
 
 /* System Messages */
 .nafcorp-message.system {
-    background: var(--accent-subtle);
+    background: var(--nafcorp-accent-subtle);
     border: 1px solid rgba(29, 255, 133, 0.1);
-    color: var(--accent-primary);
+    color: var(--nafcorp-accent-primary);
     text-align: center;
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     font-size: 12px;
     font-weight: 500;
     align-self: center;
     padding: 10px 16px;
     max-width: 90%;
-    border-radius: var(--radius-pill);
+    border-radius: var(--nafcorp-radius-pill);
 }
 
 /* ============================================
@@ -551,8 +556,8 @@ body.nafcorp-chat-fullscreen {
     gap: 10px;
     align-items: center;
     padding: 16px 20px;
-    background: var(--bg-elevated);
-    border-top: 1px solid var(--glass-border);
+    background: var(--nafcorp-bg-elevated);
+    border-top: 1px solid var(--nafcorp-glass-border);
     z-index: 1;
 }
 
@@ -560,11 +565,11 @@ body.nafcorp-chat-fullscreen {
 #nafcorp-chat-input {
     flex: 1;
     padding: 14px 20px;
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
-    border-radius: var(--radius-pill);
-    color: var(--text-primary);
-    font-family: 'Outfit', sans-serif;
+    background: var(--nafcorp-glass-bg);
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: var(--nafcorp-radius-pill);
+    color: var(--nafcorp-text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     font-size: 14px;
     font-weight: 400;
     transition: all 0.3s ease;
@@ -574,13 +579,13 @@ body.nafcorp-chat-fullscreen {
 
 #nafcorp-chat-input:focus {
     outline: none;
-    border-color: var(--accent-primary);
-    box-shadow: 0 0 0 3px var(--accent-soft), var(--glow-soft);
-    background: var(--glass-highlight);
+    border-color: var(--nafcorp-accent-primary);
+    box-shadow: 0 0 0 3px var(--nafcorp-accent-soft), var(--nafcorp-glow-soft);
+    background: var(--nafcorp-glass-highlight);
 }
 
 #nafcorp-chat-input::placeholder {
-    color: var(--text-muted);
+    color: var(--nafcorp-text-muted);
 }
 
 /* Action Buttons */
@@ -601,14 +606,14 @@ body.nafcorp-chat-fullscreen {
 
 /* Send Button - Neon Mint */
 #nafcorp-send-btn {
-    background: var(--accent-primary);
-    color: var(--bg-pure-black);
-    box-shadow: var(--glow-soft);
+    background: var(--nafcorp-accent-primary);
+    color: var(--nafcorp-bg-pure-black);
+    box-shadow: var(--nafcorp-glow-soft);
 }
 
 #nafcorp-send-btn:hover:not(:disabled) {
     transform: scale(1.1);
-    box-shadow: var(--glow-strong);
+    box-shadow: var(--nafcorp-glow-strong);
 }
 
 #nafcorp-send-btn:active:not(:disabled) {
@@ -621,7 +626,7 @@ body.nafcorp-chat-fullscreen {
 }
 
 #nafcorp-send-btn.loading {
-    background: var(--accent-soft);
+    background: var(--nafcorp-accent-soft);
 }
 
 #nafcorp-send-btn.loading::after {
@@ -630,7 +635,7 @@ body.nafcorp-chat-fullscreen {
     width: 22px;
     height: 22px;
     border: 2px solid transparent;
-    border-top-color: var(--accent-primary);
+    border-top-color: var(--nafcorp-accent-primary);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
 }
@@ -648,7 +653,7 @@ body.nafcorp-chat-fullscreen {
     justify-content: center;
     gap: 8px;
     padding: 12px 20px 16px;
-    background: var(--bg-pure-black);
+    background: var(--nafcorp-bg-pure-black);
     border-top: 1px solid rgba(255, 255, 255, 0.03);
     z-index: 1;
 }
@@ -657,10 +662,10 @@ body.nafcorp-chat-fullscreen {
     padding: 8px 8px !important;
     font-size: 10px !important;
     background: transparent;
-    border: 1px solid var(--glass-border);
-    border-radius: var(--radius-pill);
-    color: var(--text-muted);
-    font-family: 'Space Grotesk', sans-serif;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: var(--nafcorp-radius-pill);
+    color: var(--nafcorp-text-muted);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     /* font-size: 11px; */
     font-weight: 500;
     cursor: pointer;
@@ -673,9 +678,9 @@ body.nafcorp-chat-fullscreen {
 }
 
 .nafcorp-control-btn:hover {
-    background: var(--accent-soft);
-    border-color: var(--accent-primary);
-    color: var(--accent-primary);
+    background: var(--nafcorp-accent-soft);
+    border-color: var(--nafcorp-accent-primary);
+    color: var(--nafcorp-accent-primary);
     transform: translateY(-2px);
 }
 
@@ -703,7 +708,7 @@ body.nafcorp-chat-fullscreen {
     transform: translate(-50%, -50%) scale(0.95);
     width: 320px; 
     background: #0a0a0a;
-    border: 1.5px solid var(--accent-primary);
+    border: 1.5px solid var(--nafcorp-accent-primary);
     border-radius: 16px;
     padding: 24px;
     z-index: 10005;
@@ -758,8 +763,8 @@ body.nafcorp-chat-fullscreen {
 
 .nafcorp-email-modal h4 {
     margin: 0 0 12px 0;
-    color: var(--accent-primary);
-    font-family: 'Outfit', sans-serif;
+    color: var(--nafcorp-accent-primary);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
 .nafcorp-email-modal input {
@@ -767,8 +772,8 @@ body.nafcorp-chat-fullscreen {
     padding: 10px;
     margin-bottom: 16px;
     background: #000;
-    border: 1px solid var(--glass-border);
-    border-radius: var(--radius-pill);
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: var(--nafcorp-radius-pill);
     color: #fff;
     text-align: center;
 }
@@ -781,14 +786,14 @@ body.nafcorp-chat-fullscreen {
 
 .nafcorp-modal-btn {
     padding: 8px 16px;
-    border-radius: var(--radius-pill);
+    border-radius: var(--nafcorp-radius-pill);
     cursor: pointer;
     font-size: 12px;
     font-weight: 600;
     border: none;
 }
 
-.nafcorp-modal-btn.confirm { background: var(--accent-primary); color: #000; }
+.nafcorp-modal-btn.confirm { background: var(--nafcorp-accent-primary); color: #000; }
 .nafcorp-modal-btn.cancel { background: transparent; color: #fff; border: 1px solid #333; }
 
 /* ============================================
@@ -800,11 +805,11 @@ body.nafcorp-chat-fullscreen {
     align-items: center;
     gap: 5px;
     padding: 16px 20px;
-    background: var(--glass-bg);
+    background: var(--nafcorp-glass-bg);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border: 1px solid var(--glass-border);
-    border-radius: var(--radius-md) var(--radius-md) var(--radius-md) 6px;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: var(--nafcorp-radius-md) var(--nafcorp-radius-md) var(--nafcorp-radius-md) 6px;
     align-self: flex-start;
     max-width: 80px;
     animation: messageAppear 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -813,10 +818,10 @@ body.nafcorp-chat-fullscreen {
 .nafcorp-typing span {
     width: 8px;
     height: 8px;
-    background: var(--accent-primary);
+    background: var(--nafcorp-accent-primary);
     border-radius: 50%;
     animation: typingBounce 1.4s ease-in-out infinite;
-    box-shadow: 0 0 8px var(--accent-glow);
+    box-shadow: 0 0 8px var(--nafcorp-accent-glow);
 }
 
 .nafcorp-typing span:nth-child(2) {
@@ -853,8 +858,8 @@ body.nafcorp-chat-fullscreen {
 
 @media (max-width: 480px) {
     :root {
-        --widget-width: 100vw;
-        --widget-height: 85vh;
+        --nafcorp-widget-width: 100vw;
+        --nafcorp-widget-height: 85vh;
     }
     
     #nafcorp-chat-widget {
@@ -863,7 +868,8 @@ body.nafcorp-chat-fullscreen {
         left: 0 !important;
         border-radius: 20px 20px 0 0 !important;
         width: 100% !important;
-        height: var(--widget-height) !important;
+        height: var(--nafcorp-widget-height) !important;
+        max-height: 100vh !important;
         margin: 0 !important;
         position: fixed !important;
     }
@@ -906,14 +912,28 @@ body.nafcorp-chat-fullscreen {
 }
 }
 
+@supports (height: 100dvh) {
+    @media (max-width: 480px) {
+        #nafcorp-chat-widget {
+            height: 85dvh !important;
+            max-height: 100dvh !important;
+        }
+    }
+}
+
 /* ============================================
    ACCESSIBILITY
    ============================================ */
 
 @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
+    #nafcorp-chat-bubble,
+    #nafcorp-chat-bubble *,
+    #nafcorp-chat-widget,
+    #nafcorp-chat-widget *,
+    #nafcorp-chat-widget *::before,
+    #nafcorp-chat-widget *::after,
+    #nafcorp-chat-bubble::before,
+    #nafcorp-chat-bubble::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
@@ -925,22 +945,22 @@ body.nafcorp-chat-fullscreen {
 #nafcorp-send-btn:focus-visible,
 .nafcorp-control-btn:focus-visible,
 .nafcorp-close-btn:focus-visible {
-    outline: 2px solid var(--accent-primary);
+    outline: 2px solid var(--nafcorp-accent-primary);
     outline-offset: 2px;
 }
 
 /* High Contrast Mode */
 @media (prefers-contrast: high) {
     #nafcorp-chat-widget {
-        border: 2px solid var(--text-primary);
+        border: 2px solid var(--nafcorp-text-primary);
     }
     
     .nafcorp-message.bot {
-        border: 1px solid var(--text-primary);
+        border: 1px solid var(--nafcorp-text-primary);
     }
     
     .nafcorp-message.user {
-        border: 1px solid var(--bg-pure-black);
+        border: 1px solid var(--nafcorp-bg-pure-black);
     }
 }
 
@@ -949,25 +969,25 @@ body.nafcorp-chat-fullscreen {
    ============================================ */
 
 #nafcorp-chat-widget.light-mode {
-    --bg-pure-black: #ffffff;
-    --bg-deep: #f8f9fa;
-    --bg-elevated: #ffffff;
-    --bg-surface: #f0f2f5;
-    --glass-bg: rgba(0, 0, 0, 0.02);
-    --glass-border: rgba(0, 0, 0, 0.08);
-    --glass-highlight: rgba(0, 0, 0, 0.04);
-    --text-primary: #1a1a1a;
-    --text-secondary: rgba(0, 0, 0, 0.7);
-    --text-muted: rgba(0, 0, 0, 0.4);
-    --accent-primary: #00c853;
-    --accent-glow: rgba(0, 200, 83, 0.5);
-    --accent-soft: rgba(0, 200, 83, 0.12);
-    --accent-subtle: rgba(0, 200, 83, 0.06);
-    --shadow-ambient: 0 0 60px rgba(0, 200, 83, 0.06);
-    --glow-strong: 0 0 20px rgba(0, 200, 83, 0.3);
-    --glow-soft: 0 0 12px rgba(0, 200, 83, 0.15);
+    --nafcorp-bg-pure-black: #ffffff;
+    --nafcorp-bg-deep: #f8f9fa;
+    --nafcorp-bg-elevated: #ffffff;
+    --nafcorp-bg-surface: #f0f2f5;
+    --nafcorp-glass-bg: rgba(0, 0, 0, 0.02);
+    --nafcorp-glass-border: rgba(0, 0, 0, 0.08);
+    --nafcorp-glass-highlight: rgba(0, 0, 0, 0.04);
+    --nafcorp-text-primary: #1a1a1a;
+    --nafcorp-text-secondary: rgba(0, 0, 0, 0.7);
+    --nafcorp-text-muted: rgba(0, 0, 0, 0.4);
+    --nafcorp-accent-primary: #00c853;
+    --nafcorp-accent-glow: rgba(0, 200, 83, 0.5);
+    --nafcorp-accent-soft: rgba(0, 200, 83, 0.12);
+    --nafcorp-accent-subtle: rgba(0, 200, 83, 0.06);
+    --nafcorp-shadow-ambient: 0 0 60px rgba(0, 200, 83, 0.06);
+    --nafcorp-glow-strong: 0 0 20px rgba(0, 200, 83, 0.3);
+    --nafcorp-glow-soft: 0 0 12px rgba(0, 200, 83, 0.15);
     
-    background: var(--bg-pure-black);
+    background: var(--nafcorp-bg-pure-black);
     box-shadow: 
         0 25px 60px -12px rgba(0, 0, 0, 0.15),
         0 0 0 1px rgba(0, 0, 0, 0.05);
@@ -1020,22 +1040,22 @@ body.nafcorp-chat-fullscreen {
     }
 }
 
-.starter-btn {
-    background: var(--accent-soft);
-    border: 1px solid var(--accent-primary);
-    color: var(--text-primary);
+.nafcorp-starter-btn {
+    background: var(--nafcorp-accent-soft);
+    border: 1px solid var(--nafcorp-accent-primary);
+    color: var(--nafcorp-text-primary);
     padding: 10px 16px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--nafcorp-radius-sm);
     font-size: 13px;
     font-weight: 500;
-    font-family: 'Outfit', sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     cursor: pointer;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     position: relative;
     overflow: hidden;
 }
 
-.starter-btn::before {
+.nafcorp-starter-btn::before {
     content: '';
     position: absolute;
     top: 50%;
@@ -1043,38 +1063,38 @@ body.nafcorp-chat-fullscreen {
     width: 0;
     height: 0;
     border-radius: 50%;
-    background: var(--accent-primary);
+    background: var(--nafcorp-accent-primary);
     opacity: 0.3;
     transform: translate(-50%, -50%);
     transition: width 0.6s, height 0.6s;
 }
 
-.starter-btn:hover {
-    background: var(--accent-primary);
-    color: var(--bg-pure-black);
-    border-color: var(--accent-primary);
-    box-shadow: var(--glow-soft);
+.nafcorp-starter-btn:hover {
+    background: var(--nafcorp-accent-primary);
+    color: var(--nafcorp-bg-pure-black);
+    border-color: var(--nafcorp-accent-primary);
+    box-shadow: var(--nafcorp-glow-soft);
     transform: translateY(-2px);
 }
 
-.starter-btn:hover::before {
+.nafcorp-starter-btn:hover::before {
     width: 200%;
     height: 200%;
 }
 
-.starter-btn:active {
+.nafcorp-starter-btn:active {
     transform: translateY(0) scale(0.98);
 }
 
 /* Light mode adjustments for starters */
-#nafcorp-chat-widget.light-mode .starter-btn {
+#nafcorp-chat-widget.light-mode .nafcorp-starter-btn {
     background: rgba(29, 255, 133, 0.08);
-    border-color: var(--accent-primary);
+    border-color: var(--nafcorp-accent-primary);
     color: #1a1a1a;
 }
 
-#nafcorp-chat-widget.light-mode .starter-btn:hover {
-    background: var(--accent-primary);
+#nafcorp-chat-widget.light-mode .nafcorp-starter-btn:hover {
+    background: var(--nafcorp-accent-primary);
     color: #000;
 }
 
@@ -1085,7 +1105,7 @@ body.nafcorp-chat-fullscreen {
         padding: 10px 0;
     }
     
-    .starter-btn {
+    .nafcorp-starter-btn {
         padding: 8px 14px;
         font-size: 12px;
         flex: 1 1 auto;
@@ -1101,9 +1121,9 @@ body.nafcorp-chat-fullscreen {
 
 /* For future use - markdown rendering, code blocks, etc. */
 .nafcorp-message pre {
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
-    border-radius: var(--radius-sm);
+    background: var(--nafcorp-glass-bg);
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: var(--nafcorp-radius-sm);
     padding: 12px;
     overflow-x: auto;
     font-family: 'Courier New', monospace;
@@ -1112,7 +1132,7 @@ body.nafcorp-chat-fullscreen {
 }
 
 .nafcorp-message code {
-    background: var(--glass-bg);
+    background: var(--nafcorp-glass-bg);
     padding: 2px 6px;
     border-radius: 4px;
     font-family: 'Courier New', monospace;
@@ -1120,9 +1140,9 @@ body.nafcorp-chat-fullscreen {
 }
 
 .nafcorp-message a {
-    color: var(--accent-primary);
+    color: var(--nafcorp-accent-primary);
     text-decoration: none;
-    border-bottom: 1px solid var(--accent-soft);
+    border-bottom: 1px solid var(--nafcorp-accent-soft);
     transition: border-color 0.2s;
 }
 
@@ -1162,7 +1182,7 @@ body.nafcorp-chat-fullscreen {
 }
 
 .nafcorp-message a:hover {
-    border-bottom-color: var(--accent-primary);
+    border-bottom-color: var(--nafcorp-accent-primary);
 }
 
 /* ============================================
@@ -1223,4 +1243,727 @@ body.nafcorp-chat-fullscreen .nafcorp-footer-controls {
 .nafcorp-audio-play-btn:disabled {
     opacity: 0.7;
     cursor: default;
+}
+/* ============================================
+   AI BUILDER: PROFILE IMAGE AND PAGE GREETING
+   ============================================ */
+
+.nafcorp-header-avatar.nafcorp-has-image {
+    width: 48px;
+    height: 48px;
+    border: 2px solid rgba(255, 255, 255, 0.6);
+    border-radius: 50%;
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+}
+
+.nafcorp-header-avatar.nafcorp-has-image::before,
+.nafcorp-header-avatar.nafcorp-has-image::after {
+    display: none;
+}
+
+#nafcorp-page-greeting {
+    position: fixed;
+    z-index: 9998;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    max-width: min(280px, calc(100vw - 110px));
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #fff;
+    color: #17171a;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    animation: nafcorpGreetIn 0.3s ease-out;
+}
+
+#nafcorp-page-greeting[hidden] {
+    display: none;
+}
+
+#nafcorp-page-greeting .nafcorp-greeting-text {
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+#nafcorp-page-greeting .nafcorp-greeting-close {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #f1f1f1;
+    color: #555;
+    font-size: 15px;
+    line-height: 22px;
+    cursor: pointer;
+}
+
+#nafcorp-page-greeting .nafcorp-greeting-text:focus-visible,
+#nafcorp-page-greeting .nafcorp-greeting-close:focus-visible {
+    outline: 2px solid var(--nafcorp-accent-primary, #1dff85);
+    outline-offset: 2px;
+}
+
+#nafcorp-page-greeting.nafcorp-greet-right { right: 96px; bottom: 30px; }
+#nafcorp-page-greeting.nafcorp-greet-left { left: 96px; bottom: 30px; }
+#nafcorp-page-greeting.nafcorp-greet-top_right { right: 96px; top: 30px; }
+#nafcorp-page-greeting.nafcorp-greet-top_left { left: 96px; top: 30px; }
+
+@keyframes nafcorpGreetIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #nafcorp-page-greeting { animation: none; }
+}
+
+/* Visitor memory bar */
+#nafcorp-chat-widget .nafcorp-memory-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    padding: 10px 16px;
+    background: var(--nafcorp-bg-elevated);
+    border-bottom: 1px solid var(--nafcorp-glass-border);
+}
+
+#nafcorp-chat-widget .nafcorp-memory-text {
+    flex: 1 1 200px;
+    margin: 0;
+    color: var(--nafcorp-text-secondary);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+#nafcorp-chat-widget .nafcorp-memory-actions {
+    display: flex;
+    gap: 6px;
+}
+
+#nafcorp-chat-widget .nafcorp-memory-btn {
+    padding: 6px 12px;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: var(--nafcorp-radius-pill);
+    background: transparent;
+    color: var(--nafcorp-text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#nafcorp-chat-widget .nafcorp-memory-btn.is-primary {
+    border-color: var(--nafcorp-accent-primary);
+    background: var(--nafcorp-accent-primary);
+    color: var(--nafcorp-ink, #000);
+}
+
+#nafcorp-chat-widget .nafcorp-memory-btn:focus-visible {
+    outline: 2px solid var(--nafcorp-accent-primary);
+    outline-offset: 2px;
+}
+
+#nafcorp-chat-widget .nafcorp-memory-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+#nafcorp-chat-widget.light-mode .nafcorp-memory-bar {
+    background: #f6f7f7;
+    border-color: rgba(0, 0, 0, 0.08);
+}
+
+#nafcorp-chat-widget.light-mode .nafcorp-memory-text {
+    color: #3c434a;
+}
+
+#nafcorp-chat-widget.light-mode .nafcorp-memory-btn:not(.is-primary) {
+    border-color: rgba(0, 0, 0, 0.15);
+    color: #1d2327;
+}
+
+/* Store cards */
+#nafcorp-chat-widget .nafcorp-store-list {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 10px;
+    max-width: 100%;
+    padding: 2px 2px 8px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+}
+
+#nafcorp-chat-widget .nafcorp-store-card {
+    display: flex;
+    flex: 0 0 160px;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: 12px;
+    background: var(--nafcorp-bg-surface);
+    scroll-snap-align: start;
+}
+
+#nafcorp-chat-widget .nafcorp-store-img {
+    display: block;
+    width: 100%;
+    height: 110px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: var(--nafcorp-glass-highlight);
+}
+
+#nafcorp-chat-widget .nafcorp-store-title {
+    margin: 2px 0 0;
+    color: var(--nafcorp-text-primary);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+#nafcorp-chat-widget .nafcorp-store-price {
+    margin: 0;
+    color: var(--nafcorp-text-primary);
+    font-size: 13px;
+}
+
+#nafcorp-chat-widget .nafcorp-store-price s {
+    color: var(--nafcorp-text-muted);
+    font-size: 12px;
+}
+
+#nafcorp-chat-widget .nafcorp-store-stock {
+    margin: 0;
+    color: #ff8a80;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+#nafcorp-chat-widget .nafcorp-store-stock.is-plain {
+    color: var(--nafcorp-text-secondary);
+}
+
+#nafcorp-chat-widget .nafcorp-store-actions,
+#nafcorp-chat-widget .nafcorp-store-offer-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 4px;
+}
+
+#nafcorp-chat-widget .nafcorp-store-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 10px;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: var(--nafcorp-radius-pill);
+    background: transparent;
+    color: var(--nafcorp-text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+#nafcorp-chat-widget .nafcorp-store-btn.is-primary {
+    border-color: var(--nafcorp-accent-primary);
+    background: var(--nafcorp-accent-primary);
+    color: var(--nafcorp-ink, #000);
+}
+
+#nafcorp-chat-widget .nafcorp-store-btn:focus-visible {
+    outline: 2px solid var(--nafcorp-accent-primary);
+    outline-offset: 2px;
+}
+
+#nafcorp-chat-widget .nafcorp-store-compare {
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+#nafcorp-chat-widget .nafcorp-store-compare .nafcorp-store-card {
+    flex-basis: auto;
+}
+
+#nafcorp-chat-widget .nafcorp-store-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 6px 0 2px;
+}
+
+#nafcorp-chat-widget .nafcorp-store-badge {
+    padding: 2px 8px;
+    border-radius: var(--nafcorp-radius-pill);
+    background: var(--nafcorp-accent-soft);
+    color: var(--nafcorp-text-primary);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+#nafcorp-chat-widget .nafcorp-store-summary {
+    margin: 4px 0 0;
+    color: var(--nafcorp-text-secondary);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+#nafcorp-chat-widget .nafcorp-store-offer {
+    flex: 0 0 auto;
+    align-self: flex-start;
+    max-width: 85%;
+    padding: 12px 14px;
+    border: 1px dashed var(--nafcorp-accent-primary);
+    border-radius: 12px;
+    background: var(--nafcorp-accent-subtle);
+}
+
+#nafcorp-chat-widget .nafcorp-store-offer-title {
+    margin: 0;
+    color: var(--nafcorp-text-primary);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+#nafcorp-chat-widget .nafcorp-store-offer-note {
+    margin: 4px 0 0;
+    color: var(--nafcorp-text-secondary);
+    font-size: 12px;
+}
+
+#nafcorp-chat-widget .nafcorp-store-code {
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: var(--nafcorp-bg-elevated);
+    color: var(--nafcorp-text-primary);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+#nafcorp-chat-widget.light-mode .nafcorp-store-card {
+    background: #fff;
+    border-color: rgba(0, 0, 0, 0.1);
+}
+
+#nafcorp-chat-widget.light-mode .nafcorp-store-title,
+#nafcorp-chat-widget.light-mode .nafcorp-store-price,
+#nafcorp-chat-widget.light-mode .nafcorp-store-offer-title,
+#nafcorp-chat-widget.light-mode .nafcorp-store-code,
+#nafcorp-chat-widget.light-mode .nafcorp-store-btn:not(.is-primary) {
+    color: #1d2327;
+}
+
+#nafcorp-chat-widget.light-mode .nafcorp-store-stock {
+    color: #b32d2e;
+}
+
+/* Team replies (Conversations inbox) */
+.nafcorp-message.bot.agent {
+    border-color: var(--nafcorp-accent-primary);
+}
+
+.nafcorp-agent-name {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--nafcorp-accent-primary);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.nafcorp-team-banner {
+    margin: 0 16px 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--nafcorp-accent-subtle);
+    color: var(--nafcorp-accent-primary);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.nafcorp-person-bar {
+    display: flex;
+    justify-content: center;
+    padding: 0 16px 8px;
+}
+
+.nafcorp-person-btn {
+    padding: 6px 14px !important;
+    border: 1px solid var(--nafcorp-glass-border) !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    color: var(--nafcorp-text-primary) !important;
+    font-size: 12px !important;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.nafcorp-person-btn:hover,
+.nafcorp-person-btn:focus-visible {
+    border-color: var(--nafcorp-accent-primary) !important;
+    color: var(--nafcorp-accent-primary) !important;
+}
+
+.nafcorp-person-btn:focus-visible {
+    outline: 2px solid var(--nafcorp-accent-primary);
+    outline-offset: 2px;
+}
+
+.nafcorp-person-btn[disabled] {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.nafcorp-person-bar.is-offered .nafcorp-person-btn {
+	animation: nafcorp-person-pulse 1.2s ease-in-out 3;
+	box-shadow: 0 0 0 3px rgba(217, 47, 36, 0.25);
+}
+
+@keyframes nafcorp-person-pulse {
+	50% { transform: scale(1.04); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+.nafcorp-person-bar.is-offered .nafcorp-person-btn {
+		animation: none;
+	}
+}
+
+.nafcorp-agent-typing {
+	align-self: flex-start;
+	margin: 2px 0 8px;
+	color: #6b6a72;
+	font-size: 12px;
+	font-style: italic;
+}
+
+/* Leave a message / Request a call */
+.nafcorp-person-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-form {
+    display: grid;
+    gap: 8px;
+    margin: 6px 0 10px;
+    padding: 12px;
+    border: 1px solid var(--nafcorp-glass-border, #e5e5e5);
+    border-radius: 14px;
+    background: #fff;
+    color: #17171a;
+    font-size: 13px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-intro {
+    margin: 0;
+    color: #55545c;
+    line-height: 1.4;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-field {
+    display: grid;
+    gap: 3px;
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #55545c;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-field input,
+#nafcorp-chat-widget .nafcorp-ticket-field textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 36px;
+    margin: 0;
+    padding: 7px 10px;
+    border: 1px solid #d9d7dd;
+    border-radius: 9px;
+    background: #fff;
+    color: #17171a;
+    font: inherit;
+    font-weight: 400;
+    font-size: 14px;
+    resize: vertical;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-field input:focus,
+#nafcorp-chat-widget .nafcorp-ticket-field textarea:focus {
+    outline: 2px solid var(--nafcorp-accent-primary, #1DFF85);
+    outline-offset: 1px;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.35;
+    color: #55545c;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-consent input {
+    margin: 2px 0 0;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-error {
+    margin: 0;
+    color: #b8241b;
+    font-size: 12px;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-actions button {
+    min-height: 34px;
+    padding: 0 14px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-cancel {
+    border: 1px solid #d9d7dd;
+    background: #fff;
+    color: #17171a;
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-send {
+    border: 0;
+    background: var(--nafcorp-accent-primary, #1DFF85);
+    color: var(--nafcorp-bg-pure-black, #000);
+}
+
+#nafcorp-chat-widget .nafcorp-ticket-send[disabled] {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* Rate the chat (Bad / Okay / Good) */
+#nafcorp-chat-widget .nafcorp-rate-card {
+    align-self: stretch;
+    display: grid;
+    gap: 10px;
+    margin: 4px 0 10px;
+    padding: 14px;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: 14px;
+    background: var(--nafcorp-glass-bg);
+    color: var(--nafcorp-text-primary);
+    font-size: 13px;
+    text-align: center;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-q,
+#nafcorp-chat-widget .nafcorp-rate-sub,
+#nafcorp-chat-widget .nafcorp-rate-thanks {
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-sub {
+    font-weight: 500;
+    color: var(--nafcorp-text-secondary);
+}
+
+#nafcorp-chat-widget .nafcorp-rate-scores,
+#nafcorp-chat-widget .nafcorp-rate-reasons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-more {
+    display: grid;
+    gap: 8px;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-btn,
+#nafcorp-chat-widget .nafcorp-rate-reason {
+    min-height: 34px;
+    padding: 6px 14px;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--nafcorp-text-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-btn {
+    min-width: 72px;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-reason {
+    min-height: 30px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-btn:hover,
+#nafcorp-chat-widget .nafcorp-rate-reason:hover,
+#nafcorp-chat-widget .nafcorp-rate-btn.is-selected,
+#nafcorp-chat-widget .nafcorp-rate-reason.is-selected {
+    border-color: var(--nafcorp-accent-primary);
+    background: var(--nafcorp-accent-soft);
+}
+
+#nafcorp-chat-widget .nafcorp-rate-btn:focus-visible,
+#nafcorp-chat-widget .nafcorp-rate-reason:focus-visible,
+#nafcorp-chat-widget .nafcorp-rate-send:focus-visible,
+#nafcorp-chat-widget .nafcorp-rate-skip:focus-visible,
+#nafcorp-chat-widget .nafcorp-feedback-btn:focus-visible {
+    outline: 2px solid var(--nafcorp-accent-primary);
+    outline-offset: 2px;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-comment {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: 10px;
+    background: var(--nafcorp-bg-elevated);
+    color: var(--nafcorp-text-primary);
+    font: inherit;
+    font-size: 14px;
+    resize: vertical;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-send {
+    justify-self: center;
+    min-height: 34px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--nafcorp-accent-primary);
+    color: var(--nafcorp-ink, #000);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-send[disabled],
+#nafcorp-chat-widget .nafcorp-rate-btn[disabled] {
+    opacity: 0.6;
+    cursor: default;
+}
+
+#nafcorp-chat-widget .nafcorp-rate-skip {
+    justify-self: center;
+    padding: 2px 8px;
+    border: 0;
+    background: transparent;
+    color: var(--nafcorp-text-muted);
+    font: inherit;
+    font-size: 12px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* Helpful / not helpful under an AI answer */
+#nafcorp-chat-widget .nafcorp-feedback {
+    display: flex;
+    gap: 4px;
+    margin-top: 8px;
+}
+
+#nafcorp-chat-widget .nafcorp-feedback-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--nafcorp-text-muted);
+    cursor: pointer;
+}
+
+#nafcorp-chat-widget .nafcorp-feedback-btn:hover {
+    color: var(--nafcorp-text-primary);
+}
+
+#nafcorp-chat-widget .nafcorp-feedback-btn.is-selected {
+    border-color: var(--nafcorp-accent-primary);
+    background: var(--nafcorp-accent-soft);
+    color: var(--nafcorp-text-primary);
+}
+
+/* Suggested next questions under the latest reply */
+#nafcorp-chat-widget .nafcorp-suggestions {
+    justify-content: flex-start;
+    padding: 2px 0 4px;
+    margin: -2px 0 8px;
+    gap: 6px;
+}
+
+#nafcorp-chat-widget .nafcorp-suggestions .nafcorp-starter-btn {
+    padding: 7px 12px;
+    font-size: 12.5px;
+    text-align: left;
+}
+
+/* Streaming answer: a soft cursor at the end of the last line. */
+#nafcorp-chat-widget .nafcorp-message.is-streaming > div:last-child::after,
+#nafcorp-chat-widget .nafcorp-message.is-streaming:empty::after {
+    content: "";
+    display: inline-block;
+    width: 0.5em;
+    height: 1em;
+    margin-left: 2px;
+    vertical-align: text-bottom;
+    background: currentColor;
+    opacity: 0.5;
+    animation: nafcorp-stream-caret 1s steps(2, start) infinite;
+}
+
+@keyframes nafcorp-stream-caret {
+    to { visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #nafcorp-chat-widget .nafcorp-message.is-streaming > div:last-child::after,
+    #nafcorp-chat-widget .nafcorp-message.is-streaming:empty::after {
+        animation: none;
+    }
 }
