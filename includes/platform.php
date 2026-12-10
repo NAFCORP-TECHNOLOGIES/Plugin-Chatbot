@@ -271,56 +271,120 @@ if ( ! function_exists( 'nafcorp_platform_handle_action' ) ) {
 }
 add_action( 'admin_post_nafcorp_platform', 'nafcorp_platform_handle_action' );
 
+if ( ! function_exists( 'nafcorp_platform_meter' ) ) {
+    /**
+     * One usage bar: "Today 4 of 30".
+     */
+    function nafcorp_platform_meter( $label, $used, $limit ) {
+        $limit = max( 1, (int) $limit );
+        $used  = max( 0, (int) $used );
+        $pct   = min( 100, (int) round( $used * 100 / $limit ) );
+        $tone  = $pct >= 100 ? ' is-full' : ( $pct >= 80 ? ' is-high' : '' );
+        ?>
+        <div class="nafcorp-ui-meter<?php echo esc_attr( $tone ); ?>">
+            <div class="nafcorp-ui-meter-top">
+                <span><?php echo esc_html( $label ); ?></span>
+                <strong>
+                    <?php
+                    /* translators: 1: messages used, 2: message limit. */
+                    echo esc_html( sprintf( __( '%1$s of %2$s messages', 'plug-chatbot' ), number_format_i18n( $used ), number_format_i18n( $limit ) ) );
+                    ?>
+                </strong>
+            </div>
+            <div class="nafcorp-ui-meter-bar" role="progressbar" aria-valuemin="0" aria-valuemax="<?php echo (int) $limit; ?>" aria-valuenow="<?php echo (int) $used; ?>" aria-label="<?php echo esc_attr( $label ); ?>"><span style="width:<?php echo (int) $pct; ?>%"></span></div>
+        </div>
+        <?php
+    }
+}
+
 if ( ! function_exists( 'nafcorp_platform_render_card' ) ) {
     /**
-     * The "PluginChatBot AI" card on the Settings page.
+     * "How your chatbot gets its AI" on the Settings page: PluginChatBot AI
+     * (free, no key) or the owner's own key, side by side.
      */
     function nafcorp_platform_render_card() {
         $own       = '' !== nafcorp_get_own_openai_api_key();
         $connected = nafcorp_platform_connected();
+        $using     = $own ? 'own' : ( $connected ? 'platform' : '' );
         $error     = get_transient( 'nafcorp_platform_error_' . get_current_user_id() );
         if ( $error ) {
             delete_transient( 'nafcorp_platform_error_' . get_current_user_id() );
         }
+        $usage = $connected && ! $own ? nafcorp_platform_status() : null;
         ?>
         <div class="nafcorp-ui-card nafcorp-ui-platform">
-            <?php nafcorp_app_card_head( 'sparkles', __( 'PluginChatBot AI', 'plug-chatbot' ), __( 'No OpenAI account? Use ours. Free, with a daily and monthly message limit.', 'plug-chatbot' ), '', '', 'green' ); ?>
+            <?php nafcorp_app_card_head( 'sparkles', __( 'How your chatbot gets its AI', 'plug-chatbot' ), __( 'Pick one. You can switch any time.', 'plug-chatbot' ), '', '', 'green' ); ?>
             <?php if ( $error ) : ?>
                 <p class="nafcorp-ui-warn"><?php echo esc_html( (string) $error ); ?></p>
             <?php endif; ?>
-            <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
-                <input type="hidden" name="action" value="nafcorp_platform">
-                <?php wp_nonce_field( 'nafcorp_platform', 'nafcorp_platform_nonce' ); ?>
-                <?php if ( $connected ) : ?>
-                    <?php $usage = nafcorp_platform_status(); ?>
-                    <p>
-                        <span class="nafcorp-ui-pill is-good"><?php esc_html_e( 'Connected', 'plug-chatbot' ); ?></span>
-                        <?php
-                        echo $own
-                            ? esc_html__( 'Your own OpenAI key is saved, so the chatbot uses your key. Remove it below to use PluginChatBot AI.', 'plug-chatbot' )
-                            : esc_html__( 'The chatbot answers with PluginChatBot AI. Add your own OpenAI key below any time for no limits.', 'plug-chatbot' );
-                        ?>
-                    </p>
-                    <?php if ( is_array( $usage ) ) : ?>
-                        <p class="nafcorp-ui-platform-usage">
-                            <?php
-                            /* translators: 1: messages used today, 2: daily limit, 3: messages used this month, 4: monthly limit. */
-                            echo esc_html( sprintf( __( 'Messages today: %1$d of %2$d · This month: %3$d of %4$d', 'plug-chatbot' ), $usage['today'], $usage['dayLimit'], $usage['month'], $usage['monthLimit'] ) );
-                            ?>
-                        </p>
+            <?php if ( '' === $using ) : ?>
+                <p class="nafcorp-ui-platform-alert"><?php esc_html_e( 'Your chatbot cannot answer yet. Choose one of the options below.', 'plug-chatbot' ); ?></p>
+            <?php endif; ?>
+
+            <div class="nafcorp-ui-platform-options">
+                <div class="nafcorp-ui-platform-option<?php echo 'platform' === $using ? ' is-active' : ''; ?>">
+                    <div class="nafcorp-ui-platform-option-head">
+                        <strong><?php esc_html_e( 'PluginChatBot AI', 'plug-chatbot' ); ?></strong>
+                        <?php if ( 'platform' === $using ) : ?>
+                            <span class="nafcorp-ui-pill is-good"><?php esc_html_e( 'In use', 'plug-chatbot' ); ?></span>
+                        <?php else : ?>
+                            <span class="nafcorp-ui-pill is-free"><?php esc_html_e( 'Free', 'plug-chatbot' ); ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <ul class="nafcorp-ui-platform-points">
+                        <li><?php esc_html_e( 'No OpenAI account or key needed', 'plug-chatbot' ); ?></li>
+                        <li><?php esc_html_e( 'Ready in one click', 'plug-chatbot' ); ?></li>
+                        <li><?php esc_html_e( 'A daily and monthly message limit', 'plug-chatbot' ); ?></li>
+                    </ul>
+                    <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
+                        <input type="hidden" name="action" value="nafcorp_platform">
+                        <?php wp_nonce_field( 'nafcorp_platform', 'nafcorp_platform_nonce' ); ?>
+                        <?php if ( $connected ) : ?>
+                            <input type="hidden" name="do" value="disconnect">
+                            <button type="submit" class="nafcorp-ui-btn is-quiet"><?php esc_html_e( 'Turn off', 'plug-chatbot' ); ?></button>
+                        <?php else : ?>
+                            <input type="hidden" name="do" value="connect">
+                            <button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary"><?php esc_html_e( 'Use PluginChatBot AI', 'plug-chatbot' ); ?></button>
+                        <?php endif; ?>
+                    </form>
+                    <?php if ( $connected && $own ) : ?>
+                        <p class="nafcorp-ui-help"><?php esc_html_e( 'On, but your own key is used first. Remove your key to use this.', 'plug-chatbot' ); ?></p>
                     <?php endif; ?>
-                    <input type="hidden" name="do" value="disconnect">
-                    <button type="submit" class="nafcorp-ui-btn"><?php esc_html_e( 'Stop using PluginChatBot AI', 'plug-chatbot' ); ?></button>
-                <?php else : ?>
-                    <p class="nafcorp-ui-help">
-                        <?php esc_html_e( 'When you turn this on, the messages, instructions and knowledge files your chatbot uses are sent to PluginChatBot and OpenAI to write replies. Chats, leads and settings stay in WordPress.', 'plug-chatbot' ); ?>
-                        <a href="https://pluginchatbot.com/legal/privacy-policy/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Privacy', 'plug-chatbot' ); ?></a> ·
-                        <a href="https://pluginchatbot.com/legal/terms-of-service/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Terms', 'plug-chatbot' ); ?></a>
-                    </p>
-                    <input type="hidden" name="do" value="connect">
-                    <button type="submit" class="nafcorp-ui-btn is-primary"><?php esc_html_e( 'Use PluginChatBot AI', 'plug-chatbot' ); ?></button>
-                <?php endif; ?>
-            </form>
+                </div>
+
+                <div class="nafcorp-ui-platform-option<?php echo 'own' === $using ? ' is-active' : ''; ?>">
+                    <div class="nafcorp-ui-platform-option-head">
+                        <strong><?php esc_html_e( 'Your own OpenAI key', 'plug-chatbot' ); ?></strong>
+                        <?php if ( 'own' === $using ) : ?>
+                            <span class="nafcorp-ui-pill is-good"><?php esc_html_e( 'In use', 'plug-chatbot' ); ?></span>
+                        <?php else : ?>
+                            <span class="nafcorp-ui-pill"><?php esc_html_e( 'No limit', 'plug-chatbot' ); ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <ul class="nafcorp-ui-platform-points">
+                        <li><?php esc_html_e( 'No message limit', 'plug-chatbot' ); ?></li>
+                        <li><?php esc_html_e( 'You pay OpenAI directly', 'plug-chatbot' ); ?></li>
+                        <li><?php esc_html_e( 'Always used first when saved', 'plug-chatbot' ); ?></li>
+                    </ul>
+                    <a class="nafcorp-ui-btn<?php echo 'own' === $using ? ' is-quiet' : ''; ?>" href="#nafcorp-s-openai_api_key"><?php echo 'own' === $using ? esc_html__( 'Change key', 'plug-chatbot' ) : esc_html__( 'Add your key', 'plug-chatbot' ); ?></a>
+                </div>
+            </div>
+
+            <?php if ( is_array( $usage ) ) : ?>
+                <div class="nafcorp-ui-platform-usage">
+                    <?php
+                    nafcorp_platform_meter( __( 'Today', 'plug-chatbot' ), $usage['today'], $usage['dayLimit'] );
+                    nafcorp_platform_meter( __( 'This month', 'plug-chatbot' ), $usage['month'], $usage['monthLimit'] );
+                    ?>
+                    <p class="nafcorp-ui-help"><?php esc_html_e( 'Updates every few minutes. When the limit is reached, the chatbot stops answering until the next day or month, unless you add your own key.', 'plug-chatbot' ); ?></p>
+                </div>
+            <?php endif; ?>
+
+            <p class="nafcorp-ui-platform-note">
+                <?php esc_html_e( 'With PluginChatBot AI, the messages, instructions and knowledge files your chatbot uses are sent to PluginChatBot and OpenAI to write replies. Chats, leads and settings stay in WordPress.', 'plug-chatbot' ); ?>
+                <a href="https://pluginchatbot.com/legal/privacy-policy/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Privacy', 'plug-chatbot' ); ?></a> ·
+                <a href="https://pluginchatbot.com/legal/terms-of-service/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Terms', 'plug-chatbot' ); ?></a>
+            </p>
         </div>
         <?php
     }

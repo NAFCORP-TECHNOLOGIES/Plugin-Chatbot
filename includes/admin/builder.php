@@ -1411,7 +1411,9 @@ if ( ! function_exists( 'nafcorp_app_render_site_settings' ) ) {
         );
         ?>
         <p class="nafcorp-ui-intro"><?php esc_html_e( 'These settings are shared by every template on this site.', 'plug-chatbot' ); ?></p>
-        <?php nafcorp_platform_render_card(); ?>
+        <div class="nafcorp-ui-site-settings">
+            <?php nafcorp_platform_render_card(); ?>
+        </div>
         <form class="nafcorp-ui-site-settings" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
             <input type="hidden" name="action" value="nafcorp_site_settings_save">
             <?php wp_nonce_field( 'nafcorp_site_settings_save', 'nafcorp_site_nonce' ); ?>
