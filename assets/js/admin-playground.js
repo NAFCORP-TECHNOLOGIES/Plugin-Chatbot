@@ -102,6 +102,17 @@
             var names = products.map(function (p) { return p && p.name ? p.name : ''; }).filter(Boolean).join(', ');
             li.appendChild(el('p', 'nafcorp-pg-hint', t.products + ' ' + names));
         }
+        // Appointments: what the visitor would see (nothing is booked here).
+        if (data.appt_slots && Array.isArray(data.appt_slots.days) && data.appt_slots.days.length) {
+            var days = data.appt_slots.days.map(function (d) { return d.label + ' (' + (d.times || []).length + ')'; }).join(', ');
+            li.appendChild(el('p', 'nafcorp-pg-hint', t.apptSlots + ' ' + days));
+        }
+        if (data.appt_confirm && data.appt_confirm.title) {
+            li.appendChild(el('p', 'nafcorp-pg-hint', t.apptConfirm + ' ' + data.appt_confirm.title));
+        }
+        if (Array.isArray(data.appt_list) && data.appt_list.length) {
+            li.appendChild(el('p', 'nafcorp-pg-hint', t.apptList + ' ' + data.appt_list.map(function (a) { return a.ref; }).join(', ')));
+        }
         [['no_answer', t.noAnswer], ['offer_ticket', t.offerTicket], ['offer_call', t.offerCall], ['offer_person', t.offerPerson]].forEach(function (pair) {
             if (data[pair[0]]) {
                 li.appendChild(el('p', 'nafcorp-pg-hint', pair[1]));

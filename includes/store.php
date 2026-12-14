@@ -477,6 +477,10 @@ if ( ! function_exists( 'nafcorp_store_run_tool' ) ) {
      * @return array What the AI is told.
      */
     function nafcorp_store_run_tool( $name, $args, $store, $message, &$extras ) {
+        // Appointment tools share the same loop.
+        if ( function_exists( 'nafcorp_appt_is_tool' ) && nafcorp_appt_is_tool( $name ) ) {
+            return nafcorp_appt_run_tool( $name, $args, nafcorp_appt_chat_context(), $extras );
+        }
         if ( ! $store['ready'] ) {
             return array( 'error' => 'The store is not available.' );
         }

@@ -416,6 +416,10 @@ if ( ! $nafcorp_pro_is_active ) :
         $store = nafcorp_store_settings( $settings );
         $tools = array_merge( $tools, nafcorp_store_tools( $store ) );
 
+        // Appointments: free times, booking with a Confirm card, changes.
+        $appt  = nafcorp_appt_chat_context( $settings );
+        $tools = array_merge( $tools, nafcorp_appt_tools( $appt ) );
+
         if ( ! empty( $tools ) ) {
             $payload['tools'] = $tools;
             nafcorp_debug_log(
@@ -446,6 +450,10 @@ if ( ! $nafcorp_pro_is_active ) :
 
 " . $memory_block;
         }
+        $appt_block = nafcorp_appt_prompt( $appt, nafcorp_appt_pick_from_request() );
+        if ( '' !== $appt_block ) {
+            $base_instructions .= "\n\n" . $appt_block;
+        }
         $store_block = nafcorp_store_prompt( $store );
         if ( '' !== $store_block ) {
             $base_instructions .= "
@@ -458,7 +466,7 @@ if ( ! $nafcorp_pro_is_active ) :
 
         // Strict mode always searches the knowledge base first (OpenAI),
         // unless the store is on: then the AI picks file or product search.
-        if ( $has_knowledge && ! $store['ready'] && 'openai' === $provider && 'strict' === nafcorp_setting( $settings, 'answer_mode' ) && ! nafcorp_is_small_talk( $user_message ) ) {
+        if ( $has_knowledge && ! $store['ready'] && ! $appt['ready'] && 'openai' === $provider && 'strict' === nafcorp_setting( $settings, 'answer_mode' ) && ! nafcorp_is_small_talk( $user_message ) ) {
             $payload['tool_choice'] = array( 'type' => 'file_search' );
         }
 
@@ -642,7 +650,7 @@ if ( ! $nafcorp_pro_is_active ) :
 
         // Product search, compare and offers run here, then the AI finishes.
         $store_extras = array();
-        if ( $store['ready'] ) {
+        if ( $store['ready'] || $appt['ready'] ) {
             $result      = nafcorp_store_follow_up( $result, $payload, $provider, $api_key, $store, $user_message, $store_extras );
             $followed_id = nafcorp_validate_remote_resource_id( (string) ( $result['id'] ?? '' ) );
             if ( '' !== $followed_id ) {
@@ -718,6 +726,9 @@ if ( ! $nafcorp_pro_is_active ) :
             'products'    => $store_extras['products'] ?? array(),
             'compare'     => $store_extras['compare'] ?? null,
             'offer'       => $store_extras['offer'] ?? null,
+            'appt_slots'   => $store_extras['appt_slots'] ?? null,
+            'appt_confirm' => $store_extras['appt_confirm'] ?? null,
+            'appt_list'    => $store_extras['appt_list'] ?? array(),
             'offer_person' => function_exists( 'nafcorp_skill_offers_person' ) && nafcorp_skill_offers_person( $user_message, $settings ),
             'offer_ticket' => $ticket_offers['ticket'],
             'offer_call'   => $ticket_offers['call'],

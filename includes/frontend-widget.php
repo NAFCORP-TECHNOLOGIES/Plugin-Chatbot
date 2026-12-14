@@ -375,6 +375,17 @@ if ( ! function_exists( 'nafcorp_widget_strings' ) ) {
             /* translators: %s: the last day of the offer. */
             'ends_on'               => __( 'Ends %s', 'plug-chatbot' ),
             'products'              => __( 'Products', 'plug-chatbot' ),
+            'appt_free_times'       => __( 'Free times', 'plug-chatbot' ),
+            /* translators: %s: time zone, like "Dhaka time". */
+            'appt_times_in'         => __( 'Times in %s', 'plug-chatbot' ),
+            /* translators: %s: day and time the visitor tapped. */
+            'appt_pick_text'        => __( 'I would like %s', 'plug-chatbot' ),
+            'appt_confirm'          => __( 'Confirm', 'plug-chatbot' ),
+            'appt_cancel'           => __( 'Cancel', 'plug-chatbot' ),
+            /* translators: %s: booking reference. */
+            'appt_reference'        => __( 'Reference %s', 'plug-chatbot' ),
+            'appt_failed'           => __( 'Something went wrong. Please try again in the chat.', 'plug-chatbot' ),
+            'appt_test'             => __( 'Test chat: nothing is booked.', 'plug-chatbot' ),
         );
     }
 }

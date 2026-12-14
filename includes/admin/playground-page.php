@@ -297,6 +297,9 @@ if ( ! function_exists( 'nafcorp_app_render_playground' ) ) {
                     'offerCall'    => __( 'The widget shows "Request a call" here', 'plug-chatbot' ),
                     'offerPerson'  => __( 'The widget highlights "Talk to a person" here', 'plug-chatbot' ),
                     'products'     => __( 'Products shown:', 'plug-chatbot' ),
+                    'apptSlots'    => __( 'Free times shown:', 'plug-chatbot' ),
+                    'apptConfirm'  => __( 'Confirm card shown (test chat, nothing is booked):', 'plug-chatbot' ),
+                    'apptList'     => __( 'Appointments shown:', 'plug-chatbot' ),
                     'error'        => __( 'Something went wrong. Please try again.', 'plug-chatbot' ),
                     'none'         => __( 'No test questions yet.', 'plug-chatbot' ),
                     /* translators: 1: passed count, 2: total. */

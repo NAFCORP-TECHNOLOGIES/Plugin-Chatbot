@@ -1582,6 +1582,176 @@ body.nafcorp-chat-fullscreen .nafcorp-footer-controls {
     color: #b32d2e;
 }
 
+/* Appointments: free times, Confirm card, booking card */
+#nafcorp-chat-widget .nafcorp-appt-slots,
+#nafcorp-chat-widget .nafcorp-appt-confirm,
+#nafcorp-chat-widget .nafcorp-appt-card {
+    flex: 0 0 auto;
+    align-self: flex-start;
+    width: 100%;
+    max-width: 92%;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: 12px;
+    background: var(--nafcorp-bg-surface);
+    color: var(--nafcorp-text-primary);
+}
+
+#nafcorp-chat-widget .nafcorp-appt-card {
+    border-left: 3px solid var(--nafcorp-accent-primary);
+}
+
+#nafcorp-chat-widget .nafcorp-appt-kicker,
+#nafcorp-chat-widget .nafcorp-appt-zone,
+#nafcorp-chat-widget .nafcorp-appt-meta,
+#nafcorp-chat-widget .nafcorp-appt-ref,
+#nafcorp-chat-widget .nafcorp-appt-note {
+    margin: 0;
+    color: var(--nafcorp-text-secondary);
+    font-size: 12px;
+}
+
+#nafcorp-chat-widget .nafcorp-appt-kicker {
+    margin-bottom: 8px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 11px;
+}
+
+#nafcorp-chat-widget .nafcorp-appt-zone {
+    margin-top: 8px;
+}
+
+#nafcorp-chat-widget .nafcorp-appt-days {
+    display: flex;
+    gap: 6px;
+    padding-bottom: 6px;
+    overflow-x: auto;
+}
+
+#nafcorp-chat-widget .nafcorp-appt-day,
+#nafcorp-chat-widget .nafcorp-appt-time {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: var(--nafcorp-radius-pill);
+    background: transparent;
+    color: var(--nafcorp-text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+#nafcorp-chat-widget .nafcorp-appt-day.is-active,
+#nafcorp-chat-widget .nafcorp-appt-time.is-picked {
+    border-color: var(--nafcorp-accent-primary);
+    background: var(--nafcorp-accent-primary);
+    color: var(--nafcorp-ink, #000);
+}
+
+#nafcorp-chat-widget .nafcorp-appt-times {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+    gap: 6px;
+    margin-top: 4px;
+}
+
+#nafcorp-chat-widget .nafcorp-appt-time:hover:not(:disabled),
+#nafcorp-chat-widget .nafcorp-appt-day:hover {
+    border-color: var(--nafcorp-accent-primary);
+}
+
+#nafcorp-chat-widget .nafcorp-appt-time:disabled {
+    cursor: default;
+    opacity: 0.55;
+}
+
+#nafcorp-chat-widget .nafcorp-appt-time.is-picked:disabled {
+    opacity: 1;
+}
+
+#nafcorp-chat-widget .nafcorp-appt-day:focus-visible,
+#nafcorp-chat-widget .nafcorp-appt-time:focus-visible {
+    outline: 2px solid var(--nafcorp-accent-primary);
+    outline-offset: 2px;
+}
+
+#nafcorp-chat-widget .nafcorp-appt-title,
+#nafcorp-chat-widget .nafcorp-appt-when {
+    margin: 0 0 6px;
+    color: var(--nafcorp-text-primary);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+#nafcorp-chat-widget .nafcorp-appt-rows {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 12px;
+    margin: 0 0 8px;
+    font-size: 13px;
+}
+
+#nafcorp-chat-widget .nafcorp-appt-rows dt {
+    color: var(--nafcorp-text-secondary);
+}
+
+#nafcorp-chat-widget .nafcorp-appt-rows dd {
+    margin: 0;
+    color: var(--nafcorp-text-primary);
+    overflow-wrap: anywhere;
+}
+
+#nafcorp-chat-widget .nafcorp-appt-confirm.is-done {
+    opacity: 0.7;
+}
+
+#nafcorp-chat-widget .nafcorp-appt-note:not(:empty) {
+    margin-top: 6px;
+}
+
+#nafcorp-chat-widget .nafcorp-appt-status {
+    display: inline-block;
+    margin: 6px 0 4px;
+    padding: 2px 8px;
+    border-radius: var(--nafcorp-radius-pill);
+    background: var(--nafcorp-accent-soft);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+#nafcorp-chat-widget .nafcorp-appt-status.is-pending {
+    background: rgba(226, 154, 18, 0.22);
+}
+
+#nafcorp-chat-widget .nafcorp-appt-status.is-cancelled,
+#nafcorp-chat-widget .nafcorp-appt-status.is-no_show {
+    background: rgba(217, 47, 36, 0.2);
+}
+
+#nafcorp-chat-widget.light-mode .nafcorp-appt-slots,
+#nafcorp-chat-widget.light-mode .nafcorp-appt-confirm,
+#nafcorp-chat-widget.light-mode .nafcorp-appt-card {
+    background: #fff;
+    border-color: rgba(0, 0, 0, 0.1);
+}
+
+#nafcorp-chat-widget.light-mode .nafcorp-appt-title,
+#nafcorp-chat-widget.light-mode .nafcorp-appt-when,
+#nafcorp-chat-widget.light-mode .nafcorp-appt-rows dd,
+#nafcorp-chat-widget.light-mode .nafcorp-appt-day:not(.is-active),
+#nafcorp-chat-widget.light-mode .nafcorp-appt-time:not(.is-picked) {
+    color: #1d2327;
+}
+
+#nafcorp-chat-widget.light-mode .nafcorp-appt-day:not(.is-active),
+#nafcorp-chat-widget.light-mode .nafcorp-appt-time:not(.is-picked) {
+    border-color: rgba(0, 0, 0, 0.18);
+}
+
 /* Team replies (Conversations inbox) */
 .nafcorp-message.bot.agent {
     border-color: var(--nafcorp-accent-primary);

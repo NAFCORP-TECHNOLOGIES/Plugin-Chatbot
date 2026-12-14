@@ -874,6 +874,134 @@ jQuery(document).ready(function($) {
     }
 
     // ============================================
+    // APPOINTMENTS (free times, Confirm card, booking cards)
+    // ============================================
+
+    function apptCard(item) {
+        const card = $('<div class="nafcorp-appt-card"></div>');
+        card.append($('<p class="nafcorp-appt-when"></p>').text(item.when || ''));
+        const meta = [item.service, item.staff, item.zone].filter(Boolean).join(' · ');
+        if (meta) card.append($('<p class="nafcorp-appt-meta"></p>').text(meta));
+        card.append($('<p class="nafcorp-appt-status"></p>')
+            .addClass('is-' + String(item.status || '').replace(/[^a-z_]/g, ''))
+            .text(item.label || ''));
+        if (item.ref) {
+            card.append($('<p class="nafcorp-appt-ref"></p>').text(storeString('appt_reference', 'Reference %s').replace('%s', item.ref)));
+        }
+        return card;
+    }
+
+    function apptSlots(slots) {
+        const days = Array.isArray(slots.days) ? slots.days.slice(0, 7) : [];
+        const box = $('<div class="nafcorp-appt-slots" role="group"></div>')
+            .attr('aria-label', storeString('appt_free_times', 'Free times'));
+        box.append($('<p class="nafcorp-appt-kicker"></p>')
+            .text(storeString('appt_free_times', 'Free times') + (slots.service ? ' · ' + slots.service : '')));
+        const tabs = $('<div class="nafcorp-appt-days" role="tablist"></div>');
+        const times = $('<div class="nafcorp-appt-times" role="tabpanel"></div>');
+
+        function showDay(i) {
+            tabs.children().attr('aria-selected', 'false').attr('tabindex', '-1').removeClass('is-active');
+            tabs.children().eq(i).attr('aria-selected', 'true').attr('tabindex', '0').addClass('is-active');
+            times.empty();
+            (days[i].times || []).slice(0, 12).forEach(function(t) {
+                const button = $('<button type="button" class="nafcorp-appt-time"></button>').text(t.label || '');
+                button.on('click', function() {
+                    if (isSending) return;
+                    box.find('button').prop('disabled', true);
+                    button.addClass('is-picked');
+                    const text = storeString('appt_pick_text', 'I would like %s').replace('%s', days[i].label + ', ' + t.label);
+                    sendMessage(text, { appt_pick: String(t.start || '') });
+                });
+                times.append(button);
+            });
+        }
+
+        days.forEach(function(day, i) {
+            const tab = $('<button type="button" role="tab" class="nafcorp-appt-day"></button>').text(day.label || '');
+            tab.on('click', function() { showDay(i); });
+            tab.on('keydown', function(e) {
+                if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+                e.preventDefault();
+                const next = (i + (e.key === 'ArrowRight' ? 1 : days.length - 1)) % days.length;
+                showDay(next);
+                tabs.children().eq(next).trigger('focus');
+            });
+            tabs.append(tab);
+        });
+        box.append(tabs, times);
+        if (slots.zone) {
+            box.append($('<p class="nafcorp-appt-zone"></p>').text(storeString('appt_times_in', 'Times in %s').replace('%s', slots.zone)));
+        }
+        if (days.length) showDay(0);
+        return box;
+    }
+
+    function apptConfirm(c) {
+        const card = $('<div class="nafcorp-appt-confirm" role="group"></div>').attr('aria-label', c.title || '');
+        card.append($('<p class="nafcorp-appt-title"></p>').text(c.title || ''));
+        const rows = $('<dl class="nafcorp-appt-rows"></dl>');
+        (Array.isArray(c.rows) ? c.rows : []).forEach(function(r) {
+            rows.append($('<dt></dt>').text(r[0] || ''), $('<dd></dd>').text(r[1] || ''));
+        });
+        card.append(rows);
+        const actions = $('<div class="nafcorp-store-actions"></div>');
+        const yes = $('<button type="button" class="nafcorp-store-btn is-primary"></button>').text(storeString('appt_confirm', 'Confirm'));
+        const no = $('<button type="button" class="nafcorp-store-btn"></button>').text(storeString('appt_cancel', 'Cancel'));
+        actions.append(yes, no);
+        const note = $('<p class="nafcorp-appt-note" role="status"></p>');
+        card.append(actions, note);
+
+        function failed(res) {
+            const msg = res && res.data && res.data.error;
+            note.text(msg || storeString('appt_failed', 'Something went wrong. Please try again in the chat.'));
+        }
+
+        function send(op) {
+            yes.prop('disabled', true);
+            no.prop('disabled', true);
+            postChatAjax({ action: 'nafcorp_appt_confirm', token: String(c.token || ''), op: op })
+                .done(function(res) {
+                    if (!res || !res.success) { failed(res); return; }
+                    card.addClass('is-done');
+                    actions.remove();
+                    if (res.data.message) addMessage(res.data.message, 'bot');
+                    if (res.data.appointment) chatBox.append(apptCard(res.data.appointment));
+                    chatBox.animate({ scrollTop: chatBox.prop('scrollHeight') }, 300);
+                })
+                .fail(function(xhr) { failed(xhr && xhr.responseJSON); });
+        }
+
+        if (c.test) {
+            yes.prop('disabled', true);
+            note.text(storeString('appt_test', 'Test chat: nothing is booked.'));
+        }
+        yes.on('click', function() { send('confirm'); });
+        no.on('click', function() { send('dismiss'); });
+        return card;
+    }
+
+    function renderApptExtras(data) {
+        if (!data) return;
+        let added = false;
+        if (data.appt_slots && Array.isArray(data.appt_slots.days) && data.appt_slots.days.length) {
+            chatBox.append(apptSlots(data.appt_slots));
+            added = true;
+        }
+        if (Array.isArray(data.appt_list) && data.appt_list.length) {
+            data.appt_list.slice(0, 5).forEach(function(item) { chatBox.append(apptCard(item)); });
+            added = true;
+        }
+        if (data.appt_confirm && data.appt_confirm.token) {
+            chatBox.append(apptConfirm(data.appt_confirm));
+            added = true;
+        }
+        if (added) {
+            chatBox.animate({ scrollTop: chatBox.prop('scrollHeight') }, 300);
+        }
+    }
+
+    // ============================================
     // VISITOR MEMORY (consent bar, Forget me)
     // ============================================
 
@@ -1174,7 +1302,7 @@ function showTypingIndicator() {
 
     let isSending = false;
 
-    function sendMessage(text) {
+    function sendMessage(text, extra) {
 
     if (!text || !text.trim()) return;
 
@@ -1224,10 +1352,10 @@ function showTypingIndicator() {
         streamNode = null;
     }
 
-    postChatStream({
+    postChatStream($.extend({}, extra || {}, {
         action: 'nafcorp_chat_message',
         message: text
-    }, onDelta, onReset)
+    }), onDelta, onReset)
 
     .done(function(response) {
 
@@ -1289,6 +1417,7 @@ function showTypingIndicator() {
         showSuggestions(botMessage, response.data.suggestions);
         if (response.data.lang) setUiLanguage(response.data.lang);
         renderStoreExtras(response.data);
+        renderApptExtras(response.data);
         if (response.data && response.data.offer_person) offerPerson();
         if (response.data && response.data.offer_ticket) offerTicket('message');
         if (response.data && response.data.offer_call) offerTicket('call');
