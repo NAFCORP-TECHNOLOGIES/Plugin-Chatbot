@@ -92,6 +92,41 @@ if ( ! function_exists( 'nafcorp_an_drill_url' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_an_chart_points' ) ) {
+    /**
+     * What the chart tooltip shows for each point: the dates and both values.
+     *
+     * @return array<int, array{d: string, p: string, n: int, b: int}>
+     */
+    function nafcorp_an_chart_points( $now, $before, $p ) {
+        $out  = array();
+        $step = (int) $p['step'];
+        $fmt  = get_option( 'date_format' );
+        $last = strtotime( $p['to'] . ' 12:00:00' );
+        $plst = strtotime( $p['prev_to'] . ' 12:00:00' );
+        foreach ( array_values( $now ) as $i => $value ) {
+            $start  = strtotime( $p['from'] . ' 12:00:00 +' . ( $i * $step ) . ' days' );
+            $pstart = strtotime( $p['prev_from'] . ' 12:00:00 +' . ( $i * $step ) . ' days' );
+            if ( 1 === $step ) {
+                $date  = wp_date( 'D, ' . $fmt, $start );
+                $pdate = wp_date( $fmt, $pstart );
+            } else {
+                /* translators: 1: first day, 2: last day of a week. */
+                $date  = sprintf( __( '%1$s – %2$s', 'plug-chatbot' ), wp_date( 'M j', $start ), wp_date( 'M j', min( $last, $start + 6 * DAY_IN_SECONDS ) ) );
+                /* translators: 1: first day, 2: last day of a week. */
+                $pdate = sprintf( __( '%1$s – %2$s', 'plug-chatbot' ), wp_date( 'M j', $pstart ), wp_date( 'M j', min( $plst, $pstart + 6 * DAY_IN_SECONDS ) ) );
+            }
+            $out[] = array(
+                'd' => $date,
+                'p' => $pdate,
+                'n' => (int) $value,
+                'b' => (int) ( $before[ $i ] ?? 0 ),
+            );
+        }
+        return $out;
+    }
+}
+
 if ( ! function_exists( 'nafcorp_an_trend_chart' ) ) {
     /**
      * One metric over time: this period (solid) and the one before (dashed).
@@ -376,7 +411,9 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
                 <?php foreach ( $trend as $key => $name ) : ?>
                     <div class="nafcorp-an-panel" role="tabpanel" id="nafcorp-an-trend-<?php echo esc_attr( $key ); ?>"<?php echo $first ? '' : ' data-nafcorp-hide'; ?>>
                         <p class="nafcorp-an-panel-title"><?php echo esc_html( $name ); ?></p>
-                        <?php echo nafcorp_an_trend_chart( $d['series'][ $key ], $d['series_prev'][ $key ], $d['labels'], $name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numbers and escaped labels. ?>
+                        <div class="nafcorp-an-chart" tabindex="0" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: metric name. */ __( '%s chart. Use the left and right arrow keys to read each point.', 'plug-chatbot' ), $name ) ); ?>" data-points="<?php echo esc_attr( wp_json_encode( nafcorp_an_chart_points( $d['series'][ $key ], $d['series_prev'][ $key ], $p ) ) ); ?>">
+                            <?php echo nafcorp_an_trend_chart( $d['series'][ $key ], $d['series_prev'][ $key ], $d['labels'], $name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numbers and escaped labels. ?>
+                        </div>
                     </div>
                     <?php $first = false; ?>
                 <?php endforeach; ?>
@@ -833,6 +870,14 @@ if ( ! function_exists( 'nafcorp_an_admin_assets' ) ) {
         $file = dirname( __DIR__, 2 ) . '/assets/js/admin-analytics.js';
         $ver  = NAFCORP_AI_INTAKE_VERSION . ( is_readable( $file ) ? '.' . filemtime( $file ) : '' );
         wp_enqueue_script( 'nafcorp-admin-analytics', NAFCORP_AI_INTAKE_URL . 'assets/js/admin-analytics.js', array(), $ver, true );
+        wp_localize_script(
+            'nafcorp-admin-analytics',
+            'nafcorpAnalytics',
+            array(
+                'now'    => __( 'This period', 'plug-chatbot' ),
+                'before' => __( 'Period before', 'plug-chatbot' ),
+            )
+        );
     }
 }
 add_action( 'admin_enqueue_scripts', 'nafcorp_an_admin_assets', 20 );
