@@ -856,6 +856,53 @@ if ( ! function_exists( 'nafcorp_dash_csat_card' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_app_funnel' ) ) {
+    /**
+     * Funnel card body for the Dashboard and Analytics: steps sorted from the
+     * smallest number to the largest, each bar a little wider than the one
+     * above, with the share of the largest number. Each step keeps its own
+     * colour wherever it ends up.
+     *
+     * @param array  $steps List of array( label, value ) in the usual order.
+     * @param string $empty Text when every step is 0.
+     */
+    function nafcorp_app_funnel( $steps, $empty ) {
+        $colors = array( '#d92f24', '#f0642f', '#7c3aed', '#3b7bea', '#1e9e5a', '#e29a12' );
+        $list   = array();
+        foreach ( array_values( $steps ) as $i => $step ) {
+            $list[] = array(
+                'label' => (string) $step['label'],
+                'value' => (int) $step['value'],
+                'color' => $colors[ $i % count( $colors ) ],
+                'order' => $i,
+            );
+        }
+        $largest = $list ? max( wp_list_pluck( $list, 'value' ) ) : 0;
+        if ( 0 === $largest ) {
+            echo '<div class="nafcorp-ui-empty">' . esc_html( $empty ) . '</div>';
+            return;
+        }
+        // Smallest first; equal numbers keep their usual order.
+        usort(
+            $list,
+            static function ( $a, $b ) {
+                return array( $a['value'], $a['order'] ) <=> array( $b['value'], $b['order'] );
+            }
+        );
+        $count = count( $list );
+        echo '<ol class="nafcorp-ui-funnel is-taper">';
+        foreach ( $list as $i => $step ) {
+            $width = $count > 1 ? 40 + 60 * $i / ( $count - 1 ) : 100;
+            $rate  = (int) round( $step['value'] / $largest * 100 );
+            echo '<li class="nafcorp-ui-funnel-step" style="--nafcorp-ui-step: ' . esc_attr( $step['color'] ) . '">';
+            echo '<span class="nafcorp-ui-funnel-bar" style="width: ' . esc_attr( round( $width, 1 ) ) . '%">' . esc_html( nafcorp_app_number( $step['value'] ) ) . '</span>';
+            echo '<span class="nafcorp-ui-funnel-label">' . esc_html( $step['label'] ) . ' <em>' . esc_html( $rate . '%' ) . '</em></span>';
+            echo '</li>';
+        }
+        echo '</ol>';
+    }
+}
+
 if ( ! function_exists( 'nafcorp_dash_weekdays' ) ) {
     function nafcorp_dash_weekdays() {
         global $wp_locale;
@@ -1169,41 +1216,8 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
 
         <div class="nafcorp-ui-row is-wide">
             <section class="nafcorp-ui-card">
-                <?php nafcorp_app_card_head( 'filter', __( 'Conversion funnel', 'plug-chatbot' ), $label . ' · ' . __( '% of the first step', 'plug-chatbot' ), '', '', 'amber' ); ?>
-                <?php
-                $values = array_map( 'intval', wp_list_pluck( $d['funnel'], 'value' ) );
-                $top    = $values[0] > 0 ? $values[0] : max( $values );
-                ?>
-                <?php if ( 0 === $top ) : ?>
-                    <div class="nafcorp-ui-empty"><strong><?php esc_html_e( 'No activity yet', 'plug-chatbot' ); ?></strong><?php esc_html_e( 'Chat button views, opens, chats and leads will show here.', 'plug-chatbot' ); ?></div>
-                <?php else : ?>
-                    <ol class="nafcorp-ui-funnel is-taper">
-                        <?php
-                        $before = null;
-                        foreach ( $d['funnel'] as $step ) :
-                            $value = (int) $step['value'];
-                            $rate  = (int) min( 100, round( $value / $top * 100 ) );
-                            $width = $value > 0 ? max( 16, min( 100, $value / $top * 100 ) ) : 10;
-                            if ( null !== $before && $value <= $before ) :
-                                $kept = $before > 0 ? (int) min( 100, round( $value / $before * 100 ) ) : 0;
-                                ?>
-                                <li class="nafcorp-ui-funnel-drop" aria-hidden="true">
-                                    <?php
-                                    /* translators: %s: percentage that moved on to the next step. */
-                                    echo esc_html( sprintf( __( '%s%% went on', 'plug-chatbot' ), $kept ) );
-                                    ?>
-                                </li>
-                            <?php endif; ?>
-                            <li class="nafcorp-ui-funnel-step">
-                                <span class="nafcorp-ui-funnel-bar" style="width: <?php echo esc_attr( round( $width, 1 ) ); ?>%"><?php echo esc_html( nafcorp_app_number( $value ) ); ?></span>
-                                <span class="nafcorp-ui-funnel-label"><?php echo esc_html( $step['label'] ); ?> <em><?php echo esc_html( $rate . '%' ); ?></em></span>
-                            </li>
-                            <?php
-                            $before = $value;
-                        endforeach;
-                        ?>
-                    </ol>
-                <?php endif; ?>
+                <?php nafcorp_app_card_head( 'filter', __( 'Conversion funnel', 'plug-chatbot' ), $label . ' · ' . __( 'smallest to largest · % of the largest', 'plug-chatbot' ), '', '', 'amber' ); ?>
+                <?php nafcorp_app_funnel( $d['funnel'], __( 'Chat button views, opens, chats and leads will show here.', 'plug-chatbot' ) ); ?>
             </section>
             <section class="nafcorp-ui-card">
                 <?php nafcorp_app_card_head( 'sparkles', __( 'Top questions', 'plug-chatbot' ), $label, '', '', 'pink' ); ?>

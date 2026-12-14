@@ -424,31 +424,8 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
             </section>
             <?php if ( $d['funnel'] ) : ?>
                 <section class="nafcorp-ui-card">
-                    <?php nafcorp_app_card_head( 'filter', __( 'Conversion funnel', 'plug-chatbot' ), $label . ' · ' . __( '% of the first step', 'plug-chatbot' ), '', '', 'amber' ); ?>
-                    <?php
-                    $values = array_map( 'intval', wp_list_pluck( $d['funnel'], 'value' ) );
-                    $top    = $values[0] > 0 ? $values[0] : max( $values );
-                    ?>
-                    <?php if ( 0 === $top ) : ?>
-                        <div class="nafcorp-ui-empty"><?php esc_html_e( 'Nothing recorded in this period.', 'plug-chatbot' ); ?></div>
-                    <?php else : ?>
-                        <ol class="nafcorp-ui-funnel is-taper">
-                            <?php
-                            // Fixed shape, small at the top and wider each step, so the
-                            // card reads the same whatever the numbers are.
-                            $steps = count( $d['funnel'] );
-                            foreach ( array_values( $d['funnel'] ) as $i => $step ) :
-                                $value = (int) $step['value'];
-                                $rate  = (int) min( 100, round( $value / $top * 100 ) );
-                                $width = $steps > 1 ? 40 + 60 * $i / ( $steps - 1 ) : 100;
-                                ?>
-                                <li class="nafcorp-ui-funnel-step">
-                                    <span class="nafcorp-ui-funnel-bar" style="width: <?php echo esc_attr( round( $width, 1 ) ); ?>%"><?php echo esc_html( nafcorp_app_number( $value ) ); ?></span>
-                                    <span class="nafcorp-ui-funnel-label"><?php echo esc_html( $step['label'] ); ?> <em><?php echo esc_html( $rate . '%' ); ?></em></span>
-                                </li>
-                            <?php endforeach; ?>
-                        </ol>
-                    <?php endif; ?>
+                    <?php nafcorp_app_card_head( 'filter', __( 'Conversion funnel', 'plug-chatbot' ), $label . ' · ' . __( 'smallest to largest · % of the largest', 'plug-chatbot' ), '', '', 'amber' ); ?>
+                    <?php nafcorp_app_funnel( $d['funnel'], __( 'Nothing recorded in this period.', 'plug-chatbot' ) ); ?>
                 </section>
             <?php endif; ?>
         </div>
