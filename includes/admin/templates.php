@@ -96,6 +96,7 @@ if ( ! function_exists( 'nafcorp_template_keys' ) ) {
             'follow_ups',
             'streaming',
             'theme_mode',
+            'appointments',
         );
     }
 }

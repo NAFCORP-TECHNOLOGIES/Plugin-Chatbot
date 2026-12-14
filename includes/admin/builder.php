@@ -834,6 +834,7 @@ if ( ! function_exists( 'nafcorp_builder_step_behaviour' ) ) {
         nafcorp_builder_card_close();
 
         nafcorp_builder_business_card( $s );
+        nafcorp_builder_appointments_card( $s );
     }
 }
 
@@ -910,6 +911,135 @@ if ( ! function_exists( 'nafcorp_builder_business_card' ) ) {
                     </p>
                 </div>
             </div>
+        </div>
+        <?php
+        nafcorp_builder_card_close();
+    }
+}
+
+if ( ! function_exists( 'nafcorp_builder_appointments_card' ) ) {
+    /**
+     * Appointments: services, hours and booking rules for this chatbot.
+     */
+    function nafcorp_builder_appointments_card( $s ) {
+        $a        = nafcorp_appt_normalize( (array) nafcorp_setting( $s, 'appointments' ), $s );
+        $services = array();
+        foreach ( $a['services'] as $row ) {
+            $services[] = $row['name'] . ' | ' . $row['minutes'];
+        }
+        $selects = array(
+            'slot_minutes'     => array( 'slot', __( 'Start times every', 'plug-chatbot' ), __( '%d minutes', 'plug-chatbot' ) ),
+            'buffer_minutes'   => array( 'buffer', __( 'Gap between appointments', 'plug-chatbot' ), __( '%d minutes', 'plug-chatbot' ) ),
+            'min_notice_hours' => array( 'notice', __( 'Book at least', 'plug-chatbot' ), __( '%d hours ahead', 'plug-chatbot' ) ),
+            'days_ahead'       => array( 'ahead', __( 'Book up to', 'plug-chatbot' ), __( '%d days ahead', 'plug-chatbot' ) ),
+            'remind_hours'     => array( 'remind', __( 'Reminder email', 'plug-chatbot' ), __( '%d hours before', 'plug-chatbot' ) ),
+        );
+
+        nafcorp_builder_card_open( 'calendar', __( 'Appointments', 'plug-chatbot' ), __( 'Visitors book a free day and time in the chat. Bookings show on the Appointments page.', 'plug-chatbot' ), 'green' );
+        nafcorp_builder_switch( 'appointments[enabled]', $a['enabled'], __( 'Let visitors book appointments', 'plug-chatbot' ), __( 'When off, the chatbot does not offer or take bookings.', 'plug-chatbot' ) );
+        ?>
+        <div class="nafcorp-ui-appt" data-show-when="appointments[enabled]=1">
+            <?php
+            $problems = nafcorp_appt_problems( $a );
+            foreach ( $problems as $problem ) :
+                ?>
+                <p class="nafcorp-ui-warn"><?php echo esc_html( $problem ); ?></p>
+            <?php endforeach; ?>
+            <span class="nafcorp-ui-label"><?php esc_html_e( 'New bookings', 'plug-chatbot' ); ?></span>
+            <?php
+            nafcorp_builder_choice(
+                'appointments[confirm_mode]',
+                array(
+                    'approve' => array( __( 'I approve each one', 'plug-chatbot' ), __( 'Bookings wait for your OK on the Appointments page.', 'plug-chatbot' ) ),
+                    'auto'    => array( __( 'Book straight away', 'plug-chatbot' ), __( 'Free times are booked as soon as the visitor confirms.', 'plug-chatbot' ) ),
+                ),
+                $a['confirm_mode'],
+                'is-two'
+            );
+            ?>
+            <div class="nafcorp-ui-fields nafcorp-ui-fields-2">
+                <p class="nafcorp-ui-field">
+                    <label for="nafcorp-b-appt-services"><?php esc_html_e( 'Services', 'plug-chatbot' ); ?></label>
+                    <textarea id="nafcorp-b-appt-services" name="appointments_services" rows="4" placeholder="<?php echo esc_attr__( "Haircut | 45\nConsultation | 30", 'plug-chatbot' ); ?>"><?php echo esc_textarea( implode( "\n", $services ) ); ?></textarea>
+                    <span class="nafcorp-ui-help"><?php esc_html_e( 'One per line: name | minutes (10 to 480). Up to 10. Leave empty to book one kind of appointment.', 'plug-chatbot' ); ?></span>
+                </p>
+                <div class="nafcorp-ui-fields">
+                    <p class="nafcorp-ui-field">
+                        <label for="nafcorp-b-appt-length"><?php esc_html_e( 'Length without a service (minutes)', 'plug-chatbot' ); ?></label>
+                        <input type="number" id="nafcorp-b-appt-length" name="appointments[default_minutes]" min="10" max="480" step="5" value="<?php echo (int) $a['default_minutes']; ?>">
+                    </p>
+                    <p class="nafcorp-ui-field">
+                        <label for="nafcorp-b-appt-tz"><?php esc_html_e( 'Time zone', 'plug-chatbot' ); ?></label>
+                        <select id="nafcorp-b-appt-tz" name="appointments[timezone]">
+                            <?php if ( ! in_array( $a['timezone'], timezone_identifiers_list(), true ) ) : ?>
+                                <option value="<?php echo esc_attr( $a['timezone'] ); ?>" selected><?php echo esc_html( 'UTC' === $a['timezone'] ? 'UTC' : 'UTC' . $a['timezone'] ); ?></option>
+                            <?php endif; ?>
+                            <?php foreach ( timezone_identifiers_list() as $tz ) : ?>
+                                <option value="<?php echo esc_attr( $tz ); ?>" <?php selected( $a['timezone'], $tz ); ?>><?php echo esc_html( str_replace( '_', ' ', $tz ) ); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </p>
+                </div>
+            </div>
+            <span class="nafcorp-ui-label"><?php esc_html_e( 'Booking hours', 'plug-chatbot' ); ?></span>
+            <table class="nafcorp-ui-hours">
+                <caption class="screen-reader-text"><?php esc_html_e( 'Booking hours', 'plug-chatbot' ); ?></caption>
+                <tbody>
+                <?php foreach ( nafcorp_week_days() as $day => $label ) : ?>
+                    <tr>
+                        <th scope="row"><?php echo esc_html( $label ); ?></th>
+                        <td>
+                            <?php
+                            for ( $i = 0; $i < 3; $i++ ) :
+                                $period = $a['hours'][ $day ][ $i ] ?? array( 'open' => '', 'close' => '' );
+                                $empty  = '' === $period['open'];
+                                ?>
+                                <span class="nafcorp-ui-period"<?php echo $i > 0 && $empty ? ' data-extra-period hidden' : ''; ?>>
+                                    <input type="time" name="appointments[hours][<?php echo esc_attr( $day ); ?>][<?php echo (int) $i; ?>][open]" value="<?php echo esc_attr( $period['open'] ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: day name. */ __( '%s bookings start', 'plug-chatbot' ), $label ) ); ?>">
+                                    <span aria-hidden="true">–</span>
+                                    <input type="time" name="appointments[hours][<?php echo esc_attr( $day ); ?>][<?php echo (int) $i; ?>][close]" value="<?php echo esc_attr( $period['close'] ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: day name. */ __( '%s bookings end', 'plug-chatbot' ), $label ) ); ?>">
+                                </span>
+                            <?php endfor; ?>
+                            <button type="button" class="button-link" data-add-period><?php esc_html_e( '+ Add hours', 'plug-chatbot' ); ?></button>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+            <span class="nafcorp-ui-help"><?php esc_html_e( 'Leave a day empty when nobody can book. An appointment must end before the period ends.', 'plug-chatbot' ); ?></span>
+            <div class="nafcorp-ui-fields nafcorp-ui-fields-3">
+                <?php foreach ( $selects as $key => $select ) : ?>
+                    <p class="nafcorp-ui-field">
+                        <label for="nafcorp-b-appt-<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $select[1] ); ?></label>
+                        <select id="nafcorp-b-appt-<?php echo esc_attr( $key ); ?>" name="appointments[<?php echo esc_attr( $key ); ?>]">
+                            <?php foreach ( nafcorp_appt_choices( $select[0] ) as $value ) : ?>
+                                <option value="<?php echo (int) $value; ?>" <?php selected( (int) $a[ $key ], $value ); ?>>
+                                    <?php
+                                    if ( 'remind_hours' === $key && 0 === $value ) {
+                                        esc_html_e( 'No reminder', 'plug-chatbot' );
+                                    } elseif ( 'buffer_minutes' === $key && 0 === $value ) {
+                                        esc_html_e( 'No gap', 'plug-chatbot' );
+                                    } elseif ( 'min_notice_hours' === $key && 0 === $value ) {
+                                        esc_html_e( 'Any time', 'plug-chatbot' );
+                                    } else {
+                                        echo esc_html( sprintf( $select[2], $value ) );
+                                    }
+                                    ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </p>
+                <?php endforeach; ?>
+            </div>
+            <p class="nafcorp-ui-field">
+                <label for="nafcorp-b-appt-closed"><?php esc_html_e( 'Closed dates', 'plug-chatbot' ); ?></label>
+                <textarea id="nafcorp-b-appt-closed" name="appointments_closed" rows="2" placeholder="2026-12-25&#10;2026-12-26"><?php echo esc_textarea( implode( "\n", $a['closed_dates'] ) ); ?></textarea>
+                <span class="nafcorp-ui-help"><?php esc_html_e( 'One date per line (YYYY-MM-DD). Up to 60. Nobody can book on these days.', 'plug-chatbot' ); ?></span>
+            </p>
+            <?php
+            nafcorp_builder_switch( 'appointments[ask_phone]', $a['ask_phone'], __( 'Ask for a phone number', 'plug-chatbot' ), __( 'Name and email are always asked.', 'plug-chatbot' ) );
+            nafcorp_builder_switch( 'appointments[visitor_changes]', $a['visitor_changes'], __( 'Visitors can change or cancel', 'plug-chatbot' ), __( 'In the chat and with the link in their email, until the "book at least" time before the appointment.', 'plug-chatbot' ) );
+            ?>
         </div>
         <?php
         nafcorp_builder_card_close();
@@ -1298,6 +1428,25 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $business            = isset( $post['business'] ) && is_array( $post['business'] ) ? $post['business'] : array();
         $business['special'] = nafcorp_builder_parse_special_days( $area( 'business_special' ) );
         $settings['business_profile'] = nafcorp_business_profile_normalize( $business );
+
+        // Appointments.
+        $appt = isset( $post['appointments'] ) && is_array( $post['appointments'] ) ? $post['appointments'] : array();
+        if ( ! isset( $appt['hours'] ) ) {
+            $appt['hours'] = array();
+        }
+        $appt['services'] = array();
+        foreach ( nafcorp_clean_lines( $area( 'appointments_services' ), 20, 200 ) as $line ) {
+            $parts              = array_map( 'trim', explode( '|', $line ) );
+            $appt['services'][] = array(
+                'name'    => $parts[0],
+                'minutes' => isset( $parts[1] ) && is_numeric( $parts[1] ) ? (int) $parts[1] : 30,
+            );
+        }
+        $appt['closed_dates']     = $area( 'appointments_closed' );
+        $appt['visitor_changes']  = ! empty( $appt['visitor_changes'] );
+        $old_appt                 = (array) nafcorp_setting( $settings, 'appointments' );
+        $appt['staff']            = $old_appt['staff'] ?? array();
+        $settings['appointments'] = nafcorp_appt_normalize( $appt, $settings );
 
         // Leads.
         $settings['visitor_capture_enabled'] = $on( 'visitor_capture_enabled' );

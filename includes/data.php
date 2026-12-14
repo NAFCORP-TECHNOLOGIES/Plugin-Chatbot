@@ -53,6 +53,7 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
         $replies       = nafcorp_table( 'saved_replies' );
         $kb_sources    = nafcorp_table( 'kb_sources' );
         $kb_items      = nafcorp_table( 'kb_items' );
+        $appointments  = nafcorp_table( 'appointments' );
 
         return array(
             "CREATE TABLE {$conversations} (
@@ -255,6 +256,39 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 KEY source_key (source_id, url_key),
                 KEY status (status),
                 KEY post_id (post_id)
+            ) {$charset};",
+            "CREATE TABLE {$appointments} (
+                id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                ref varchar(12) NOT NULL DEFAULT '',
+                template_id varchar(20) NOT NULL DEFAULT '',
+                conversation_id bigint(20) unsigned NOT NULL DEFAULT 0,
+                visitor_key char(32) NOT NULL DEFAULT '',
+                service varchar(60) NOT NULL DEFAULT '',
+                staff_id varchar(16) NOT NULL DEFAULT '',
+                staff_name varchar(60) NOT NULL DEFAULT '',
+                starts_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                ends_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                minutes smallint(5) unsigned NOT NULL DEFAULT 30,
+                status varchar(12) NOT NULL DEFAULT 'pending',
+                source varchar(10) NOT NULL DEFAULT 'chat',
+                name varchar(140) NOT NULL DEFAULT '',
+                email varchar(190) NOT NULL DEFAULT '',
+                phone varchar(40) NOT NULL DEFAULT '',
+                notes text NULL,
+                team_note text NULL,
+                reason varchar(300) NOT NULL DEFAULT '',
+                reminder_sent_at datetime NULL,
+                changed_at datetime NULL,
+                created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                updated_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                PRIMARY KEY  (id),
+                UNIQUE KEY ref (ref),
+                KEY template_start (template_id, starts_at),
+                KEY status_start (status, starts_at),
+                KEY conversation_id (conversation_id),
+                KEY visitor_key (visitor_key),
+                KEY email (email),
+                KEY created_at (created_at)
             ) {$charset};",
         );
     }

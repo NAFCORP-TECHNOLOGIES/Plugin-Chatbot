@@ -60,6 +60,7 @@ if ( ! function_exists( 'nafcorp_builder_defaults' ) ) {
             'follow_ups'           => true,
             'streaming'            => true,
             'theme_mode'           => 'dark',
+            'appointments'         => array(),
         );
     }
 }
