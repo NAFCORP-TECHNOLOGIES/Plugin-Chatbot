@@ -270,17 +270,19 @@ if ( ! function_exists( 'nafcorp_dash_data' ) ) {
 
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 
-        $totals = static function ( $from, $to ) use ( $wpdb, $c ) {
+        // Resolved by AI uses the same rule as the Analytics page.
+        $resolved_sql = function_exists( 'nafcorp_an_resolved_sql' ) ? nafcorp_an_resolved_sql() : $wpdb->prepare( '(c.visitor_message_count > 0 AND c.agent_message_count = 0 AND c.handled_by = %s)', 'ai' );
+        $totals       = static function ( $from, $to ) use ( $wpdb, $c, $resolved_sql ) {
             return $wpdb->get_row(
                 $wpdb->prepare(
-                    'SELECT COUNT(*) AS chats,
-                        SUM(visitor_message_count > 0) AS asked,
-                        SUM(visitor_message_count > 0 AND agent_message_count = 0 AND handled_by = %s) AS by_ai,
-                        SUM(agent_message_count > 0 OR handled_by <> %s) AS team,
-                        SUM(is_returning = 0) AS new_visitors,
-                        SUM(is_returning = 1) AS returning_visitors
-                     FROM %i WHERE created_at >= %s AND created_at < %s',
-                    'ai',
+                    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- prepared fragment.
+                    "SELECT COUNT(*) AS chats,
+                        SUM(c.visitor_message_count > 0) AS asked,
+                        SUM({$resolved_sql}) AS by_ai,
+                        SUM(c.agent_message_count > 0 OR c.handled_by <> %s) AS team,
+                        SUM(c.is_returning = 0) AS new_visitors,
+                        SUM(c.is_returning = 1) AS returning_visitors
+                     FROM %i c WHERE c.created_at >= %s AND c.created_at < %s",
                     'ai',
                     $c,
                     $from,

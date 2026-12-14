@@ -29,6 +29,10 @@ if ( ! function_exists( 'nafcorp_app_pages' ) ) {
                 'title'  => __( 'Dashboard', 'plug-chatbot' ),
                 'render' => 'nafcorp_app_render_dashboard',
             ),
+            'nafcorp-ai-intake-analytics'     => array(
+                'title'  => __( 'Analytics', 'plug-chatbot' ),
+                'render' => 'nafcorp_app_render_analytics',
+            ),
             'nafcorp-ai-intake-conversations' => array(
                 'title'  => __( 'Conversations', 'plug-chatbot' ),
                 'render' => 'nafcorp_app_render_conversations',
@@ -435,6 +439,7 @@ if ( ! function_exists( 'nafcorp_app_render_email_logs' ) ) {
 /* ------------------------------------------------------------------ dashboard */
 
 require_once __DIR__ . '/dashboard.php';
+require_once __DIR__ . '/analytics-page.php';
 require_once __DIR__ . '/templates.php';
 require_once __DIR__ . '/builder.php';
 require_once __DIR__ . '/inbox-page.php';

@@ -92,6 +92,8 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 rated_at datetime DEFAULT NULL,
                 rating_by varchar(10) NOT NULL DEFAULT '',
                 rating_agent bigint(20) unsigned NOT NULL DEFAULT 0,
+                template_id varchar(20) NOT NULL DEFAULT '',
+                handoff_at datetime DEFAULT NULL,
                 PRIMARY KEY  (id),
                 KEY visitor_key (visitor_key),
                 KEY handled_status (handled_by, status, last_message_at),
@@ -103,7 +105,9 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 KEY status_last (status, last_message_at),
                 KEY visitor_email (visitor_email),
                 KEY legacy_log_id (legacy_log_id),
-                KEY rating_rated (rating, rated_at)
+                KEY rating_rated (rating, rated_at),
+                KEY template_created (template_id, created_at),
+                KEY handoff_at (handoff_at)
             ) {$charset};",
             "CREATE TABLE {$messages} (
                 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -478,10 +482,11 @@ if ( ! function_exists( 'nafcorp_current_conversation_id' ) ) {
                 'is_returning'    => $returning ? 1 : 0,
                 'language'        => nafcorp_visitor_language(),
                 'country'         => nafcorp_visitor_country(),
+                'template_id'     => substr( function_exists( 'nafcorp_template_active_id' ) ? (string) nafcorp_template_active_id() : (string) get_option( 'nafcorp_active_template', '' ), 0, 20 ),
                 'created_at'      => $now,
                 'last_message_at' => $now,
             ),
-            array( '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s' )
+            array( '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%s' )
         );
 
         $conversation_id = (int) $wpdb->insert_id;

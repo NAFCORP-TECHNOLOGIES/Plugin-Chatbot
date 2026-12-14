@@ -198,6 +198,9 @@ if ( ! function_exists( 'nafcorp_inbox_take_over' ) ) {
         if ( 0 === (int) $conversation['assignee_id'] ) {
             $fields['assignee_id'] = absint( $user_id );
         }
+        if ( empty( $conversation['handoff_at'] ) ) {
+            $fields['handoff_at'] = nafcorp_now();
+        }
         nafcorp_inbox_update( $id, $fields );
         if ( 'team' !== $conversation['handled_by'] ) {
             /* translators: %s: team member's first name. */
@@ -775,6 +778,7 @@ if ( ! function_exists( 'nafcorp_inbox_request_person' ) ) {
                     'handled_by'     => 'team',
                     'ai_enabled'     => 0,
                     'handoff_reason' => 'asked',
+                    'handoff_at'     => empty( $conversation['handoff_at'] ) ? nafcorp_now() : (string) $conversation['handoff_at'],
                 )
             );
             nafcorp_inbox_add_message( $id, 'system', __( 'The visitor asked to talk to a person.', 'plug-chatbot' ), 0, 'team_only' );

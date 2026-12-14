@@ -84,7 +84,7 @@ if ( ! function_exists( 'nafcorp_ai_intake_activate' ) ) {
 }
 
 if ( ! defined( 'NAFCORP_DB_VERSION' ) ) {
-    define( 'NAFCORP_DB_VERSION', 12 );
+    define( 'NAFCORP_DB_VERSION', 13 );
 }
 
 if ( ! function_exists( 'nafcorp_create_tables' ) ) {
@@ -130,6 +130,15 @@ if ( ! function_exists( 'nafcorp_create_tables' ) ) {
         if ( (int) get_option( 'nafcorp_db_version', 0 ) < 8 ) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
             $wpdb->query( $wpdb->prepare( 'UPDATE %i SET status = %s WHERE status = %s AND qualification = %s AND name <> %s AND email <> %s AND phone <> %s', nafcorp_table( 'leads' ), 'qualified', 'new', '', '', '', '' ) );
+        }
+
+        // v13: when the team first took over a chat, for Analytics. Older
+        // chats use the time the visitor started waiting or the team's first
+        // reply.
+        if ( (int) get_option( 'nafcorp_db_version', 0 ) < 13 ) {
+            $c = nafcorp_table( 'conversations' );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            $wpdb->query( $wpdb->prepare( 'UPDATE %i c SET c.handoff_at = COALESCE(c.waiting_since, (SELECT MIN(m.created_at) FROM %i m WHERE m.conversation_id = c.id AND m.sender = %s)) WHERE c.handoff_at IS NULL AND (c.handled_by <> %s OR c.agent_message_count > 0)', $c, nafcorp_table( 'messages' ), 'agent', 'ai' ) );
         }
 
         update_option( 'nafcorp_db_version', NAFCORP_DB_VERSION, false );

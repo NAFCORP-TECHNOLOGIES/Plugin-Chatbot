@@ -296,7 +296,7 @@ if ( ! function_exists( 'nafcorp_ticket_create' ) ) {
         $wpdb->query(
             $wpdb->prepare(
                 'UPDATE %i SET message_count = message_count + 1, visitor_message_count = visitor_message_count + 1, first_question = IF(first_question = %s, %s, first_question), last_message = %s, last_message_at = %s,
-                    handoff_reason = %s, status = %s, closed_at = NULL, waiting_since = %s, priority = %s, ticket_message_id = %d,
+                    handoff_reason = %s, status = %s, closed_at = NULL, waiting_since = %s, handoff_at = COALESCE(handoff_at, %s), priority = %s, ticket_message_id = %d,
                     visitor_name = %s, visitor_email = IF(%s = %s, visitor_email, %s), visitor_phone = IF(%s = %s, visitor_phone, %s)
                  WHERE id = %d',
                 nafcorp_table( 'conversations' ),
@@ -306,6 +306,7 @@ if ( ! function_exists( 'nafcorp_ticket_create' ) ) {
                 $now,
                 'call' === $t['kind'] ? 'call_request' : 'offline_message',
                 'open',
+                $now,
                 $now,
                 nafcorp_ticket_priority( $t['message'], $settings, $urgent ),
                 $message_id,
