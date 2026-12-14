@@ -433,11 +433,14 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
                         <div class="nafcorp-ui-empty"><?php esc_html_e( 'Nothing recorded in this period.', 'plug-chatbot' ); ?></div>
                     <?php else : ?>
                         <ol class="nafcorp-ui-funnel is-taper">
-                            <?php foreach ( $d['funnel'] as $step ) : ?>
-                                <?php
+                            <?php
+                            // Fixed shape, small at the top and wider each step, so the
+                            // card reads the same whatever the numbers are.
+                            $steps = count( $d['funnel'] );
+                            foreach ( array_values( $d['funnel'] ) as $i => $step ) :
                                 $value = (int) $step['value'];
                                 $rate  = (int) min( 100, round( $value / $top * 100 ) );
-                                $width = $value > 0 ? max( 16, min( 100, $value / $top * 100 ) ) : 10;
+                                $width = $steps > 1 ? 40 + 60 * $i / ( $steps - 1 ) : 100;
                                 ?>
                                 <li class="nafcorp-ui-funnel-step">
                                     <span class="nafcorp-ui-funnel-bar" style="width: <?php echo esc_attr( round( $width, 1 ) ); ?>%"><?php echo esc_html( nafcorp_app_number( $value ) ); ?></span>
