@@ -282,15 +282,18 @@ if ( ! function_exists( 'nafcorp_playground_begin' ) ) {
      * Make this request a Playground test: the template's settings, a test
      * session of its own and saving switched off. Checks the admin's limit.
      *
+     * @param string $template_id Template being tested.
+     * @param string $session     Test session from the page.
+     * @param bool   $is_test     A saved test question (skips visitor details).
      * @return array The settings used.
      */
-    function nafcorp_playground_begin( $template_id ) {
+    function nafcorp_playground_begin( $template_id, $session = '', $is_test = false ) {
         $user = get_current_user_id();
         // 40 a minute and 500 a day for each admin.
         if ( ! nafcorp_rate_counters_allow( array( array( 'pg_min|' . $user, 40 ) ), MINUTE_IN_SECONDS ) || ! nafcorp_rate_counters_allow( array( array( 'pg_day|' . $user, 500 ) ), DAY_IN_SECONDS ) ) {
             wp_send_json_error( array( 'error' => __( 'Too many test messages. Please wait a little.', 'plug-chatbot' ) ), 429 );
         }
-        $session = isset( $_POST['session'] ) ? preg_replace( '/[^a-z0-9]/', '', strtolower( sanitize_text_field( wp_unslash( $_POST['session'] ) ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked in nafcorp_playground_check().
+        $session = preg_replace( '/[^a-z0-9]/', '', strtolower( (string) $session ) );
         if ( strlen( $session ) < 8 ) {
             wp_send_json_error( array( 'error' => __( 'Please reset the test and try again.', 'plug-chatbot' ) ), 400 );
         }
@@ -299,7 +302,7 @@ if ( ! function_exists( 'nafcorp_playground_begin' ) ) {
         $settings['enable_wp_chat_history'] = false;
         $settings['memory_enabled']         = false;
         // Test questions skip the visitor details so the question is answered.
-        if ( ! empty( $_POST['test'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked in nafcorp_playground_check().
+        if ( $is_test ) {
             $settings['visitor_capture_enabled'] = false;
         }
         nafcorp_is_playground( true );
@@ -311,8 +314,6 @@ if ( ! function_exists( 'nafcorp_playground_begin' ) ) {
             999
         );
         $_COOKIE[ nafcorp_state_cookie_name() ] = md5( 'nafcorp_pg|' . $user . '|' . substr( $session, 0, 40 ) );
-        $_POST['nonce']    = wp_create_nonce( 'nafcorp_chat_nonce' );
-        $_REQUEST['nonce'] = $_POST['nonce'];
         return $settings;
     }
 }
@@ -322,7 +323,12 @@ if ( ! function_exists( 'nafcorp_playground_ajax_chat' ) ) {
      * One test message, through the normal chat code.
      */
     function nafcorp_playground_ajax_chat() {
-        nafcorp_playground_begin( nafcorp_playground_check() );
+        check_ajax_referer( 'nafcorp_playground', 'pg_nonce' );
+        nafcorp_playground_begin(
+            nafcorp_playground_check(),
+            isset( $_POST['session'] ) ? sanitize_key( wp_unslash( $_POST['session'] ) ) : '',
+            isset( $_POST['test'] ) && '1' === sanitize_key( wp_unslash( $_POST['test'] ) )
+        );
         if ( ! function_exists( 'nafcorp_handle_responses_message' ) ) {
             wp_send_json_error( array( 'error' => __( 'The chat is not available.', 'plug-chatbot' ) ), 500 );
         }
@@ -336,7 +342,11 @@ if ( ! function_exists( 'nafcorp_playground_ajax_capture' ) ) {
      * The test visitor is kept only in the test session, never as a lead.
      */
     function nafcorp_playground_ajax_capture() {
-        nafcorp_playground_begin( nafcorp_playground_check() );
+        check_ajax_referer( 'nafcorp_playground', 'pg_nonce' );
+        nafcorp_playground_begin(
+            nafcorp_playground_check(),
+            isset( $_POST['session'] ) ? sanitize_key( wp_unslash( $_POST['session'] ) ) : ''
+        );
         nafcorp_visitor_capture_submit();
     }
 }

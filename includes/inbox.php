@@ -101,6 +101,9 @@ if ( ! function_exists( 'nafcorp_inbox_update' ) ) {
         $values = array();
         foreach ( $fields as $column => $value ) {
             $column = preg_replace( '/[^a-z_]/', '', (string) $column );
+            if ( '' === $column ) {
+                continue;
+            }
             if ( null === $value ) {
                 $sets[] = "`{$column}` = NULL";
             } elseif ( is_int( $value ) ) {

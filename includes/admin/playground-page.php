@@ -275,13 +275,16 @@ if ( ! function_exists( 'nafcorp_app_render_playground' ) ) {
             </div>
         </div>
         <?php
-        wp_enqueue_script( 'nafcorp-admin-playground', NAFCORP_AI_INTAKE_URL . 'assets/js/admin-playground.js', array(), NAFCORP_AI_INTAKE_VERSION, true );
+        $pg_file = dirname( __DIR__, 2 ) . '/assets/js/admin-playground.js';
+        $pg_ver  = NAFCORP_AI_INTAKE_VERSION . ( is_readable( $pg_file ) ? '.' . filemtime( $pg_file ) : '' );
+        wp_enqueue_script( 'nafcorp-admin-playground', NAFCORP_AI_INTAKE_URL . 'assets/js/admin-playground.js', array(), $pg_ver, true );
         wp_localize_script(
             'nafcorp-admin-playground',
             'nafcorpPlayground',
             array(
                 'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
                 'nonce'     => wp_create_nonce( 'nafcorp_playground' ),
+                'chatNonce' => wp_create_nonce( 'nafcorp_chat_nonce' ),
                 'template'  => $id,
                 'botName'   => $bot_name,
                 'opening'   => sanitize_textarea_field( (string) ( $s['opening_message'] ?? '' ) ),

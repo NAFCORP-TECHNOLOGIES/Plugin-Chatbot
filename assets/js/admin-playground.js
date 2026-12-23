@@ -45,6 +45,7 @@
     function post(data) {
         var body = new URLSearchParams();
         body.append('pg_nonce', cfg.nonce);
+        body.append('nonce', cfg.chatNonce || '');
         body.append('template', cfg.template);
         Object.keys(data).forEach(function (k) { body.append(k, data[k]); });
         return fetch(cfg.ajaxUrl, {

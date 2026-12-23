@@ -159,7 +159,7 @@ if ( ! function_exists( 'nafcorp_admin_render_provider_card' ) ) {
         $description  = $is_xai
             ? __( 'Use Grok to answer customer questions and work with the business information you choose to share.', 'plug-chatbot' )
             : __( 'Use OpenAI for customer replies, uploaded business knowledge, extra content safety, and optional voice replies.', 'plug-chatbot' );
-        $logo_url     = trailingslashit( NAFCORP_AI_INTAKE_URL ) . 'assets/images/' . ( $is_xai ? 'grok-logo.svg' : 'openai-logo.svg' );
+        $mark         = $is_xai ? 'zap' : 'sparkles';
 
         if ( '' !== $model && ! in_array( $model, $models, true ) ) {
             $models[] = $model;
@@ -169,7 +169,7 @@ if ( ! function_exists( 'nafcorp_admin_render_provider_card' ) ) {
             <div class="nafcorp-provider-card-head">
                 <label class="nafcorp-provider-choice">
                     <input type="radio" name="ai_provider" value="<?php echo esc_attr( $provider ); ?>" <?php checked( $selected ); ?>>
-                    <span class="nafcorp-provider-mark" aria-hidden="true"><img src="<?php echo esc_url( $logo_url ); ?>" alt=""></span>
+                    <span class="nafcorp-provider-mark" aria-hidden="true"><?php echo wp_kses( nafcorp_app_icon( $mark, 22 ), nafcorp_kses_ui_allowed() ); ?></span>
                     <span>
                         <strong><?php echo esc_html( $label ); ?></strong>
                         <small><?php echo esc_html( $description ); ?></small>
@@ -752,16 +752,14 @@ if ( ! function_exists( 'nafcorp_admin_render_knowledge' ) ) {
      */
     function nafcorp_admin_render_knowledge( $settings, $embedded = false ) {
         $provider       = nafcorp_get_ai_provider( $settings );
-        $openai_logo_url = trailingslashit( NAFCORP_AI_INTAKE_URL ) . 'assets/images/openai-logo.svg';
-        $grok_logo_url   = trailingslashit( NAFCORP_AI_INTAKE_URL ) . 'assets/images/grok-logo.svg';
         if ( ! $embedded ) {
             nafcorp_admin_page_header( __( 'Business knowledge', 'plug-chatbot' ), __( 'Give your AI the right information', 'plug-chatbot' ), __( 'Upload the documents customers ask about most, then choose which files the assistant should use when answering questions.', 'plug-chatbot' ) );
         }
         ?>
 
         <div class="nafcorp-kb-provider-switch" role="radiogroup" aria-label="<?php esc_attr_e( 'Knowledge provider', 'plug-chatbot' ); ?>">
-            <button type="button" class="nafcorp-kb-provider<?php echo 'openai' === $provider ? ' is-active' : ''; ?>" data-kb-provider="openai" aria-pressed="<?php echo 'openai' === $provider ? 'true' : 'false'; ?>"><span class="nafcorp-provider-mark" aria-hidden="true"><img src="<?php echo esc_url( $openai_logo_url ); ?>" alt=""></span><span><strong><?php esc_html_e( 'OpenAI Business Knowledge', 'plug-chatbot' ); ?></strong><small><?php esc_html_e( 'Files available to your OpenAI assistant', 'plug-chatbot' ); ?></small></span></button>
-            <button type="button" class="nafcorp-kb-provider<?php echo 'xai' === $provider ? ' is-active' : ''; ?>" data-kb-provider="xai" aria-pressed="<?php echo 'xai' === $provider ? 'true' : 'false'; ?>"><span class="nafcorp-provider-mark" aria-hidden="true"><img src="<?php echo esc_url( $grok_logo_url ); ?>" alt=""></span><span><strong><?php esc_html_e( 'Grok Business Knowledge', 'plug-chatbot' ); ?></strong><small><?php esc_html_e( 'Files available to your Grok assistant', 'plug-chatbot' ); ?></small></span></button>
+            <button type="button" class="nafcorp-kb-provider<?php echo 'openai' === $provider ? ' is-active' : ''; ?>" data-kb-provider="openai" aria-pressed="<?php echo 'openai' === $provider ? 'true' : 'false'; ?>"><span class="nafcorp-provider-mark" aria-hidden="true"><?php echo wp_kses( nafcorp_app_icon( 'sparkles', 22 ), nafcorp_kses_ui_allowed() ); ?></span><span><strong><?php esc_html_e( 'OpenAI Business Knowledge', 'plug-chatbot' ); ?></strong><small><?php esc_html_e( 'Files available to your OpenAI assistant', 'plug-chatbot' ); ?></small></span></button>
+            <button type="button" class="nafcorp-kb-provider<?php echo 'xai' === $provider ? ' is-active' : ''; ?>" data-kb-provider="xai" aria-pressed="<?php echo 'xai' === $provider ? 'true' : 'false'; ?>"><span class="nafcorp-provider-mark" aria-hidden="true"><?php echo wp_kses( nafcorp_app_icon( 'zap', 22 ), nafcorp_kses_ui_allowed() ); ?></span><span><strong><?php esc_html_e( 'Grok Business Knowledge', 'plug-chatbot' ); ?></strong><small><?php esc_html_e( 'Files available to your Grok assistant', 'plug-chatbot' ); ?></small></span></button>
             <div class="nafcorp-kb-provider-help"><?php nafcorp_admin_info_tip( __( 'Each AI service keeps its own document library. Choose the same service you use for customer conversations so the assistant can use the right files.', 'plug-chatbot' ) ); ?></div>
         </div>
 
