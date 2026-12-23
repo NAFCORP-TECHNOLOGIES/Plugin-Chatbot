@@ -379,6 +379,8 @@ if ( ! function_exists( 'nafcorp_inbox_agent_reply' ) ) {
             return new WP_Error( 'failed', __( 'The reply could not be saved.', 'plug-chatbot' ) );
         }
         nafcorp_inbox_update( $id, array( 'waiting_since' => null, 'team_seen_id' => $message_id ) );
+        // WhatsApp, Messenger and Instagram chats send the reply to the app.
+        do_action( 'nafcorp_inbox_agent_replied', (int) $id, $message_id, nafcorp_inbox_fill_placeholders( $body, $conversation ) );
         return $message_id;
     }
 }

@@ -55,12 +55,14 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
         $kb_items      = nafcorp_table( 'kb_items' );
         $appointments  = nafcorp_table( 'appointments' );
         $hubspot       = nafcorp_table( 'hubspot_sync' );
+        $channel_queue = nafcorp_table( 'channel_queue' );
 
         return array(
             "CREATE TABLE {$conversations} (
                 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
                 visitor_key char(32) NOT NULL DEFAULT '',
                 channel varchar(20) NOT NULL DEFAULT 'website',
+                channel_contact varchar(64) NOT NULL DEFAULT '',
                 status varchar(20) NOT NULL DEFAULT 'open',
                 handled_by varchar(10) NOT NULL DEFAULT 'ai',
                 ai_enabled tinyint(1) NOT NULL DEFAULT 1,
@@ -304,6 +306,24 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 PRIMARY KEY  (lead_id),
                 KEY status_next (status, next_at)
             ) {$charset};",
+            "CREATE TABLE {$channel_queue} (
+                id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                channel varchar(10) NOT NULL DEFAULT '',
+                contact varchar(64) NOT NULL DEFAULT '',
+                name varchar(191) NOT NULL DEFAULT '',
+                body text NULL,
+                kind varchar(10) NOT NULL DEFAULT 'text',
+                external_id varchar(191) NOT NULL DEFAULT '',
+                status varchar(10) NOT NULL DEFAULT 'queued',
+                attempts tinyint(3) unsigned NOT NULL DEFAULT 0,
+                error varchar(191) NOT NULL DEFAULT '',
+                created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                done_at datetime NULL,
+                PRIMARY KEY  (id),
+                UNIQUE KEY channel_external (channel, external_id),
+                KEY status_id (status, id),
+                KEY created_at (created_at)
+            ) {$charset};",
         );
     }
 }
@@ -481,6 +501,27 @@ if ( ! function_exists( 'nafcorp_current_source_url' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_current_channel' ) ) {
+    /**
+     * The app the current chat comes from: '' for the website widget, or
+     * whatsapp | messenger | instagram while a message from those is answered.
+     *
+     * @param string|null $set         New channel ('' to clear).
+     * @param string|null $contact     The customer on that channel.
+     * @param bool        $get_contact Return the contact instead.
+     * @return string
+     */
+    function nafcorp_current_channel( $set = null, $contact = null, $get_contact = false ) {
+        static $channel = '';
+        static $who     = '';
+        if ( null !== $set ) {
+            $channel = sanitize_key( (string) $set );
+            $who     = substr( preg_replace( '/[^0-9A-Za-z_\-]/', '', (string) $contact ), 0, 64 );
+        }
+        return $get_contact ? $who : $channel;
+    }
+}
+
 if ( ! function_exists( 'nafcorp_current_conversation_id' ) ) {
     /**
      * The open conversation for this visitor, or a new one.
@@ -510,6 +551,8 @@ if ( ! function_exists( 'nafcorp_current_conversation_id' ) ) {
         $visitor_key = md5( nafcorp_get_client_state_id() . wp_salt( 'nonce' ) );
         $profile     = nafcorp_get_visitor_profile();
         $now         = nafcorp_now();
+        $channel     = nafcorp_current_channel();
+        $on_app      = '' !== $channel;
 
         // Returning = this browser chatted before.
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -519,22 +562,23 @@ if ( ! function_exists( 'nafcorp_current_conversation_id' ) ) {
             $table,
             array(
                 'visitor_key'     => $visitor_key,
-                'channel'         => 'website',
+                'channel'         => $on_app ? $channel : 'website',
+                'channel_contact' => $on_app ? nafcorp_current_channel( null, null, true ) : '',
                 'status'          => 'open',
                 'handled_by'      => 'ai',
                 'user_id'         => get_current_user_id(),
                 'visitor_name'    => substr( (string) ( $profile['name'] ?? '' ), 0, 191 ),
                 'visitor_email'   => substr( (string) ( $profile['email'] ?? '' ), 0, 191 ),
                 'visitor_phone'   => substr( (string) ( $profile['phone'] ?? '' ), 0, 40 ),
-                'source_url'      => nafcorp_current_source_url(),
+                'source_url'      => $on_app ? '' : nafcorp_current_source_url(),
                 'is_returning'    => $returning ? 1 : 0,
-                'language'        => nafcorp_visitor_language(),
-                'country'         => nafcorp_visitor_country(),
+                'language'        => $on_app ? '' : nafcorp_visitor_language(),
+                'country'         => $on_app ? '' : nafcorp_visitor_country(),
                 'template_id'     => substr( function_exists( 'nafcorp_template_active_id' ) ? (string) nafcorp_template_active_id() : (string) get_option( 'nafcorp_active_template', '' ), 0, 20 ),
                 'created_at'      => $now,
                 'last_message_at' => $now,
             ),
-            array( '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%s' )
+            array( '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%s' )
         );
 
         $conversation_id = (int) $wpdb->insert_id;

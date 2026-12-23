@@ -81,7 +81,7 @@ if ( ! function_exists( 'nafcorp_ai_intake_activate' ) ) {
 }
 
 if ( ! defined( 'NAFCORP_DB_VERSION' ) ) {
-    define( 'NAFCORP_DB_VERSION', 15 );
+    define( 'NAFCORP_DB_VERSION', 16 );
 }
 
 if ( ! function_exists( 'nafcorp_create_tables' ) ) {
@@ -232,6 +232,7 @@ if ( ! function_exists( 'nafcorp_add_privacy_policy_content' ) ) {
         $content .= '<p>' . esc_html__( 'If local chat logging is enabled, the plugin stores visitor email addresses, chat transcripts, and IP addresses in the WordPress database until removed by an administrator or by a privacy erasure request.', 'plug-chatbot' ) . '</p>';
         $content .= '<p>' . esc_html__( 'The plugin also stores a short-lived browser cookie to maintain chatbot state for logged-out visitors. Responses API requests use provider-side conversation storage when enabled by the API request.', 'plug-chatbot' ) . '</p>';
         $content .= '<p>' . esc_html__( 'If the site owner connects HubSpot, the name, email address and phone number visitors give in the chat, and (if turned on) the chat itself and a short summary of it, are sent to the site owner\'s HubSpot account as a contact and a note. HubSpot\'s privacy policy applies: https://legal.hubspot.com/privacy-policy', 'plug-chatbot' ) . '</p>';
+        $content .= '<p>' . esc_html__( 'If the site owner connects WhatsApp, Messenger or Instagram, messages people send to the business on those apps are received by this site from Meta, saved as conversations (with the WhatsApp phone number and profile name), answered by the chatbot, and the replies are sent back through Meta. Meta\'s privacy policy applies: https://www.facebook.com/privacy/policy and, for WhatsApp, https://www.whatsapp.com/legal/privacy-policy', 'plug-chatbot' ) . '</p>';
 
         wp_add_privacy_policy_content(
             esc_html__( 'Plug ChatBot', 'plug-chatbot' ),

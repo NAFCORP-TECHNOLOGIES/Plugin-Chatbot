@@ -118,6 +118,14 @@ if ( ! function_exists( 'nafcorp_inbox_who' ) ) {
         if ( '' !== (string) $conversation['visitor_email'] ) {
             return (string) $conversation['visitor_email'];
         }
+        if ( '' !== (string) ( $conversation['visitor_phone'] ?? '' ) ) {
+            return (string) $conversation['visitor_phone'];
+        }
+        $channel = (string) ( $conversation['channel'] ?? 'website' );
+        if ( 'website' !== $channel && '' !== $channel && function_exists( 'nafcorp_channel_label' ) ) {
+            /* translators: %s: WhatsApp, Messenger or Instagram. */
+            return sprintf( __( '%s customer', 'plug-chatbot' ), nafcorp_channel_label( $channel ) );
+        }
         return __( 'Website visitor', 'plug-chatbot' );
     }
 }
@@ -305,7 +313,7 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $items = (array) $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT id, status, handled_by, assignee_id, priority, waiting_since, visitor_name, visitor_email, visitor_phone, last_message, last_message_at, rating, rating_reason FROM %i WHERE {$where} ORDER BY {$order} LIMIT %d OFFSET %d",
+                "SELECT id, channel, status, handled_by, assignee_id, priority, waiting_since, visitor_name, visitor_email, visitor_phone, last_message, last_message_at, rating, rating_reason FROM %i WHERE {$where} ORDER BY {$order} LIMIT %d OFFSET %d",
                 array_merge( array( $table ), $values, array( $per_page + 1, ( $page - 1 ) * $per_page ) )
             ),
             ARRAY_A
@@ -388,7 +396,7 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                 <div class="nafcorp-ib-list-head">
                     <div>
                         <h2><?php esc_html_e( 'Conversations', 'plug-chatbot' ); ?></h2>
-                        <p><?php esc_html_e( 'Every website chat in one inbox', 'plug-chatbot' ); ?></p>
+                        <p><?php esc_html_e( 'Every chat in one inbox', 'plug-chatbot' ); ?></p>
                     </div>
                     <div class="nafcorp-ib-updated">
                         <span data-inbox-updated><?php esc_html_e( 'Updated now', 'plug-chatbot' ); ?></span>
@@ -563,8 +571,9 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                             <h2><?php echo esc_html( $who ); ?></h2>
                             <p>
                                 <?php
-                                /* translators: %s: chatbot name. */
-                                echo esc_html( sprintf( __( 'Website chat · %s', 'plug-chatbot' ), $bot ) );
+                                $where_from = function_exists( 'nafcorp_channel_label' ) ? nafcorp_channel_label( (string) ( $conversation['channel'] ?? 'website' ) ) : __( 'Website', 'plug-chatbot' );
+                                /* translators: 1: Website, WhatsApp, Messenger or Instagram, 2: chatbot name. */
+                                echo esc_html( sprintf( __( '%1$s chat · %2$s', 'plug-chatbot' ), $where_from, $bot ) );
                                 ?>
                                 · <span data-inbox-state><?php echo esc_html( ! $is_open ? __( 'Closed', 'plug-chatbot' ) : ( $is_team ? __( 'Team is answering', 'plug-chatbot' ) : __( 'AI is answering', 'plug-chatbot' ) ) ); ?></span>
                             </p>
@@ -710,6 +719,7 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
         $context = array_filter(
             array(
                 __( 'Chatbot', 'plug-chatbot' )  => $bot,
+                __( 'Channel', 'plug-chatbot' )  => function_exists( 'nafcorp_channel_label' ) ? nafcorp_channel_label( (string) ( $conversation['channel'] ?? 'website' ) ) : '',
                 __( 'Started', 'plug-chatbot' )  => nafcorp_app_when( $conversation['created_at'] ),
                 __( 'Messages', 'plug-chatbot' ) => number_format_i18n( (int) $conversation['message_count'] ),
                 __( 'Language', 'plug-chatbot' ) => strtoupper( (string) $conversation['language'] ),
@@ -723,7 +733,12 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
             <div class="nafcorp-ib-profile">
                 <span class="nafcorp-ib-avatar is-brand is-large" aria-hidden="true"><?php echo esc_html( nafcorp_inbox_letter( $who ) ); ?><i></i></span>
                 <strong><?php echo esc_html( $who ); ?> <span class="nafcorp-ib-mini <?php echo esc_attr( $is_team ? 'is-team' : 'is-ai' ); ?>"><?php echo $is_team ? esc_html__( 'Team', 'plug-chatbot' ) : esc_html__( 'AI', 'plug-chatbot' ); ?></span></strong>
-                <span><?php esc_html_e( 'Website chat', 'plug-chatbot' ); ?></span>
+                <span>
+                    <?php
+                    /* translators: %s: Website, WhatsApp, Messenger or Instagram. */
+                    echo esc_html( sprintf( __( '%s chat', 'plug-chatbot' ), function_exists( 'nafcorp_channel_label' ) ? nafcorp_channel_label( (string) ( $conversation['channel'] ?? 'website' ) ) : __( 'Website', 'plug-chatbot' ) ) );
+                    ?>
+                </span>
             </div>
 
             <div class="nafcorp-ib-contact">

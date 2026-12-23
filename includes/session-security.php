@@ -751,6 +751,12 @@ if ( ! function_exists( 'nafcorp_rate_limit_check' ) ) {
             array( $action . '|ip|' . nafcorp_get_rate_limit_ip(), $limit * $ip_multiplier ),
         );
 
+        // WhatsApp, Messenger and Instagram messages all come from Meta's
+        // servers, so only the customer's own limit counts for them.
+        if ( function_exists( 'nafcorp_current_channel' ) && '' !== nafcorp_current_channel() ) {
+            $counters = array();
+        }
+
         $identity = nafcorp_get_rate_limit_identity();
         if ( '' !== $identity ) {
             $counters[] = array( $action . '|id|' . $identity, $limit );

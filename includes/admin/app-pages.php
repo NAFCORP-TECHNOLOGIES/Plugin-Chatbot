@@ -174,7 +174,7 @@ if ( ! function_exists( 'nafcorp_app_admin_assets' ) ) {
         if ( in_array( nafcorp_app_current_page(), array( 'nafcorp-ai-intake-templates', 'nafcorp-ai-intake-site-settings', 'nafcorp-ai-intake-integrations' ), true ) ) {
             wp_register_script( 'nafcorp-admin-confirm', false, array(), NAFCORP_AI_INTAKE_VERSION, true );
             wp_enqueue_script( 'nafcorp-admin-confirm' );
-            wp_add_inline_script( 'nafcorp-admin-confirm', 'document.querySelectorAll("form[data-confirm]").forEach(function(f){f.addEventListener("submit",function(e){if(!window.confirm(f.getAttribute("data-confirm"))){e.preventDefault();}});});' );
+            wp_add_inline_script( 'nafcorp-admin-confirm', 'document.querySelectorAll("form[data-confirm]").forEach(function(f){f.addEventListener("submit",function(e){if(!window.confirm(f.getAttribute("data-confirm"))){e.preventDefault();}});});document.querySelectorAll("input[data-select-all]").forEach(function(i){i.addEventListener("focus",function(){i.select();});});' );
         }
     }
 }

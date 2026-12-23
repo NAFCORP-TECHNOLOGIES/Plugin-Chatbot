@@ -59,6 +59,7 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/analytics.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/appointments.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/appointments-chat.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/hubspot.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/meta-channels.php';
 
 if ( is_admin() ) {
     require_once plugin_dir_path( __FILE__ ) . 'includes/admin/app-pages.php';

@@ -281,9 +281,15 @@ if ( ! function_exists( 'nafcorp_dash_data' ) ) {
                         SUM({$resolved_sql}) AS by_ai,
                         SUM(c.agent_message_count > 0 OR c.handled_by <> %s) AS team,
                         SUM(c.is_returning = 0) AS new_visitors,
-                        SUM(c.is_returning = 1) AS returning_visitors
+                        SUM(c.is_returning = 1) AS returning_visitors,
+                        SUM(c.channel = %s) AS ch_whatsapp,
+                        SUM(c.channel = %s) AS ch_messenger,
+                        SUM(c.channel = %s) AS ch_instagram
                      FROM %i c WHERE c.created_at >= %s AND c.created_at < %s",
                     'ai',
+                    'whatsapp',
+                    'messenger',
+                    'instagram',
                     $c,
                     $from,
                     $to
@@ -304,6 +310,11 @@ if ( ! function_exists( 'nafcorp_dash_data' ) ) {
         $d['team']            = $now['team'];
         $d['visitors_new']    = $now['new_visitors'];
         $d['visitors_return'] = $now['returning_visitors'];
+        $d['channels']        = array(
+            'whatsapp'  => (int) ( $now['ch_whatsapp'] ?? 0 ),
+            'messenger' => (int) ( $now['ch_messenger'] ?? 0 ),
+            'instagram' => (int) ( $now['ch_instagram'] ?? 0 ),
+        );
         // Helpful replies: answers the visitors marked helpful, out of all marked.
         $feedback             = nafcorp_reply_feedback_summary( $p['start'], $p['end'] );
         $d['helpful']         = nafcorp_dash_rate( $feedback['up'], $feedback['rated'] );
@@ -1482,7 +1493,16 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
             <section class="nafcorp-ui-card">
                 <?php nafcorp_app_card_head( 'messageCircle', __( 'Chats by channel', 'plug-chatbot' ), $label, '', '', 'teal' ); ?>
                 <ul class="nafcorp-ui-bars">
-                    <?php nafcorp_dash_bar( __( 'Website', 'plug-chatbot' ), nafcorp_app_number( $d['chats'] ), $d['chats'] > 0 ? 100 : 0 ); ?>
+                    <?php
+                    $on_apps = array_sum( $d['channels'] );
+                    $website = max( 0, $d['chats'] - $on_apps );
+                    nafcorp_dash_bar( __( 'Website', 'plug-chatbot' ), nafcorp_app_number( $website ), $d['chats'] > 0 ? (int) round( 100 * $website / $d['chats'] ) : 0 );
+                    foreach ( $d['channels'] as $channel => $count ) {
+                        if ( $count > 0 || ( function_exists( 'nafcorp_meta_connected' ) && nafcorp_meta_connected( $channel ) ) ) {
+                            nafcorp_dash_bar( nafcorp_channel_label( $channel ), nafcorp_app_number( $count ), $d['chats'] > 0 ? (int) round( 100 * $count / $d['chats'] ) : 0 );
+                        }
+                    }
+                    ?>
                 </ul>
                 <p class="nafcorp-ui-muted"><?php echo esc_html( sprintf( /* translators: %s: chats. */ __( '%s handled by the AI', 'plug-chatbot' ), nafcorp_app_number( $d['by_ai'] ) ) ); ?></p>
             </section>

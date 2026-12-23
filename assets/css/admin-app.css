@@ -8165,3 +8165,19 @@ body:has(.nafcorp-ib) #wpcontent {
 }
 .nafcorp-in-panel .nafcorp-ui-switch-row { padding: 12px 0; border-top: 1px solid var(--nafcorp-ui-line); }
 .nafcorp-in-panel .nafcorp-ui-switch-row:first-of-type { border-top: 0; padding-top: 4px; }
+
+/* WhatsApp, Messenger & Instagram */
+.nafcorp-in-icon.is-green { background: #e7f8ee; color: #15803d; }
+.nafcorp-in-icon.is-purple { background: #f1ebff; color: #7c3aed; }
+.nafcorp-in-hub-col { display: flex; flex-direction: column; gap: 12px; }
+.nafcorp-in-need { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--nafcorp-ui-soft, #f7f7f8); color: var(--nafcorp-ui-ink); font-size: 13px; line-height: 1.55; }
+.nafcorp-in-form { display: grid; gap: 12px; max-width: 640px; }
+.nafcorp-in-field { display: grid; gap: 4px; }
+.nafcorp-in-field label, .nafcorp-in-copy label { font-weight: 600; }
+.nafcorp-in-field input, .nafcorp-in-copy input { min-height: 36px; padding: 0 12px; border: 1px solid var(--nafcorp-ui-line); border-radius: 9px; }
+.nafcorp-in-field small { color: var(--nafcorp-ui-muted); }
+.nafcorp-in-form .nafcorp-in-save { margin: 0; }
+.nafcorp-in-copy { display: grid; gap: 6px; max-width: 640px; }
+.nafcorp-in-copy input { width: 100%; background: #fafafa; font-family: Consolas, Monaco, monospace; font-size: 12px; }
+.nafcorp-in-copy label:not(:first-child) { margin-top: 6px; }
+.nafcorp-in-warn { margin: 0 0 12px; padding: 10px 12px; border: 1px solid #f3d38a; border-radius: 10px; background: #fff8e6; color: #7a5200; font-size: 13px; }

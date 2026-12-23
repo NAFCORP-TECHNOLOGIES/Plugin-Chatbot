@@ -1,7 +1,8 @@
 <?php
 /**
  * Integrations page: one place for what the chatbot connects to (live chat
- * with the team, HubSpot), like the PluginChatBot app.
+ * with the team, WhatsApp, Messenger and Instagram, HubSpot), like the
+ * PluginChatBot app.
  *
  * @package PlugChatBot
  */
@@ -40,6 +41,23 @@ if ( ! function_exists( 'nafcorp_integrations_cards' ) ) {
             $hs_state = array( '', __( 'Not connected', 'plug-chatbot' ) );
         }
 
+        $meta  = nafcorp_meta_settings();
+        $wa_on = nafcorp_meta_connected( 'whatsapp' );
+        $fb_on = nafcorp_meta_connected( 'messenger' );
+        $state = static function ( $on, $problem ) {
+            if ( $on && '' !== $problem ) {
+                return array( 'is-bad', __( 'Needs attention', 'plug-chatbot' ) );
+            }
+            return $on ? array( 'is-good', __( 'Connected', 'plug-chatbot' ) ) : array( '', __( 'Not connected', 'plug-chatbot' ) );
+        };
+        $fb_foot = '';
+        if ( $fb_on ) {
+            $fb_foot = $meta['fb']['page_name'];
+            if ( nafcorp_meta_connected( 'instagram' ) ) {
+                $fb_foot .= ' · @' . $meta['fb']['ig_name'];
+            }
+        }
+
         return array(
             'live'    => array(
                 'icon'   => 'messageCircle',
@@ -53,6 +71,32 @@ if ( ! function_exists( 'nafcorp_integrations_cards' ) ) {
                 'foot'   => $live ? __( 'Turned on for the live chatbot', 'plug-chatbot' ) : __( 'Turned off', 'plug-chatbot' ),
                 'link'   => nafcorp_app_url( 'nafcorp-ai-intake-settings', array( 'step' => 'actions' ) ),
                 'action' => $live ? __( 'Manage', 'plug-chatbot' ) : __( 'Set up', 'plug-chatbot' ),
+            ),
+            'whatsapp'  => array(
+                'icon'   => 'phone',
+                'tone'   => 'is-green',
+                'kind'   => __( 'Messaging app', 'plug-chatbot' ),
+                'title'  => __( 'WhatsApp', 'plug-chatbot' ),
+                'text'   => __( 'The chatbot answers messages sent to your WhatsApp Business number. Your team can reply from Conversations.', 'plug-chatbot' ),
+                'chips'  => array( __( 'AI replies', 'plug-chatbot' ), __( 'Team replies', 'plug-chatbot' ), __( 'Same knowledge', 'plug-chatbot' ) ),
+                'on'     => $wa_on && '' === $meta['wa']['problem'],
+                'state'  => $state( $wa_on, $meta['wa']['problem'] ),
+                'foot'   => $wa_on ? $meta['wa']['number'] : __( 'Not set up yet', 'plug-chatbot' ),
+                'link'   => nafcorp_integrations_url( array( 'integration' => 'whatsapp' ) ),
+                'action' => $wa_on ? __( 'Manage', 'plug-chatbot' ) : __( 'Set up', 'plug-chatbot' ),
+            ),
+            'messenger' => array(
+                'icon'   => 'messageCircle',
+                'tone'   => 'is-purple',
+                'kind'   => __( 'Messaging app', 'plug-chatbot' ),
+                'title'  => __( 'Messenger & Instagram', 'plug-chatbot' ),
+                'text'   => __( 'The chatbot answers messages to your Facebook Page and to the Instagram account linked to it.', 'plug-chatbot' ),
+                'chips'  => array( __( 'Messenger', 'plug-chatbot' ), __( 'Instagram messages', 'plug-chatbot' ), __( 'Team replies', 'plug-chatbot' ) ),
+                'on'     => $fb_on && '' === $meta['fb']['problem'],
+                'state'  => $state( $fb_on, $meta['fb']['problem'] ),
+                'foot'   => $fb_on ? $fb_foot : __( 'Not set up yet', 'plug-chatbot' ),
+                'link'   => nafcorp_integrations_url( array( 'integration' => 'messenger' ) ),
+                'action' => $fb_on ? __( 'Manage', 'plug-chatbot' ) : __( 'Set up', 'plug-chatbot' ),
             ),
             'hubspot' => array(
                 'icon'   => 'users',
@@ -92,11 +136,17 @@ if ( ! function_exists( 'nafcorp_app_render_integrations' ) ) {
                 'hs_scope'        => array( 'error', __( 'This key cannot read contacts. In HubSpot, give it the crm.objects.contacts.read and crm.objects.contacts.write scopes.', 'plug-chatbot' ) ),
                 'hs_network'      => array( 'error', __( 'Could not reach HubSpot from this site. Try again in a moment.', 'plug-chatbot' ) ),
                 'hs_encrypt'      => array( 'error', __( 'The key could not be saved safely on this server (OpenSSL is missing).', 'plug-chatbot' ) ),
+                'mc_connected'    => array( 'success', __( 'Connected. Now add the webhook in Meta (step below), then send a test message.', 'plug-chatbot' ) ),
+                'mc_saved'        => array( 'success', __( 'Settings saved.', 'plug-chatbot' ) ),
+                'mc_disconnected' => array( 'success', __( 'Disconnected and the keys were deleted. Conversations stay in Conversations.', 'plug-chatbot' ) ),
+                'mc_error'        => array( 'error', __( 'Could not connect. See the reason below.', 'plug-chatbot' ) ),
             )
         );
 
         if ( 'hubspot' === $view ) {
             nafcorp_integrations_hubspot_view();
+        } elseif ( 'whatsapp' === $view || 'messenger' === $view ) {
+            nafcorp_integrations_meta_view( $view );
         } else {
             nafcorp_integrations_overview();
         }
@@ -114,7 +164,7 @@ if ( ! function_exists( 'nafcorp_integrations_overview' ) ) {
                 <div>
                     <p class="nafcorp-in-eyebrow"><?php esc_html_e( 'For every chatbot', 'plug-chatbot' ); ?></p>
                     <h2><?php esc_html_e( 'Connect once, use everywhere', 'plug-chatbot' ); ?></h2>
-                    <p><?php esc_html_e( 'Set up live chat and HubSpot one time. Every chatbot template on this site uses the same connections, so leads and conversations stay in one place.', 'plug-chatbot' ); ?></p>
+                    <p><?php esc_html_e( 'Set up live chat, WhatsApp, Messenger, Instagram and HubSpot one time. Every chatbot template on this site uses the same connections, so leads and conversations stay in one place.', 'plug-chatbot' ); ?></p>
                     <p class="nafcorp-in-count">
                         <strong><?php echo esc_html( number_format_i18n( $on ) ); ?></strong>
                         <?php
@@ -129,9 +179,17 @@ if ( ! function_exists( 'nafcorp_integrations_overview' ) ) {
                     </p>
                 </div>
                 <div class="nafcorp-in-hub" aria-hidden="true">
-                    <span class="nafcorp-in-hub-node is-live<?php echo $cards['live']['on'] ? ' is-on' : ''; ?>"><?php echo wp_kses( nafcorp_app_icon( 'messageCircle', 18 ), nafcorp_kses_ui_allowed() ); ?></span>
+                    <div class="nafcorp-in-hub-col">
+                        <?php foreach ( array( 'live', 'whatsapp' ) as $key ) : ?>
+                            <span class="nafcorp-in-hub-node is-live<?php echo $cards[ $key ]['on'] ? ' is-on' : ''; ?>"><?php echo wp_kses( nafcorp_app_icon( $cards[ $key ]['icon'], 18 ), nafcorp_kses_ui_allowed() ); ?></span>
+                        <?php endforeach; ?>
+                    </div>
                     <span class="nafcorp-in-hub-core"><?php echo wp_kses( nafcorp_app_icon( 'sparkles', 22 ), nafcorp_kses_ui_allowed() ); ?></span>
-                    <span class="nafcorp-in-hub-node is-crm<?php echo $cards['hubspot']['on'] ? ' is-on' : ''; ?>"><?php echo wp_kses( nafcorp_app_icon( 'users', 18 ), nafcorp_kses_ui_allowed() ); ?></span>
+                    <div class="nafcorp-in-hub-col">
+                        <?php foreach ( array( 'messenger', 'hubspot' ) as $key ) : ?>
+                            <span class="nafcorp-in-hub-node is-crm<?php echo $cards[ $key ]['on'] ? ' is-on' : ''; ?>"><?php echo wp_kses( nafcorp_app_icon( $cards[ $key ]['icon'], 18 ), nafcorp_kses_ui_allowed() ); ?></span>
+                        <?php endforeach; ?>
+                    </div>
                 </div>
             </section>
 
@@ -391,11 +449,11 @@ if ( ! function_exists( 'nafcorp_integrations_switch' ) ) {
 /* ------------------------------------------------------------------ actions */
 
 if ( ! function_exists( 'nafcorp_integrations_back' ) ) {
-    function nafcorp_integrations_back( $notice ) {
+    function nafcorp_integrations_back( $notice, $integration = 'hubspot' ) {
         wp_safe_redirect(
             nafcorp_integrations_url(
                 array(
-                    'integration'    => 'hubspot',
+                    'integration'    => $integration,
                     'nafcorp_notice' => $notice,
                 )
             )
@@ -468,3 +526,5 @@ add_action(
         nafcorp_integrations_back( 'hs_disconnected' );
     }
 );
+
+require_once __DIR__ . '/integrations-meta.php';

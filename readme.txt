@@ -38,6 +38,7 @@ Current capabilities include:
 * Visitor ratings, suggested next questions, light or dark chat window, 14 visitor languages and answers shown while they are written
 * Optional PluginChatBot AI, to use the chatbot without an OpenAI key
 * Integrations page: send leads to your own HubSpot account as contacts, with the chat as a note
+* WhatsApp, Messenger and Instagram: the chatbot answers messages to your business on these apps (with your own Meta app), and your team can reply from Conversations
 
 == External services ==
 
@@ -127,13 +128,28 @@ Disconnect HubSpot on the same page to stop this; the key is then deleted. Conta
 * Terms of service: https://legal.hubspot.com/terms-of-service
 * Privacy policy: https://legal.hubspot.com/privacy-policy
 
+= WhatsApp, Messenger and Instagram by Meta (optional) =
+
+Only when you connect WhatsApp, or Messenger & Instagram, on the Plug ChatBot > Integrations page with your own Meta app details, your site talks to Meta's Graph API (https://graph.facebook.com) with the WordPress HTTP API. Nothing goes through PluginChatBot or NAFCORP.
+
+* When you connect: your site checks the details with Meta (the WhatsApp phone number ID, or the Facebook Page and the Instagram account linked to it) and asks Meta to send that number's or Page's messages to your app.
+* When someone messages your WhatsApp number, Page or Instagram account: Meta sends the message, the sender's ID (for WhatsApp, their phone number and profile name) to your site's webhook (/wp-json/plug-chatbot/v1/meta). Every request must be signed with your App secret, or it is refused.
+* When the chatbot or your team replies: the reply text and the customer's ID are sent to Meta, which delivers it in the app.
+
+Disconnect on the same page to stop this; the keys are then deleted. Messages already in WhatsApp, Messenger or Instagram stay there.
+
+* Service: https://developers.facebook.com/docs/whatsapp/cloud-api/ and https://developers.facebook.com/docs/messenger-platform/
+* Meta terms: https://www.facebook.com/legal/terms and https://developers.facebook.com/terms/
+* WhatsApp Business terms: https://www.whatsapp.com/legal/business-terms
+* Privacy policies: https://www.facebook.com/privacy/policy and https://www.whatsapp.com/legal/privacy-policy
+
 = Email =
 
 When a visitor ends a chat, the transcript is emailed with your site's own email system (`wp_mail`) to the team addresses you set on the Email & logs page. If the visitor gave an email address, they get a copy too. Resetting a chat never sends email. Visitor copies are limited to 3 per visitor IP and 50 per site each day.
 
 = Data stored in WordPress =
 
-When "Save conversations and leads" is on (the default for new installs), the plugin stores each chat message, the page the chat started on, the visitor's browser language, the visitor's country when your host or CDN already provides it (such as Cloudflare's CF-IPCountry header; no lookup service is used), any name, email address and phone number the visitor shares, and any chat rating or answer feedback the visitor gives, in this site's own database. When appointments are on, each booking stores the visitor's name, email address, phone number, note, the service and the time; bookings are included in the WordPress personal data export and erase tools. When HubSpot is connected, the plugin keeps the HubSpot key (encrypted), and for each lead the HubSpot contact and note IDs, when it was sent, and the AI summary if that is on; these are included in the personal data export and removed by the eraser (the eraser reminds you to delete the person in HubSpot too). Nothing is sent to Plug ChatBot or NAFCORP. Older chat transcripts saved by earlier versions may also include the visitor's IP address. Daily counts (chat button shown, chat opened, conversations, leads) are kept without any personal details, for up to two years. A short-lived, HTTP-only browser cookie and WordPress transients maintain chatbot state for logged-out visitors, and the widget remembers in the browser session that it was already counted. The plugin does not start PHP sessions on frontend page loads. Saved conversations are deleted automatically after the number of days set on the Email & logs page (180 by default). Leads stay until you delete them or erase them with the WordPress personal data tools (Tools > Erase Personal Data), which also remove the visitor's conversations.
+When "Save conversations and leads" is on (the default for new installs), the plugin stores each chat message, the page the chat started on, the visitor's browser language, the visitor's country when your host or CDN already provides it (such as Cloudflare's CF-IPCountry header; no lookup service is used), any name, email address and phone number the visitor shares, and any chat rating or answer feedback the visitor gives, in this site's own database. When appointments are on, each booking stores the visitor's name, email address, phone number, note, the service and the time; bookings are included in the WordPress personal data export and erase tools. When HubSpot is connected, the plugin keeps the HubSpot key (encrypted), and for each lead the HubSpot contact and note IDs, when it was sent, and the AI summary if that is on; these are included in the personal data export and removed by the eraser (the eraser reminds you to delete the person in HubSpot too). When WhatsApp, Messenger or Instagram is connected, the plugin keeps the Meta access token and App secret (encrypted), saves those chats as conversations (with the WhatsApp phone number and profile name, or Meta's ID for the person), and keeps each incoming message ID for 7 days so a message Meta sends twice is answered once. Nothing is sent to Plug ChatBot or NAFCORP. Older chat transcripts saved by earlier versions may also include the visitor's IP address. Daily counts (chat button shown, chat opened, conversations, leads) are kept without any personal details, for up to two years. A short-lived, HTTP-only browser cookie and WordPress transients maintain chatbot state for logged-out visitors, and the widget remembers in the browser session that it was already counted. The plugin does not start PHP sessions on frontend page loads. Saved conversations are deleted automatically after the number of days set on the Email & logs page (180 by default). Leads stay until you delete them or erase them with the WordPress personal data tools (Tools > Erase Personal Data), which also remove the visitor's conversations.
 
 == Features ==
 
@@ -205,7 +221,7 @@ No. A visitor name and valid email address are sufficient when visitor follow-up
 
 = Does this plugin send data to external services? =
 
-Yes. Messages and configured instructions are sent to the active AI provider. Business files are sent to the provider selected on the Business Knowledge page. Optional OpenAI voice and content-safety requests run only when OpenAI is active. Leads go to HubSpot only if you connect HubSpot on the Integrations page.
+Yes. Messages and configured instructions are sent to the active AI provider. Business files are sent to the provider selected on the Business Knowledge page. Optional OpenAI voice and content-safety requests run only when OpenAI is active. Leads go to HubSpot only if you connect HubSpot on the Integrations page. Messages go to and come from Meta only if you connect WhatsApp, Messenger or Instagram there.
 
 = Can I store conversations in WordPress? =
 
@@ -254,7 +270,8 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 * New Appointments (off by default, AI Builder step Behaviour): set services and their length, opening hours, time between bookings, how early and how far ahead visitors can book, and whether you approve each booking. Visitors see free days and times in the chat, tap a time, check the details and confirm; they can see, move or cancel their own bookings. A visitor can have up to 2 upcoming bookings.
 * New Appointments page: Upcoming, Waiting for OK, Past and Cancelled tabs, search, accept or decline, move to another time (with free times shown), mark completed or missed, cancel with a reason, a private note, add a booking by hand, and CSV export. The menu shows how many bookings wait for your OK.
 * New Analytics page: conversations, unique visitors, messages, leads, lead conversion, resolved by AI, helpful replies, handoffs, team reply time and time saved for today, yesterday, 7 to 365 days or your own dates, each compared with the period before. Adds a trend chart, the conversion funnel, results by chatbot and by page, top and unanswered questions, handoff reasons, team performance, visitor ratings (AI vs team, by team member) and tags, with short findings, a list of the chats behind each number and CSV export. Figures are worked out in your WordPress database; nothing is sent anywhere.
-* New Integrations page: see and set up live chat with your team and HubSpot in one place, for every chatbot template.
+* New Integrations page: see and set up live chat with your team, WhatsApp, Messenger & Instagram and HubSpot in one place, for every chatbot template.
+* New WhatsApp, Messenger and Instagram channels (off until you connect your own Meta app): the chatbot answers messages with the live template's settings and knowledge, the chats show in Conversations with their channel, and team replies from Conversations are sent to the app. Signed webhook, each message answered once, replies split for the app's length limit, and a line in the chat when Meta does not accept a reply (for example after 24 hours).
 * New HubSpot integration (off until you connect it with your own HubSpot key): leads become HubSpot contacts (updated, not copied, when the email is already there), with the chat, page, lead score and details as a note that is updated when the chat ends, and an optional AI summary. Sent in the background about a minute after each change; failed leads are retried and shown with the reason. "Send all leads now" sends your newest 1,000 leads. The Leads page shows each lead's HubSpot state with a link to the contact.
 * New Leads page: search, filter by status, mark Qualified or Not qualified, and download a CSV.
 * Chats saved by earlier versions are copied into the new pages automatically.
