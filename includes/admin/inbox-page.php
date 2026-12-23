@@ -375,7 +375,8 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
         nafcorp_app_open_page(
             NAFCORP_INBOX_SLUG,
             array(
-                'deleted'        => array( 'success', __( 'Conversation deleted.', 'plug-chatbot' ) ),
+                'deleted'        => array( 'success', __( 'Conversation moved to Recently deleted.', 'plug-chatbot' ), nafcorp_trash_undo_link() ),
+                'restored'       => array( 'success', __( 'Restored. The conversation is back with all its messages and notes.', 'plug-chatbot' ) ),
                 'replied'        => array( 'success', __( 'Reply sent.', 'plug-chatbot' ) ),
                 'saved'          => array( 'success', __( 'Saved.', 'plug-chatbot' ) ),
                 'taken'          => array( 'success', __( 'You have the chat now. The AI will not answer until you hand it back.', 'plug-chatbot' ) ),
@@ -591,7 +592,7 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                             <?php nafcorp_inbox_action_form( $is_open ? 'close' : 'reopen', $conv_id, $return ); ?>
                                 <button type="submit" class="nafcorp-ib-btn"><?php echo $is_open ? esc_html__( 'Close', 'plug-chatbot' ) : esc_html__( 'Reopen', 'plug-chatbot' ); ?></button>
                             </form>
-                            <?php nafcorp_inbox_action_form( 'delete', $conv_id, nafcorp_inbox_url( $base_args ), 'nafcorp-ui-inline-form', __( 'Delete this conversation and its messages? This cannot be undone.', 'plug-chatbot' ) ); ?>
+                            <?php nafcorp_inbox_action_form( 'delete', $conv_id, nafcorp_inbox_url( $base_args ), 'nafcorp-ui-inline-form', __( 'Delete this conversation? It moves to Recently deleted, where you can restore it for 30 days.', 'plug-chatbot' ) ); ?>
                                 <button type="submit" class="nafcorp-ib-icon-btn is-danger" title="<?php esc_attr_e( 'Delete', 'plug-chatbot' ); ?>">
                                     <?php echo wp_kses( nafcorp_app_icon( 'trash', 15 ), nafcorp_kses_ui_allowed() ); ?>
                                     <span class="screen-reader-text"><?php esc_html_e( 'Delete', 'plug-chatbot' ); ?></span>
@@ -1027,11 +1028,9 @@ if ( ! function_exists( 'nafcorp_inbox_run_action' ) ) {
                 }
                 return array( 'notice' => nafcorp_inbox_set_conversation_tags( $conversation_id, $ids ) ? 'saved' : 'error' );
             case 'delete':
-                global $wpdb;
-                $wpdb->delete( nafcorp_table( 'messages' ), array( 'conversation_id' => $conversation_id ), array( '%d' ) );
-                $done = $wpdb->delete( nafcorp_table( 'conversations' ), array( 'id' => $conversation_id ), array( '%d' ) );
-                do_action( 'nafcorp_conversations_deleted', array( $conversation_id ) );
-                return array( 'notice' => $done ? 'deleted' : 'error' );
+                // Kept in Recently deleted for 30 days.
+                $trash = nafcorp_trash_conversation( $conversation_id, 'conversation' );
+                return array( 'notice' => $trash ? 'deleted' : 'error', 'trash' => $trash );
         }
         return array( 'notice' => 'error' );
     }
@@ -1080,7 +1079,11 @@ if ( ! function_exists( 'nafcorp_inbox_handle_post' ) ) {
         $id     = isset( $_POST['conversation_id'] ) ? absint( $_POST['conversation_id'] ) : 0;
         $return = nafcorp_inbox_safe_return( isset( $_POST['return'] ) ? esc_url_raw( wp_unslash( $_POST['return'] ) ) : '' );
         $result = nafcorp_inbox_run_action( $do, $id, nafcorp_inbox_action_fields( $_POST ) );
-        wp_safe_redirect( add_query_arg( 'nafcorp_notice', $result['notice'], $return ) );
+        $args   = array( 'nafcorp_notice' => $result['notice'] );
+        if ( ! empty( $result['trash'] ) ) {
+            $args['nafcorp_trash'] = (int) $result['trash'];
+        }
+        wp_safe_redirect( add_query_arg( $args, $return ) );
         exit;
     }
 }

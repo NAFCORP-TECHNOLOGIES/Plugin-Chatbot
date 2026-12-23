@@ -56,6 +56,7 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
         $appointments  = nafcorp_table( 'appointments' );
         $hubspot       = nafcorp_table( 'hubspot_sync' );
         $channel_queue = nafcorp_table( 'channel_queue' );
+        $trash         = nafcorp_table( 'trash' );
 
         return array(
             "CREATE TABLE {$conversations} (
@@ -323,6 +324,21 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 UNIQUE KEY channel_external (channel, external_id),
                 KEY status_id (status, id),
                 KEY created_at (created_at)
+            ) {$charset};",
+            "CREATE TABLE {$trash} (
+                id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                kind varchar(20) NOT NULL DEFAULT '',
+                item_id bigint(20) unsigned NOT NULL DEFAULT 0,
+                label varchar(191) NOT NULL DEFAULT '',
+                email varchar(191) NOT NULL DEFAULT '',
+                detail varchar(255) NOT NULL DEFAULT '',
+                deleted_by bigint(20) unsigned NOT NULL DEFAULT 0,
+                deleted_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                payload longtext NOT NULL,
+                PRIMARY KEY  (id),
+                KEY kind_deleted (kind, deleted_at),
+                KEY deleted_at (deleted_at),
+                KEY email (email)
             ) {$charset};",
         );
     }

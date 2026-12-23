@@ -166,7 +166,8 @@ if ( ! function_exists( 'nafcorp_app_render_tickets' ) ) {
             array(
                 'ticket_replied'  => array( 'success', __( 'Reply sent.', 'plug-chatbot' ) ),
                 'ticket_saved'    => array( 'success', __( 'Ticket updated.', 'plug-chatbot' ) ),
-                'ticket_deleted'  => array( 'success', __( 'Ticket deleted. The lead stays in Leads.', 'plug-chatbot' ) ),
+                'ticket_deleted'  => array( 'success', __( 'Ticket moved to Recently deleted. The lead stays in Leads.', 'plug-chatbot' ), nafcorp_trash_undo_link() ),
+                'restored'        => array( 'success', __( 'Restored. The ticket is back with all its messages.', 'plug-chatbot' ) ),
                 'ticket_resent'   => array( 'success', __( 'Email sent again.', 'plug-chatbot' ) ),
                 'ticket_unsent'   => array( 'error', __( 'Your reply was saved, but the email was not sent. See the note under the reply.', 'plug-chatbot' ) ),
                 'ticket_empty'    => array( 'error', __( 'Write a reply first.', 'plug-chatbot' ) ),
@@ -329,7 +330,7 @@ if ( ! function_exists( 'nafcorp_tickets_render_detail' ) ) {
                     <input type="hidden" name="status" value="<?php echo 'closed' === $t['status'] ? 'open' : 'closed'; ?>">
                     <button type="submit" class="nafcorp-ui-btn"><?php echo 'closed' === $t['status'] ? esc_html__( 'Reopen', 'plug-chatbot' ) : esc_html__( 'Close', 'plug-chatbot' ); ?></button>
                 </form>
-                <form method="post" action="<?php echo esc_url( $post ); ?>" data-confirm="<?php /* translators: %s: visitor name. */ echo esc_attr( sprintf( __( 'Delete the ticket from %s? The lead stays in Leads.', 'plug-chatbot' ), $name ) ); ?>">
+                <form method="post" action="<?php echo esc_url( $post ); ?>" data-confirm="<?php /* translators: %s: visitor name. */ echo esc_attr( sprintf( __( 'Delete the ticket from %s? It moves to Recently deleted, where you can restore it for 30 days. The lead stays in Leads.', 'plug-chatbot' ), $name ) ); ?>">
                     <?php nafcorp_tickets_hidden( 'nafcorp_ticket_delete', $id, $args ); ?>
                     <button type="submit" class="nafcorp-ui-btn nafcorp-ld-danger" aria-label="<?php esc_attr_e( 'Delete ticket', 'plug-chatbot' ); ?>"><?php echo wp_kses( nafcorp_app_icon( 'trash', 14 ), nafcorp_kses_ui_allowed() ); ?></button>
                 </form>
@@ -472,7 +473,7 @@ if ( ! function_exists( 'nafcorp_tickets_page_assets' ) ) {
 /* ------------------------------------------------------------------ actions */
 
 if ( ! function_exists( 'nafcorp_tickets_return' ) ) {
-    function nafcorp_tickets_return( $notice, $keep_ticket = true ) {
+    function nafcorp_tickets_return( $notice, $keep_ticket = true, $extra = array() ) {
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the caller checked the nonce.
         $src  = nafcorp_request_return_args( $_POST, array_merge( nafcorp_tickets_fields(), array( 'paged' => 'int', 'ticket' => 'int' ) ) );
         $args = nafcorp_tickets_args( nafcorp_tickets_filters( $src ) );
@@ -483,7 +484,7 @@ if ( ! function_exists( 'nafcorp_tickets_return' ) ) {
             $args['ticket'] = absint( $src['ticket'] );
         }
         $args['nafcorp_notice'] = $notice;
-        wp_safe_redirect( nafcorp_app_url( 'nafcorp-ai-intake-tickets', $args ) );
+        wp_safe_redirect( nafcorp_app_url( 'nafcorp-ai-intake-tickets', array_merge( $args, $extra ) ) );
         exit;
     }
 }
@@ -574,9 +575,8 @@ add_action(
         if ( ! $id ) {
             nafcorp_tickets_return( 'error', false );
         }
-        $wpdb->delete( nafcorp_table( 'messages' ), array( 'conversation_id' => $id ), array( '%d' ) );
-        $wpdb->delete( nafcorp_table( 'conversations' ), array( 'id' => $id ), array( '%d' ) );
-        do_action( 'nafcorp_conversations_deleted', array( $id ) );
-        nafcorp_tickets_return( 'ticket_deleted', false );
+        // Kept in Recently deleted for 30 days.
+        $trash = nafcorp_trash_conversation( $id, 'ticket' );
+        nafcorp_tickets_return( $trash ? 'ticket_deleted' : 'error', false, $trash ? array( 'nafcorp_trash' => $trash ) : array() );
     }
 );

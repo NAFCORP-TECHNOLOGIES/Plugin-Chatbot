@@ -382,6 +382,9 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
                 'lead_invalid'   => array( 'error', __( 'Add an email address or a phone number. The email address must be valid.', 'plug-chatbot' ) ),
                 'none_selected'  => array( 'error', __( 'Select at least one lead first.', 'plug-chatbot' ) ),
                 'lead_forgotten' => array( 'success', __( 'This visitor was forgotten: remembered facts and budget, timeline and need were deleted.', 'plug-chatbot' ) ),
+                'lead_deleted'   => array( 'success', __( 'Lead moved to Recently deleted. Its chat stays in Conversations.', 'plug-chatbot' ), nafcorp_trash_undo_link() ),
+                'leads_deleted'  => array( 'success', __( 'Leads moved to Recently deleted. You can restore them for 30 days.', 'plug-chatbot' ), array( nafcorp_app_url( 'nafcorp-ai-intake-deleted', array( 'kind' => 'lead' ) ), __( 'Open Recently deleted', 'plug-chatbot' ) ) ),
+                'restored'       => array( 'success', __( 'Restored. The lead is back as it was.', 'plug-chatbot' ) ),
             )
         );
         ?>
@@ -491,6 +494,7 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
                 <button type="submit" name="do" value="not_qualified" class="nafcorp-ld-bulk-btn"><?php esc_html_e( 'Mark not qualified', 'plug-chatbot' ); ?></button>
                 <button type="submit" name="do" value="auto" class="nafcorp-ld-bulk-btn"><?php esc_html_e( 'Reset to automatic', 'plug-chatbot' ); ?></button>
                 <button type="submit" name="do" value="csv" class="nafcorp-ld-bulk-btn"><?php echo wp_kses( nafcorp_app_icon( 'download', 13 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Export selected', 'plug-chatbot' ); ?></button>
+                <button type="submit" name="do" value="delete" class="nafcorp-ld-bulk-btn is-danger" data-confirm="<?php esc_attr_e( 'Delete the selected leads? They move to Recently deleted, where you can restore them for 30 days. Their chats stay in Conversations.', 'plug-chatbot' ); ?>"><?php echo wp_kses( nafcorp_app_icon( 'trash', 13 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Delete', 'plug-chatbot' ); ?></button>
                 <button type="button" class="nafcorp-ld-bulk-btn is-plain" data-leads-clear hidden><?php esc_html_e( 'Clear', 'plug-chatbot' ); ?></button>
             </form>
 
@@ -760,6 +764,18 @@ if ( ! function_exists( 'nafcorp_leads_render_details' ) ) {
                         <p class="nafcorp-ld-muted"><?php echo 'manual' === $lead['source'] ? esc_html__( 'This lead was added by hand, so there is no chat.', 'plug-chatbot' ) : esc_html__( 'The chat for this lead was not saved.', 'plug-chatbot' ); ?></p>
                     <?php endif; ?>
                 </section>
+
+                <section class="nafcorp-ld-section nafcorp-ld-delete">
+                    <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-confirm="<?php esc_attr_e( 'Delete this lead? It moves to Recently deleted, where you can restore it for 30 days. The chat stays in Conversations.', 'plug-chatbot' ); ?>">
+                        <input type="hidden" name="action" value="nafcorp_app_lead_delete">
+                        <input type="hidden" name="lead_id" value="<?php echo esc_attr( (int) $lead['id'] ); ?>">
+                        <?php foreach ( $args as $k => $value ) : ?>
+                            <input type="hidden" name="return_<?php echo esc_attr( $k ); ?>" value="<?php echo esc_attr( $value ); ?>">
+                        <?php endforeach; ?>
+                        <?php wp_nonce_field( 'nafcorp_app_lead_delete' ); ?>
+                        <button type="submit" class="nafcorp-ui-btn nafcorp-ld-danger"><?php echo wp_kses( nafcorp_app_icon( 'trash', 13 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Delete lead', 'plug-chatbot' ); ?></button>
+                    </form>
+                </section>
             </div>
         </aside>
         <?php
@@ -882,6 +898,13 @@ if ( ! function_exists( 'nafcorp_app_handle_leads_bulk' ) ) {
             $notice = 'none_selected';
         } elseif ( 'csv' === $do ) {
             nafcorp_leads_send_csv( $ids, null );
+        } elseif ( 'delete' === $do ) {
+            // Kept in Recently deleted for 30 days.
+            $moved = 0;
+            foreach ( array_slice( $ids, 0, 200 ) as $lead_id ) {
+                $moved += nafcorp_trash_lead( $lead_id ) ? 1 : 0;
+            }
+            $notice = $moved ? 'leads_deleted' : 'error';
         } else {
             $notice = nafcorp_leads_set_status( $ids, $do ) ? 'leads_saved' : 'error';
         }
@@ -891,6 +914,28 @@ if ( ! function_exists( 'nafcorp_app_handle_leads_bulk' ) ) {
     }
 }
 add_action( 'admin_post_nafcorp_app_leads_bulk', 'nafcorp_app_handle_leads_bulk' );
+
+if ( ! function_exists( 'nafcorp_app_handle_lead_delete' ) ) {
+    /**
+     * Delete one lead (kept in Recently deleted for 30 days).
+     */
+    function nafcorp_app_handle_lead_delete() {
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_app_lead_delete' );
+
+        $lead_id = isset( $_POST['lead_id'] ) ? absint( $_POST['lead_id'] ) : 0;
+        $trash   = $lead_id ? nafcorp_trash_lead( $lead_id ) : 0;
+        $args    = nafcorp_leads_return_args();
+        unset( $args['lead'] );
+        $args['nafcorp_notice'] = $trash ? 'lead_deleted' : 'error';
+        if ( $trash ) {
+            $args['nafcorp_trash'] = $trash;
+        }
+        wp_safe_redirect( nafcorp_app_url( 'nafcorp-ai-intake-leads', $args ) );
+        exit;
+    }
+}
+add_action( 'admin_post_nafcorp_app_lead_delete', 'nafcorp_app_handle_lead_delete' );
 
 if ( ! function_exists( 'nafcorp_leads_add' ) ) {
     /**

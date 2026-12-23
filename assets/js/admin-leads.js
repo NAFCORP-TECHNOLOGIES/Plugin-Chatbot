@@ -109,6 +109,14 @@
 		} );
 	}
 
+	document.querySelectorAll( 'button[data-confirm]' ).forEach( function ( button ) {
+		button.addEventListener( 'click', function ( event ) {
+			if ( ! window.confirm( button.getAttribute( 'data-confirm' ) ) ) {
+				event.preventDefault();
+			}
+		} );
+	} );
+
 	document.querySelectorAll( 'form[data-confirm]' ).forEach( function ( form ) {
 		form.addEventListener( 'submit', function ( event ) {
 			if ( ! window.confirm( form.getAttribute( 'data-confirm' ) ) ) {

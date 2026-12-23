@@ -86,6 +86,10 @@ if ( ! function_exists( 'nafcorp_app_pages' ) ) {
                 'title'  => __( 'Email & logs', 'plug-chatbot' ),
                 'render' => 'nafcorp_app_render_email_logs',
             ),
+            'nafcorp-ai-intake-deleted'       => array(
+                'title'  => __( 'Recently deleted', 'plug-chatbot' ),
+                'render' => 'nafcorp_app_render_trash',
+            ),
         );
     }
 }
@@ -171,7 +175,7 @@ if ( ! function_exists( 'nafcorp_app_admin_assets' ) ) {
         wp_enqueue_style( 'nafcorp-admin-app', NAFCORP_AI_INTAKE_URL . 'assets/css/admin-app.css', array(), $ver );
 
         // "Are you sure?" for delete buttons on pages without their own script.
-        if ( in_array( nafcorp_app_current_page(), array( 'nafcorp-ai-intake-templates', 'nafcorp-ai-intake-site-settings', 'nafcorp-ai-intake-integrations' ), true ) ) {
+        if ( in_array( nafcorp_app_current_page(), array( 'nafcorp-ai-intake-templates', 'nafcorp-ai-intake-site-settings', 'nafcorp-ai-intake-integrations', 'nafcorp-ai-intake-deleted' ), true ) ) {
             wp_register_script( 'nafcorp-admin-confirm', false, array(), NAFCORP_AI_INTAKE_VERSION, true );
             wp_enqueue_script( 'nafcorp-admin-confirm' );
             wp_add_inline_script( 'nafcorp-admin-confirm', 'document.querySelectorAll("form[data-confirm]").forEach(function(f){f.addEventListener("submit",function(e){if(!window.confirm(f.getAttribute("data-confirm"))){e.preventDefault();}});});document.querySelectorAll("input[data-select-all]").forEach(function(i){i.addEventListener("focus",function(){i.select();});});' );
@@ -454,7 +458,14 @@ if ( ! function_exists( 'nafcorp_app_open_page' ) ) {
         <div class="wrap nafcorp-ui-wrap">
             <?php nafcorp_app_header( $current ); ?>
             <?php if ( isset( $messages[ $notice ] ) ) : ?>
-                <div class="notice notice-<?php echo esc_attr( $messages[ $notice ][0] ); ?> is-dismissible"><p><?php echo esc_html( $messages[ $notice ][1] ); ?></p></div>
+                <div class="notice notice-<?php echo esc_attr( $messages[ $notice ][0] ); ?> is-dismissible">
+                    <p>
+                        <?php echo esc_html( $messages[ $notice ][1] ); ?>
+                        <?php if ( ! empty( $messages[ $notice ][2] ) && is_array( $messages[ $notice ][2] ) ) : ?>
+                            <a class="nafcorp-ui-notice-link" href="<?php echo esc_url( $messages[ $notice ][2][0] ); ?>"><?php echo esc_html( $messages[ $notice ][2][1] ); ?></a>
+                        <?php endif; ?>
+                    </p>
+                </div>
             <?php endif; ?>
             <?php if ( ! nafcorp_saving_conversations() ) : ?>
                 <div class="notice notice-warning">
@@ -540,6 +551,7 @@ require_once __DIR__ . '/appointments-page.php';
 require_once __DIR__ . '/improve-page.php';
 require_once __DIR__ . '/integrations-page.php';
 require_once __DIR__ . '/playground-page.php';
+require_once __DIR__ . '/trash-page.php';
 
 /* ------------------------------------------------------------------ leads */
 

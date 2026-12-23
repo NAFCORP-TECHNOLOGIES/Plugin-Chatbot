@@ -73,8 +73,9 @@
 	}
 
 	// Our notices are toasts: they go away by themselves after 5 seconds.
+	// Errors and notices with a link (such as Undo) stay until closed.
 	document.querySelectorAll( '.nafcorp-ui-wrap > .notice' ).forEach( function ( notice ) {
-		if ( notice.classList.contains( 'notice-error' ) ) {
+		if ( notice.classList.contains( 'notice-error' ) || notice.querySelector( '.nafcorp-ui-notice-link' ) ) {
 			return;
 		}
 		window.setTimeout( function () {
