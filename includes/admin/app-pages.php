@@ -282,11 +282,74 @@ if ( ! function_exists( 'nafcorp_app_icon' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_kses_ui_allowed' ) ) {
+    /**
+     * Tags allowed when small pieces of page markup (icons, charts, pills) are
+     * printed with wp_kses(): normal post HTML plus the SVG tags these pages
+     * draw and the small inline forms some cards hold.
+     *
+     * @return array
+     */
+    function nafcorp_kses_ui_allowed() {
+        static $allowed = null;
+        if ( null === $allowed ) {
+            $paint   = array(
+                'class'             => true,
+                'fill'              => true,
+                'stroke'            => true,
+                'stroke-width'      => true,
+                'stroke-linecap'    => true,
+                'stroke-linejoin'   => true,
+                'stroke-dasharray'  => true,
+                'stroke-dashoffset' => true,
+                'opacity'           => true,
+                'transform'         => true,
+                'vector-effect'     => true,
+                'style'             => true,
+            );
+            $allowed = array_merge(
+                wp_kses_allowed_html( 'post' ),
+                array(
+                    'svg'            => array_merge(
+                        $paint,
+                        array(
+                            'width'               => true,
+                            'height'              => true,
+                            'viewbox'             => true,
+                            'preserveaspectratio' => true,
+                            'aria-hidden'         => true,
+                            'aria-label'          => true,
+                            'role'                => true,
+                            'focusable'           => true,
+                            'xmlns'               => true,
+                        )
+                    ),
+                    'g'              => $paint,
+                    'path'           => array_merge( $paint, array( 'd' => true ) ),
+                    'circle'         => array_merge( $paint, array( 'cx' => true, 'cy' => true, 'r' => true ) ),
+                    'rect'           => array_merge( $paint, array( 'x' => true, 'y' => true, 'width' => true, 'height' => true, 'rx' => true, 'ry' => true ) ),
+                    'line'           => array_merge( $paint, array( 'x1' => true, 'x2' => true, 'y1' => true, 'y2' => true ) ),
+                    'polyline'       => array_merge( $paint, array( 'points' => true ) ),
+                    'polygon'        => array_merge( $paint, array( 'points' => true ) ),
+                    'text'           => array_merge( $paint, array( 'x' => true, 'y' => true, 'dx' => true, 'dy' => true, 'text-anchor' => true, 'dominant-baseline' => true, 'font-size' => true ) ),
+                    'title'          => array(),
+                    'defs'           => array(),
+                    'lineargradient' => array( 'id' => true, 'x1' => true, 'x2' => true, 'y1' => true, 'y2' => true ),
+                    'stop'           => array( 'offset' => true, 'stop-color' => true, 'stop-opacity' => true ),
+                    'form'           => array( 'action' => true, 'method' => true, 'class' => true, 'id' => true ),
+                    'input'          => array( 'type' => true, 'name' => true, 'value' => true, 'id' => true, 'class' => true, 'min' => true, 'max' => true, 'step' => true, 'placeholder' => true, 'required' => true, 'checked' => true, 'disabled' => true, 'aria-label' => true ),
+                )
+            );
+        }
+        return $allowed;
+    }
+}
+
 if ( ! function_exists( 'nafcorp_app_card_head' ) ) {
     function nafcorp_app_card_head( $icon, $title, $subtitle = '', $link = '', $link_label = '', $tone = '' ) {
         ?>
         <div class="nafcorp-ui-card-head">
-            <span class="nafcorp-ui-card-icon<?php echo $tone ? ' is-' . esc_attr( $tone ) : ''; ?>" aria-hidden="true"><?php echo nafcorp_app_icon( $icon, 16 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?></span>
+            <span class="nafcorp-ui-card-icon<?php echo $tone ? ' is-' . esc_attr( $tone ) : ''; ?>" aria-hidden="true"><?php echo wp_kses( nafcorp_app_icon( $icon, 16 ), nafcorp_kses_ui_allowed() ); ?></span>
             <div>
                 <h2><?php echo esc_html( $title ); ?></h2>
                 <?php if ( $subtitle ) : ?>
@@ -310,14 +373,14 @@ if ( ! function_exists( 'nafcorp_app_stat_card' ) ) {
     function nafcorp_app_stat_card( $icon, $tone, $label, $value, $note = '', $visual = '' ) {
         ?>
         <div class="nafcorp-ui-card nafcorp-ui-stat <?php echo esc_attr( $tone ); ?><?php echo $visual ? ' has-visual' : ''; ?>">
-            <span class="nafcorp-ui-stat-icon <?php echo esc_attr( $tone ); ?>"><?php echo nafcorp_app_icon( $icon, 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?></span>
+            <span class="nafcorp-ui-stat-icon <?php echo esc_attr( $tone ); ?>"><?php echo wp_kses( nafcorp_app_icon( $icon, 18 ), nafcorp_kses_ui_allowed() ); ?></span>
             <div class="nafcorp-ui-stat-body">
                 <div class="nafcorp-ui-stat-label"><?php echo esc_html( $label ); ?></div>
-                <div class="nafcorp-ui-stat-value"><?php echo $value; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by the caller. ?></div>
-                <?php echo $note; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by the caller. ?>
+                <div class="nafcorp-ui-stat-value"><?php echo wp_kses( $value, nafcorp_kses_ui_allowed() ); ?></div>
+                <?php echo wp_kses( $note, nafcorp_kses_ui_allowed() ); ?>
             </div>
             <?php if ( $visual ) : ?>
-                <div class="nafcorp-ui-stat-visual" aria-hidden="true"><?php echo $visual; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numbers only, built by the caller. ?></div>
+                <div class="nafcorp-ui-stat-visual" aria-hidden="true"><?php echo wp_kses( $visual, nafcorp_kses_ui_allowed() ); ?></div>
             <?php endif; ?>
         </div>
         <?php

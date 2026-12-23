@@ -180,10 +180,10 @@ if ( ! function_exists( 'nafcorp_app_render_playground' ) ) {
                 <a class="nafcorp-ui-btn" href="<?php echo esc_url( $editor ); ?>"><?php esc_html_e( 'Edit in AI Builder', 'plug-chatbot' ); ?></a>
                 <span class="nafcorp-pg-spacer"></span>
                 <div class="nafcorp-pg-devices" role="group" aria-label="<?php esc_attr_e( 'Preview width', 'plug-chatbot' ); ?>">
-                    <button type="button" class="is-current" data-pg-device="desktop" aria-pressed="true"><?php echo nafcorp_app_icon( 'monitor', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Desktop', 'plug-chatbot' ); ?></button>
-                    <button type="button" data-pg-device="mobile" aria-pressed="false"><?php echo nafcorp_app_icon( 'phone-device', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Mobile', 'plug-chatbot' ); ?></button>
+                    <button type="button" class="is-current" data-pg-device="desktop" aria-pressed="true"><?php echo wp_kses( nafcorp_app_icon( 'monitor', 15 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Desktop', 'plug-chatbot' ); ?></button>
+                    <button type="button" data-pg-device="mobile" aria-pressed="false"><?php echo wp_kses( nafcorp_app_icon( 'phone-device', 15 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Mobile', 'plug-chatbot' ); ?></button>
                 </div>
-                <button type="button" class="nafcorp-ui-btn" data-pg-reset><?php echo nafcorp_app_icon( 'refresh', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Reset test', 'plug-chatbot' ); ?></button>
+                <button type="button" class="nafcorp-ui-btn" data-pg-reset><?php echo wp_kses( nafcorp_app_icon( 'refresh', 14 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Reset test', 'plug-chatbot' ); ?></button>
             </div>
             <p class="nafcorp-pg-note">
                 <?php
@@ -220,7 +220,7 @@ if ( ! function_exists( 'nafcorp_app_render_playground' ) ) {
                         <form class="nafcorp-pg-input" data-pg-form>
                             <label class="screen-reader-text" for="nafcorp-pg-message"><?php esc_html_e( 'Message', 'plug-chatbot' ); ?></label>
                             <input type="text" id="nafcorp-pg-message" maxlength="5000" autocomplete="off" placeholder="<?php esc_attr_e( 'Ask what a visitor would ask…', 'plug-chatbot' ); ?>">
-                            <button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary" aria-label="<?php esc_attr_e( 'Send', 'plug-chatbot' ); ?>"><?php echo nafcorp_app_icon( 'send', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?></button>
+                            <button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary" aria-label="<?php esc_attr_e( 'Send', 'plug-chatbot' ); ?>"><?php echo wp_kses( nafcorp_app_icon( 'send', 15 ), nafcorp_kses_ui_allowed() ); ?></button>
                         </form>
                     </div>
                 </section>
@@ -234,7 +234,7 @@ if ( ! function_exists( 'nafcorp_app_render_playground' ) ) {
                     <div class="nafcorp-pg-panel" id="nafcorp-pg-tests" role="tabpanel" aria-labelledby="nafcorp-pg-tab-tests">
                         <div class="nafcorp-pg-tests-head">
                             <p data-pg-summary></p>
-                            <button type="button" class="nafcorp-ui-btn nafcorp-ui-btn-primary" data-pg-run><?php echo nafcorp_app_icon( 'refresh', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <span><?php esc_html_e( 'Run all', 'plug-chatbot' ); ?></span></button>
+                            <button type="button" class="nafcorp-ui-btn nafcorp-ui-btn-primary" data-pg-run><?php echo wp_kses( nafcorp_app_icon( 'refresh', 14 ), nafcorp_kses_ui_allowed() ); ?> <span><?php esc_html_e( 'Run all', 'plug-chatbot' ); ?></span></button>
                         </div>
                         <p class="nafcorp-pg-help"><?php esc_html_e( 'Save the questions visitors ask most. After you change knowledge or settings, run them all to check the answers. Each run is a new chat.', 'plug-chatbot' ); ?></p>
                         <ul class="nafcorp-pg-tests" data-pg-tests></ul>

@@ -399,7 +399,7 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
             <div class="nafcorp-ld-toolbar">
                 <div class="nafcorp-ld-toolbar-left">
                     <details class="nafcorp-ld-filter">
-                        <summary><?php echo nafcorp_app_icon( 'filter', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Filters', 'plug-chatbot' ); ?><?php echo $active ? ' <b>' . esc_html( number_format_i18n( $active ) ) . '</b>' : ''; ?></summary>
+                        <summary><?php echo wp_kses( nafcorp_app_icon( 'filter', 14 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Filters', 'plug-chatbot' ); ?><?php echo $active ? ' <b>' . esc_html( number_format_i18n( $active ) ) . '</b>' : ''; ?></summary>
                         <form method="get" class="nafcorp-ld-menu nafcorp-ld-filter-menu">
                             <input type="hidden" name="page" value="<?php echo esc_attr( $slug ); ?>">
                             <input type="hidden" name="status" value="<?php echo esc_attr( $f['status'] ); ?>">
@@ -439,7 +439,7 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
                             <input type="hidden" name="<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( $value ); ?>">
                         <?php endforeach; ?>
                         <input type="hidden" name="page" value="<?php echo esc_attr( $slug ); ?>">
-                        <?php echo nafcorp_app_icon( 'search', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
+                        <?php echo wp_kses( nafcorp_app_icon( 'search', 14 ), nafcorp_kses_ui_allowed() ); ?>
                         <label class="screen-reader-text" for="nafcorp-lead-search"><?php esc_html_e( 'Search leads', 'plug-chatbot' ); ?></label>
                         <input type="search" id="nafcorp-lead-search" name="s" value="<?php echo esc_attr( $f['s'] ); ?>" placeholder="<?php esc_attr_e( 'Search name, email or phone…', 'plug-chatbot' ); ?>">
                     </form>
@@ -455,7 +455,7 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
 
                 <div class="nafcorp-ld-toolbar-right">
                     <details class="nafcorp-ld-add">
-                        <summary><?php echo nafcorp_app_icon( 'userPlus', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Add lead', 'plug-chatbot' ); ?></summary>
+                        <summary><?php echo wp_kses( nafcorp_app_icon( 'userPlus', 14 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Add lead', 'plug-chatbot' ); ?></summary>
                         <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="nafcorp-ld-menu nafcorp-ld-add-form">
                             <input type="hidden" name="action" value="nafcorp_app_lead_add">
                             <?php wp_nonce_field( 'nafcorp_app_lead_add' ); ?>
@@ -476,7 +476,7 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
                             <button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary"><?php esc_html_e( 'Add lead', 'plug-chatbot' ); ?></button>
                         </form>
                     </details>
-                    <a class="nafcorp-ui-btn" href="<?php echo esc_url( $csv ); ?>"><?php echo nafcorp_app_icon( 'download', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Export CSV', 'plug-chatbot' ); ?></a>
+                    <a class="nafcorp-ui-btn" href="<?php echo esc_url( $csv ); ?>"><?php echo wp_kses( nafcorp_app_icon( 'download', 14 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Export CSV', 'plug-chatbot' ); ?></a>
                 </div>
             </div>
 
@@ -487,10 +487,10 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
                     <input type="hidden" name="return_<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( $value ); ?>">
                 <?php endforeach; ?>
                 <span class="nafcorp-ld-bulk-count" data-leads-count aria-live="polite"><?php esc_html_e( 'Select leads to change them together', 'plug-chatbot' ); ?></span>
-                <button type="submit" name="do" value="qualified" class="nafcorp-ld-bulk-btn"><?php echo nafcorp_app_icon( 'checkCircle', 13 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Mark qualified', 'plug-chatbot' ); ?></button>
+                <button type="submit" name="do" value="qualified" class="nafcorp-ld-bulk-btn"><?php echo wp_kses( nafcorp_app_icon( 'checkCircle', 13 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Mark qualified', 'plug-chatbot' ); ?></button>
                 <button type="submit" name="do" value="not_qualified" class="nafcorp-ld-bulk-btn"><?php esc_html_e( 'Mark not qualified', 'plug-chatbot' ); ?></button>
                 <button type="submit" name="do" value="auto" class="nafcorp-ld-bulk-btn"><?php esc_html_e( 'Reset to automatic', 'plug-chatbot' ); ?></button>
-                <button type="submit" name="do" value="csv" class="nafcorp-ld-bulk-btn"><?php echo nafcorp_app_icon( 'download', 13 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Export selected', 'plug-chatbot' ); ?></button>
+                <button type="submit" name="do" value="csv" class="nafcorp-ld-bulk-btn"><?php echo wp_kses( nafcorp_app_icon( 'download', 13 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Export selected', 'plug-chatbot' ); ?></button>
                 <button type="button" class="nafcorp-ld-bulk-btn is-plain" data-leads-clear hidden><?php esc_html_e( 'Clear', 'plug-chatbot' ); ?></button>
             </form>
 
@@ -536,7 +536,7 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
                                             <a href="<?php echo esc_url( $detail_url ); ?>"><?php echo esc_html( '' !== $lead['name'] ? $lead['name'] : __( 'Unknown', 'plug-chatbot' ) ); ?></a>
                                         </div>
                                     </td>
-                                    <td class="nafcorp-ui-nowrap"><?php echo nafcorp_leads_band_pill( $lead ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside. ?></td>
+                                    <td class="nafcorp-ui-nowrap"><?php echo wp_kses( nafcorp_leads_band_pill( $lead ), nafcorp_kses_ui_allowed() ); ?></td>
                                     <td class="nafcorp-ld-muted"><?php echo '' !== $lead['email'] ? esc_html( $lead['email'] ) : '—'; ?></td>
                                     <td class="nafcorp-ld-muted nafcorp-ui-nowrap"><?php echo esc_html( '' !== $lead['phone'] ? $lead['phone'] : '—' ); ?></td>
                                     <td class="nafcorp-ui-nowrap"><span class="nafcorp-ld-chip is-<?php echo esc_attr( $lead['source'] ); ?>"><?php echo esc_html( $came_from[ $lead['source'] ] ?? $came_from['website'] ); ?></span></td>
@@ -549,7 +549,7 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
                                     </td>
                                     <td class="nafcorp-ld-muted nafcorp-ld-page" title="<?php echo esc_attr( $lead['source_url'] ); ?>"><?php echo esc_html( '' !== $lead['source_url'] ? nafcorp_app_path( $lead['source_url'] ) : '—' ); ?></td>
                                     <td class="nafcorp-ld-muted nafcorp-ui-nowrap" title="<?php echo esc_attr( nafcorp_app_when( $lead['created_at'] ) ); ?>"><?php echo esc_html( nafcorp_app_ago( $lead['created_at'] ) ); ?></td>
-                                    <td class="nafcorp-ui-nowrap"><?php echo nafcorp_leads_status_pill( $lead ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside. ?></td>
+                                    <td class="nafcorp-ui-nowrap"><?php echo wp_kses( nafcorp_leads_status_pill( $lead ), nafcorp_kses_ui_allowed() ); ?></td>
                                     <td class="nafcorp-ui-nowrap">
                                         <span class="nafcorp-ld-profile is-<?php echo esc_attr( 3 === $filled ? 'full' : ( $filled >= 2 ? 'part' : 'low' ) ); ?>"><i style="width:<?php echo esc_attr( (int) round( $filled / 3 * 100 ) ); ?>%"></i></span>
                                         <span class="nafcorp-ld-muted"><?php echo esc_html( $filled . '/3' ); ?></span>
@@ -635,7 +635,7 @@ if ( ! function_exists( 'nafcorp_leads_render_details' ) ) {
                 <span class="nafcorp-ld-avatar is-large is-<?php echo esc_attr( abs( crc32( (string) ( $lead['email'] ? $lead['email'] : $lead['id'] ) ) ) % 8 ); ?>" aria-hidden="true"><?php echo esc_html( nafcorp_leads_initials( $lead ) ); ?></span>
                 <div>
                     <h2 id="nafcorp-ld-title"><?php echo esc_html( $title ); ?></h2>
-                    <p><?php echo nafcorp_leads_status_pill( $lead ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside. ?> <?php echo nafcorp_leads_band_pill( $lead ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside. ?></p>
+                    <p><?php echo wp_kses( nafcorp_leads_status_pill( $lead ), nafcorp_kses_ui_allowed() ); ?> <?php echo wp_kses( nafcorp_leads_band_pill( $lead ), nafcorp_kses_ui_allowed() ); ?></p>
                 </div>
                 <a class="nafcorp-ld-close" href="<?php echo esc_url( $close_url ); ?>" data-leads-close-link aria-label="<?php esc_attr_e( 'Close', 'plug-chatbot' ); ?>">&times;</a>
             </header>
@@ -643,7 +643,7 @@ if ( ! function_exists( 'nafcorp_leads_render_details' ) ) {
             <div class="nafcorp-ld-drawer-body">
                 <dl class="nafcorp-ld-facts">
                     <?php foreach ( $facts_list as $label => $value ) : ?>
-                        <div><dt><?php echo esc_html( $label ); ?></dt><dd><?php echo $value; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?></dd></div>
+                        <div><dt><?php echo esc_html( $label ); ?></dt><dd><?php echo wp_kses( $value, nafcorp_kses_ui_allowed() ); ?></dd></div>
                     <?php endforeach; ?>
                 </dl>
 
@@ -663,7 +663,7 @@ if ( ! function_exists( 'nafcorp_leads_render_details' ) ) {
 
                 <section class="nafcorp-ld-section">
                     <h3><?php esc_html_e( 'Lead score', 'plug-chatbot' ); ?></h3>
-                    <p class="nafcorp-ld-score"><?php echo nafcorp_leads_band_pill( $lead ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside. ?>
+                    <p class="nafcorp-ld-score"><?php echo wp_kses( nafcorp_leads_band_pill( $lead ), nafcorp_kses_ui_allowed() ); ?>
                         <?php if ( '' !== (string) $lead['qualification'] ) : ?>
                             <span class="nafcorp-ld-muted"><?php esc_html_e( 'Set by your team.', 'plug-chatbot' ); ?></span>
                         <?php endif; ?>
@@ -724,7 +724,7 @@ if ( ! function_exists( 'nafcorp_leads_render_details' ) ) {
                                 <input type="hidden" name="return_<?php echo esc_attr( $k ); ?>" value="<?php echo esc_attr( $value ); ?>">
                             <?php endforeach; ?>
                             <?php wp_nonce_field( 'nafcorp_app_lead_forget' ); ?>
-                            <button type="submit" class="nafcorp-ui-btn nafcorp-ld-danger"><?php echo nafcorp_app_icon( 'trash', 13 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Forget this visitor', 'plug-chatbot' ); ?></button>
+                            <button type="submit" class="nafcorp-ui-btn nafcorp-ld-danger"><?php echo wp_kses( nafcorp_app_icon( 'trash', 13 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Forget this visitor', 'plug-chatbot' ); ?></button>
                         </form>
                     </section>
                 <?php endif; ?>

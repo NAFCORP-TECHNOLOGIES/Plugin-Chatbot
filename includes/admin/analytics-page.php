@@ -250,7 +250,7 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
                     <?php endforeach; ?>
                 </nav>
                 <details class="nafcorp-ui-custom-range"<?php echo 'custom' === $p['range'] ? ' open' : ''; ?>>
-                    <summary class="nafcorp-ui-btn<?php echo 'custom' === $p['range'] ? ' is-on' : ''; ?>"><?php echo nafcorp_app_icon( 'calendar', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?><?php esc_html_e( 'Custom dates', 'plug-chatbot' ); ?></summary>
+                    <summary class="nafcorp-ui-btn<?php echo 'custom' === $p['range'] ? ' is-on' : ''; ?>"><?php echo wp_kses( nafcorp_app_icon( 'calendar', 15 ), nafcorp_kses_ui_allowed() ); ?><?php esc_html_e( 'Custom dates', 'plug-chatbot' ); ?></summary>
                     <form method="get" class="nafcorp-ui-custom" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
                         <input type="hidden" name="page" value="<?php echo esc_attr( NAFCORP_AN_SLUG ); ?>">
                         <input type="hidden" name="range" value="custom">
@@ -291,16 +291,16 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
                             <option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $name ); ?></option>
                         <?php endforeach; ?>
                     </select>
-                    <button type="submit" class="nafcorp-ui-btn"><?php echo nafcorp_app_icon( 'download', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?><?php esc_html_e( 'Export CSV', 'plug-chatbot' ); ?></button>
+                    <button type="submit" class="nafcorp-ui-btn"><?php echo wp_kses( nafcorp_app_icon( 'download', 15 ), nafcorp_kses_ui_allowed() ); ?><?php esc_html_e( 'Export CSV', 'plug-chatbot' ); ?></button>
                 </form>
             </div>
         </section>
 
         <?php if ( in_array( 'range_limited', $p['notes'], true ) ) : ?>
-            <div class="nafcorp-ui-info"><?php echo nafcorp_app_icon( 'alertCircle', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?><span><?php esc_html_e( 'Analytics shows up to two years at a time, so the start date was moved.', 'plug-chatbot' ); ?></span></div>
+            <div class="nafcorp-ui-info"><?php echo wp_kses( nafcorp_app_icon( 'alertCircle', 15 ), nafcorp_kses_ui_allowed() ); ?><span><?php esc_html_e( 'Analytics shows up to two years at a time, so the start date was moved.', 'plug-chatbot' ); ?></span></div>
         <?php endif; ?>
         <?php if ( '' !== $bot ) : ?>
-            <div class="nafcorp-ui-info"><?php echo nafcorp_app_icon( 'alertCircle', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?><span><?php esc_html_e( 'Showing one chatbot. Chat button views and opens are counted for the whole site, so the funnel shows only with All chatbots.', 'plug-chatbot' ); ?></span></div>
+            <div class="nafcorp-ui-info"><?php echo wp_kses( nafcorp_app_icon( 'alertCircle', 15 ), nafcorp_kses_ui_allowed() ); ?><span><?php esc_html_e( 'Showing one chatbot. Chat button views and opens are counted for the whole site, so the funnel shows only with All chatbots.', 'plug-chatbot' ); ?></span></div>
         <?php endif; ?>
 
         <?php
@@ -413,7 +413,7 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
                     <div class="nafcorp-an-panel" role="tabpanel" id="nafcorp-an-trend-<?php echo esc_attr( $key ); ?>"<?php echo $first ? '' : ' data-nafcorp-hide'; ?>>
                         <p class="nafcorp-an-panel-title"><?php echo esc_html( $name ); ?></p>
                         <div class="nafcorp-an-chart" tabindex="0" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: metric name. */ __( '%s chart. Use the left and right arrow keys to read each point.', 'plug-chatbot' ), $name ) ); ?>" data-points="<?php echo esc_attr( wp_json_encode( nafcorp_an_chart_points( $d['series'][ $key ], $d['series_prev'][ $key ], $p ) ) ); ?>">
-                            <?php echo nafcorp_an_trend_chart( $d['series'][ $key ], $d['series_prev'][ $key ], $d['labels'], $name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numbers and escaped labels. ?>
+                            <?php echo wp_kses( nafcorp_an_trend_chart( $d['series'][ $key ], $d['series_prev'][ $key ], $d['labels'], $name ), nafcorp_kses_ui_allowed() ); ?>
                         </div>
                     </div>
                     <?php $first = false; ?>
@@ -579,14 +579,14 @@ if ( ! function_exists( 'nafcorp_an_render_csat' ) ) {
             <?php else : ?>
                 <div class="nafcorp-ui-columns is-three">
                     <div class="nafcorp-dash-csat-score">
-                        <?php echo nafcorp_dash_ring( (int) $csat['good_rate'], '#16803c', 72 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG built from numbers. ?>
+                        <?php echo wp_kses( nafcorp_dash_ring( (int) $csat['good_rate'], '#16803c', 72 ), nafcorp_kses_ui_allowed() ); ?>
                         <span>
                             <strong><?php echo esc_html( (int) $csat['good_rate'] . '%' ); ?></strong>
                             <?php
                             /* translators: %s: number of rated chats. */
                             echo esc_html( sprintf( _n( 'rated Good, from %s chat', 'rated Good, from %s chats', $csat['total'], 'plug-chatbot' ), nafcorp_app_number( $csat['total'] ) ) );
                             ?>
-                            <?php echo nafcorp_an_delta( $csat['good_rate'], $before['good_rate'], 'percent', 'up' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside. ?>
+                            <?php echo wp_kses( nafcorp_an_delta( $csat['good_rate'], $before['good_rate'], 'percent', 'up' ), nafcorp_kses_ui_allowed() ); ?>
                         </span>
                     </div>
                     <div>

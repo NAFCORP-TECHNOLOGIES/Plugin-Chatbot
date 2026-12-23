@@ -393,7 +393,7 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                     <div class="nafcorp-ib-updated">
                         <span data-inbox-updated><?php esc_html_e( 'Updated now', 'plug-chatbot' ); ?></span>
                         <a class="nafcorp-ib-icon-btn" href="<?php echo esc_url( $return ); ?>" title="<?php esc_attr_e( 'Refresh', 'plug-chatbot' ); ?>">
-                            <?php echo nafcorp_app_icon( 'refresh', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
+                            <?php echo wp_kses( nafcorp_app_icon( 'refresh', 15 ), nafcorp_kses_ui_allowed() ); ?>
                             <span class="screen-reader-text"><?php esc_html_e( 'Refresh', 'plug-chatbot' ); ?></span>
                         </a>
                     </div>
@@ -407,13 +407,13 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                     <input type="hidden" name="page" value="<?php echo esc_attr( NAFCORP_INBOX_SLUG ); ?>">
                     <input type="hidden" name="view" value="<?php echo esc_attr( $view ); ?>">
                     <div class="nafcorp-ib-search-box">
-                        <?php echo nafcorp_app_icon( 'search', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
+                        <?php echo wp_kses( nafcorp_app_icon( 'search', 15 ), nafcorp_kses_ui_allowed() ); ?>
                         <label class="screen-reader-text" for="nafcorp-conv-search"><?php esc_html_e( 'Search conversations', 'plug-chatbot' ); ?></label>
                         <input type="search" id="nafcorp-conv-search" name="s" value="<?php echo esc_attr( $filters['s'] ); ?>" placeholder="<?php esc_attr_e( 'Search name, email, phone, message', 'plug-chatbot' ); ?>">
                     </div>
                     <details class="nafcorp-ib-filter"<?php echo $filtered ? ' open' : ''; ?>>
                         <summary title="<?php esc_attr_e( 'Filter', 'plug-chatbot' ); ?>">
-                            <?php echo nafcorp_app_icon( 'filter', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
+                            <?php echo wp_kses( nafcorp_app_icon( 'filter', 14 ), nafcorp_kses_ui_allowed() ); ?>
                             <span class="screen-reader-text"><?php esc_html_e( 'Filter by priority, tag or agent', 'plug-chatbot' ); ?></span>
                             <?php if ( $filtered ) : ?>
                                 <i class="nafcorp-ib-dot" aria-hidden="true"></i>
@@ -497,7 +497,7 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                                             <span class="nafcorp-ib-item-pills">
                                                 <span class="nafcorp-ib-state <?php echo esc_attr( $state_class ); ?>">
                                                     <?php if ( 'is-ai' === $state_class ) : ?>
-                                                        <?php echo nafcorp_app_icon( 'sparkles', 11 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
+                                                        <?php echo wp_kses( nafcorp_app_icon( 'sparkles', 11 ), nafcorp_kses_ui_allowed() ); ?>
                                                     <?php endif; ?>
                                                     <?php echo esc_html( $state_label ); ?>
                                                 </span>
@@ -541,7 +541,7 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
             <?php if ( ! $conversation ) : ?>
                 <section class="nafcorp-ib-thread">
                     <div class="nafcorp-ib-empty is-center">
-                        <?php echo nafcorp_app_icon( 'messageCircle', 28 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
+                        <?php echo wp_kses( nafcorp_app_icon( 'messageCircle', 28 ), nafcorp_kses_ui_allowed() ); ?>
                         <strong><?php esc_html_e( 'Choose a conversation to read it.', 'plug-chatbot' ); ?></strong>
                     </div>
                 </section>
@@ -572,7 +572,7 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                         <div class="nafcorp-ib-thread-actions">
                             <?php if ( $is_team ) : ?>
                                 <?php nafcorp_inbox_action_form( 'return', $conv_id, $return ); ?>
-                                    <button type="submit" class="nafcorp-ib-btn"><?php echo nafcorp_app_icon( 'sparkles', 13 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Return to AI', 'plug-chatbot' ); ?></button>
+                                    <button type="submit" class="nafcorp-ib-btn"><?php echo wp_kses( nafcorp_app_icon( 'sparkles', 13 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Return to AI', 'plug-chatbot' ); ?></button>
                                 </form>
                             <?php else : ?>
                                 <?php nafcorp_inbox_action_form( 'takeover', $conv_id, $return ); ?>
@@ -584,7 +584,7 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                             </form>
                             <?php nafcorp_inbox_action_form( 'delete', $conv_id, nafcorp_inbox_url( $base_args ), 'nafcorp-ui-inline-form', __( 'Delete this conversation and its messages? This cannot be undone.', 'plug-chatbot' ) ); ?>
                                 <button type="submit" class="nafcorp-ib-icon-btn is-danger" title="<?php esc_attr_e( 'Delete', 'plug-chatbot' ); ?>">
-                                    <?php echo nafcorp_app_icon( 'trash', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
+                                    <?php echo wp_kses( nafcorp_app_icon( 'trash', 15 ), nafcorp_kses_ui_allowed() ); ?>
                                     <span class="screen-reader-text"><?php esc_html_e( 'Delete', 'plug-chatbot' ); ?></span>
                                 </button>
                             </form>
@@ -598,7 +598,7 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                             <?php endif; ?>
                         <?php endforeach; ?>
                         <details class="nafcorp-ib-tag-menu">
-                            <summary><?php echo nafcorp_app_icon( 'plus', 12 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php echo $on ? esc_html__( 'Edit tags', 'plug-chatbot' ) : esc_html__( 'Add tag', 'plug-chatbot' ); ?></summary>
+                            <summary><?php echo wp_kses( nafcorp_app_icon( 'plus', 12 ), nafcorp_kses_ui_allowed() ); ?> <?php echo $on ? esc_html__( 'Edit tags', 'plug-chatbot' ) : esc_html__( 'Add tag', 'plug-chatbot' ); ?></summary>
                             <div class="nafcorp-ib-tag-pop">
                                 <?php nafcorp_inbox_action_form( 'tags', $conv_id, $return, 'nafcorp-ui-tag-form' ); ?>
                                     <?php if ( $tags ) : ?>
@@ -632,14 +632,14 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
 
                     <?php nafcorp_inbox_action_form( 'reply', $conv_id, $return, 'nafcorp-ui-reply nafcorp-ib-composer' ); ?>
                         <?php if ( ! $is_team ) : ?>
-                            <p class="nafcorp-ui-reply-hint"><?php echo nafcorp_app_icon( 'sparkles', 13 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'This is an AI conversation. Sending a reply takes the chat over from the AI.', 'plug-chatbot' ); ?></p>
+                            <p class="nafcorp-ui-reply-hint"><?php echo wp_kses( nafcorp_app_icon( 'sparkles', 13 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'This is an AI conversation. Sending a reply takes the chat over from the AI.', 'plug-chatbot' ); ?></p>
                         <?php endif; ?>
                         <div class="nafcorp-ib-composer-box">
                             <label class="screen-reader-text" for="nafcorp-reply-body"><?php esc_html_e( 'Your reply', 'plug-chatbot' ); ?></label>
                             <textarea id="nafcorp-reply-body" name="body" rows="2" maxlength="<?php echo (int) NAFCORP_INBOX_REPLY_MAX; ?>" placeholder="<?php esc_attr_e( 'Write a reply. Type / for saved replies. Ctrl+Enter sends.', 'plug-chatbot' ); ?>" required></textarea>
                             <div class="nafcorp-ui-reply-bar">
                                 <div class="nafcorp-ui-saved-replies" data-saved-replies>
-                                    <button type="button" class="nafcorp-ib-btn is-quiet" aria-expanded="false" aria-controls="nafcorp-saved-list" data-saved-toggle><?php echo nafcorp_app_icon( 'zap', 13 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Saved replies', 'plug-chatbot' ); ?></button>
+                                    <button type="button" class="nafcorp-ib-btn is-quiet" aria-expanded="false" aria-controls="nafcorp-saved-list" data-saved-toggle><?php echo wp_kses( nafcorp_app_icon( 'zap', 13 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Saved replies', 'plug-chatbot' ); ?></button>
                                     <div class="nafcorp-ui-saved-menu" id="nafcorp-saved-list" hidden>
                                         <?php if ( ! $replies ) : ?>
                                             <p class="nafcorp-ui-help"><?php esc_html_e( 'No saved replies yet.', 'plug-chatbot' ); ?> <a href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-site-settings', array( 'tab' => 'replies' ) ) ); ?>"><?php esc_html_e( 'Add one', 'plug-chatbot' ); ?></a></p>
@@ -654,7 +654,7 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                                     </div>
                                 </div>
                                 <span class="nafcorp-ui-reply-status" data-reply-status role="status"></span>
-                                <button type="submit" class="nafcorp-ib-btn is-primary"><?php echo nafcorp_app_icon( 'send', 13 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Send', 'plug-chatbot' ); ?></button>
+                                <button type="submit" class="nafcorp-ib-btn is-primary"><?php echo wp_kses( nafcorp_app_icon( 'send', 13 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Send', 'plug-chatbot' ); ?></button>
                             </div>
                         </div>
                     </form>
@@ -728,14 +728,14 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
 
             <div class="nafcorp-ib-contact">
                 <?php if ( '' !== (string) $conversation['visitor_email'] ) : ?>
-                    <a class="nafcorp-ib-field" href="<?php echo esc_url( 'mailto:' . $conversation['visitor_email'] ); ?>"><?php echo nafcorp_app_icon( 'mail', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php echo esc_html( $conversation['visitor_email'] ); ?></a>
+                    <a class="nafcorp-ib-field" href="<?php echo esc_url( 'mailto:' . $conversation['visitor_email'] ); ?>"><?php echo wp_kses( nafcorp_app_icon( 'mail', 14 ), nafcorp_kses_ui_allowed() ); ?> <?php echo esc_html( $conversation['visitor_email'] ); ?></a>
                 <?php else : ?>
-                    <span class="nafcorp-ib-field is-empty"><?php echo nafcorp_app_icon( 'mail', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'No email address', 'plug-chatbot' ); ?></span>
+                    <span class="nafcorp-ib-field is-empty"><?php echo wp_kses( nafcorp_app_icon( 'mail', 14 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'No email address', 'plug-chatbot' ); ?></span>
                 <?php endif; ?>
                 <?php if ( '' !== (string) $conversation['visitor_phone'] ) : ?>
-                    <a class="nafcorp-ib-field" href="<?php echo esc_url( 'tel:' . preg_replace( '/[^0-9+]/', '', $conversation['visitor_phone'] ) ); ?>"><?php echo nafcorp_app_icon( 'phone', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php echo esc_html( $conversation['visitor_phone'] ); ?></a>
+                    <a class="nafcorp-ib-field" href="<?php echo esc_url( 'tel:' . preg_replace( '/[^0-9+]/', '', $conversation['visitor_phone'] ) ); ?>"><?php echo wp_kses( nafcorp_app_icon( 'phone', 14 ), nafcorp_kses_ui_allowed() ); ?> <?php echo esc_html( $conversation['visitor_phone'] ); ?></a>
                 <?php else : ?>
-                    <span class="nafcorp-ib-field is-empty"><?php echo nafcorp_app_icon( 'phone', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'No phone number', 'plug-chatbot' ); ?></span>
+                    <span class="nafcorp-ib-field is-empty"><?php echo wp_kses( nafcorp_app_icon( 'phone', 14 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'No phone number', 'plug-chatbot' ); ?></span>
                 <?php endif; ?>
             </div>
 
@@ -746,7 +746,7 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
 
             <?php if ( null !== $conversation['waiting_since'] && $is_open ) : ?>
                 <div class="nafcorp-ib-section is-note is-waiting">
-                    <span class="nafcorp-ib-label"><?php echo nafcorp_app_icon( 'clock', 13 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Waiting for a person', 'plug-chatbot' ); ?></span>
+                    <span class="nafcorp-ib-label"><?php echo wp_kses( nafcorp_app_icon( 'clock', 13 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Waiting for a person', 'plug-chatbot' ); ?></span>
                     <p>
                         <?php
                         /* translators: %s: how long ago. */
@@ -758,7 +758,7 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
 
             <?php if ( ! $is_team ) : ?>
                 <div class="nafcorp-ib-section is-note">
-                    <span class="nafcorp-ib-label is-brand"><?php echo nafcorp_app_icon( 'sparkles', 13 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Handled by the chatbot', 'plug-chatbot' ); ?></span>
+                    <span class="nafcorp-ib-label is-brand"><?php echo wp_kses( nafcorp_app_icon( 'sparkles', 13 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Handled by the chatbot', 'plug-chatbot' ); ?></span>
                     <p><?php esc_html_e( 'Nobody has taken this chat over, so the AI is answering.', 'plug-chatbot' ); ?></p>
                     <p class="nafcorp-ib-sub"><?php esc_html_e( 'Take over or send a reply to answer the visitor yourself. Then you can assign it and set the priority here.', 'plug-chatbot' ); ?></p>
                 </div>
@@ -790,9 +790,9 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
 
             <div class="nafcorp-ib-section" id="nafcorp-notes">
                 <div class="nafcorp-ib-heading">
-                    <span class="nafcorp-ib-label is-brand"><?php echo nafcorp_app_icon( 'lock', 13 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Private notes', 'plug-chatbot' ); ?></span>
+                    <span class="nafcorp-ib-label is-brand"><?php echo wp_kses( nafcorp_app_icon( 'lock', 13 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Private notes', 'plug-chatbot' ); ?></span>
                     <?php nafcorp_inbox_action_form( 'summary', $conv_id, $notes_return, 'nafcorp-ui-inline-form nafcorp-ui-summary-form' ); ?>
-                        <button type="submit" class="nafcorp-ib-link" title="<?php esc_attr_e( 'Let the AI read this chat and save a short summary for your team as a note.', 'plug-chatbot' ); ?>"><?php echo nafcorp_app_icon( 'sparkles', 12 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Write an AI summary', 'plug-chatbot' ); ?></button>
+                        <button type="submit" class="nafcorp-ib-link" title="<?php esc_attr_e( 'Let the AI read this chat and save a short summary for your team as a note.', 'plug-chatbot' ); ?>"><?php echo wp_kses( nafcorp_app_icon( 'sparkles', 12 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Write an AI summary', 'plug-chatbot' ); ?></button>
                     </form>
                 </div>
                 <p class="nafcorp-ib-sub"><?php esc_html_e( 'Only your team can see these notes. Customers never see them.', 'plug-chatbot' ); ?></p>

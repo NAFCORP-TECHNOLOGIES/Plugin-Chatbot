@@ -315,7 +315,7 @@ if ( ! function_exists( 'nafcorp_app_render_appointments' ) ) {
                         <input type="hidden" name="page" value="<?php echo esc_attr( $slug ); ?>">
                         <input type="hidden" name="tab" value="<?php echo esc_attr( $f['tab'] ); ?>">
                         <span class="nafcorp-ld-search">
-                            <?php echo nafcorp_app_icon( 'search', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
+                            <?php echo wp_kses( nafcorp_app_icon( 'search', 14 ), nafcorp_kses_ui_allowed() ); ?>
                             <label class="screen-reader-text" for="nafcorp-ap-search"><?php esc_html_e( 'Search appointments', 'plug-chatbot' ); ?></label>
                             <input type="search" id="nafcorp-ap-search" name="s" value="<?php echo esc_attr( $f['s'] ); ?>" placeholder="<?php esc_attr_e( 'Search name, email, phone, service or reference…', 'plug-chatbot' ); ?>">
                         </span>
@@ -336,7 +336,7 @@ if ( ! function_exists( 'nafcorp_app_render_appointments' ) ) {
                             <input type="hidden" name="return_<?php echo esc_attr( $k ); ?>" value="<?php echo esc_attr( $v ); ?>">
                         <?php endforeach; ?>
                         <?php wp_nonce_field( 'nafcorp_appt_csv' ); ?>
-                        <button type="submit" class="nafcorp-ui-btn" <?php disabled( 0, $total ); ?>><?php echo nafcorp_app_icon( 'download', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Download CSV', 'plug-chatbot' ); ?></button>
+                        <button type="submit" class="nafcorp-ui-btn" <?php disabled( 0, $total ); ?>><?php echo wp_kses( nafcorp_app_icon( 'download', 14 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Download CSV', 'plug-chatbot' ); ?></button>
                     </form>
                     <a class="nafcorp-ui-btn nafcorp-ui-btn-primary" href="<?php echo esc_url( nafcorp_app_url( $slug, array_merge( nafcorp_appt_page_args( $f ), array( 'new' => 1 ) ) ) ); ?>">+ <?php esc_html_e( 'Add appointment', 'plug-chatbot' ); ?></a>
                 </div>
@@ -508,14 +508,14 @@ if ( ! function_exists( 'nafcorp_appt_page_render_detail' ) ) {
             <div class="nafcorp-tk-head-actions">
                 <form method="post" action="<?php echo esc_url( $post ); ?>" data-confirm="<?php /* translators: %s: customer name. */ echo esc_attr( sprintf( __( 'Delete the appointment with %s? This cannot be undone. Nothing is sent to the customer.', 'plug-chatbot' ), $name ) ); ?>">
                     <?php nafcorp_appt_page_hidden( 'nafcorp_appt_delete', $id, $args ); ?>
-                    <button type="submit" class="nafcorp-ui-btn nafcorp-ld-danger" aria-label="<?php esc_attr_e( 'Delete appointment', 'plug-chatbot' ); ?>"><?php echo nafcorp_app_icon( 'trash', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?></button>
+                    <button type="submit" class="nafcorp-ui-btn nafcorp-ld-danger" aria-label="<?php esc_attr_e( 'Delete appointment', 'plug-chatbot' ); ?>"><?php echo wp_kses( nafcorp_app_icon( 'trash', 14 ), nafcorp_kses_ui_allowed() ); ?></button>
                 </form>
             </div>
         </header>
 
         <div class="nafcorp-tk-body">
             <div class="nafcorp-ap-when">
-                <?php echo nafcorp_app_icon( 'calendar', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
+                <?php echo wp_kses( nafcorp_app_icon( 'calendar', 18 ), nafcorp_kses_ui_allowed() ); ?>
                 <div>
                     <strong><?php echo esc_html( nafcorp_appt_page_day_title( $r['start_ts'], $a, $now ) ); ?></strong>
                     <span>

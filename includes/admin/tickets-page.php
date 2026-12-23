@@ -184,7 +184,7 @@ if ( ! function_exists( 'nafcorp_app_render_tickets' ) ) {
                     <input type="hidden" name="page" value="<?php echo esc_attr( $slug ); ?>">
                     <input type="hidden" name="tab" value="<?php echo esc_attr( $f['tab'] ); ?>">
                     <span class="nafcorp-ld-search">
-                        <?php echo nafcorp_app_icon( 'search', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
+                        <?php echo wp_kses( nafcorp_app_icon( 'search', 14 ), nafcorp_kses_ui_allowed() ); ?>
                         <label class="screen-reader-text" for="nafcorp-tk-search"><?php esc_html_e( 'Search tickets', 'plug-chatbot' ); ?></label>
                         <input type="search" id="nafcorp-tk-search" name="s" value="<?php echo esc_attr( $f['s'] ); ?>" placeholder="<?php esc_attr_e( 'Search name, email, phone or message…', 'plug-chatbot' ); ?>">
                     </span>
@@ -331,7 +331,7 @@ if ( ! function_exists( 'nafcorp_tickets_render_detail' ) ) {
                 </form>
                 <form method="post" action="<?php echo esc_url( $post ); ?>" data-confirm="<?php /* translators: %s: visitor name. */ echo esc_attr( sprintf( __( 'Delete the ticket from %s? The lead stays in Leads.', 'plug-chatbot' ), $name ) ); ?>">
                     <?php nafcorp_tickets_hidden( 'nafcorp_ticket_delete', $id, $args ); ?>
-                    <button type="submit" class="nafcorp-ui-btn nafcorp-ld-danger" aria-label="<?php esc_attr_e( 'Delete ticket', 'plug-chatbot' ); ?>"><?php echo nafcorp_app_icon( 'trash', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?></button>
+                    <button type="submit" class="nafcorp-ui-btn nafcorp-ld-danger" aria-label="<?php esc_attr_e( 'Delete ticket', 'plug-chatbot' ); ?>"><?php echo wp_kses( nafcorp_app_icon( 'trash', 14 ), nafcorp_kses_ui_allowed() ); ?></button>
                 </form>
             </div>
         </header>
@@ -371,7 +371,7 @@ if ( ! function_exists( 'nafcorp_tickets_render_detail' ) ) {
                 <div class="nafcorp-tk-card<?php echo $is_call ? ' is-call' : ''; ?>">
                     <?php if ( $is_call ) : ?>
                         <p class="nafcorp-tk-call">
-                            <?php echo nafcorp_app_icon( 'phone', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
+                            <?php echo wp_kses( nafcorp_app_icon( 'phone', 15 ), nafcorp_kses_ui_allowed() ); ?>
                             <?php if ( '' !== $t['visitor_phone'] ) : ?>
                                 <a href="<?php echo esc_url( 'tel:' . preg_replace( '/[^0-9+]/', '', $t['visitor_phone'] ) ); ?>"><?php echo esc_html( $t['visitor_phone'] ); ?></a>
                             <?php endif; ?>
@@ -449,7 +449,7 @@ if ( ! function_exists( 'nafcorp_tickets_render_detail' ) ) {
                         );
                         ?>
                     </span>
-                    <button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary"><?php echo nafcorp_app_icon( 'send', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?> <?php esc_html_e( 'Send reply', 'plug-chatbot' ); ?></button>
+                    <button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary"><?php echo wp_kses( nafcorp_app_icon( 'send', 14 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Send reply', 'plug-chatbot' ); ?></button>
                 </div>
             </form>
         </div>

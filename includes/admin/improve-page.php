@@ -99,7 +99,7 @@ if ( ! function_exists( 'nafcorp_app_render_improve' ) ) {
                             <li>
                                 <div class="nafcorp-im-row">
                                     <div>
-                                        <p class="nafcorp-im-q"><?php echo esc_html( $row['question'] ); ?> <?php echo $has ? $answered_pill : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?></p>
+                                        <p class="nafcorp-im-q"><?php echo esc_html( $row['question'] ); ?> <?php echo wp_kses( $has ? $answered_pill : '', nafcorp_kses_ui_allowed() ); ?></p>
                                         <small>
                                             <?php
                                             /* translators: 1: times asked, 2: date. */
@@ -125,7 +125,7 @@ if ( ! function_exists( 'nafcorp_app_render_improve' ) ) {
                         <?php foreach ( $unhelp as $row ) : ?>
                             <?php $has = '' !== $row['key'] ? ( $answers[ $row['key'] ] ?? null ) : null; ?>
                             <li>
-                                <p class="nafcorp-im-q"><?php echo esc_html( '' !== $row['question'] ? $row['question'] : __( '(no question)', 'plug-chatbot' ) ); ?> <?php echo $has ? $answered_pill : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?></p>
+                                <p class="nafcorp-im-q"><?php echo esc_html( '' !== $row['question'] ? $row['question'] : __( '(no question)', 'plug-chatbot' ) ); ?> <?php echo wp_kses( $has ? $answered_pill : '', nafcorp_kses_ui_allowed() ); ?></p>
                                 <blockquote class="nafcorp-im-reply"><?php echo esc_html( $row['reply'] ); ?></blockquote>
                                 <small>
                                     <?php

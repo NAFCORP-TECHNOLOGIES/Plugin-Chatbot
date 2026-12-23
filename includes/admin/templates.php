@@ -590,7 +590,7 @@ if ( ! function_exists( 'nafcorp_app_render_templates' ) ) {
                 ?>
                 <section class="nafcorp-ui-card nafcorp-ui-template<?php echo $is_active ? ' is-active' : ''; ?><?php echo $highlight === $id ? ' is-highlight' : ''; ?>" id="<?php echo esc_attr( $id ); ?>">
                     <div class="nafcorp-ui-template-head">
-                        <span class="nafcorp-ui-template-swatch" style="background: <?php echo esc_attr( sanitize_hex_color( $s['primary_color'] ) ? $s['primary_color'] : '#1DFF85' ); ?>" aria-hidden="true"><?php echo nafcorp_app_icon( 'messageCircle', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?></span>
+                        <span class="nafcorp-ui-template-swatch" style="background: <?php echo esc_attr( sanitize_hex_color( $s['primary_color'] ) ? $s['primary_color'] : '#1DFF85' ); ?>" aria-hidden="true"><?php echo wp_kses( nafcorp_app_icon( 'messageCircle', 18 ), nafcorp_kses_ui_allowed() ); ?></span>
                         <div>
                             <h2><?php echo esc_html( $template['name'] ); ?></h2>
                             <code><?php echo esc_html( $id ); ?></code>

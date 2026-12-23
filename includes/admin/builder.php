@@ -213,7 +213,7 @@ if ( ! function_exists( 'nafcorp_builder_card_open' ) ) {
         ?>
         <details class="nafcorp-ui-card nafcorp-ui-bcard" open>
             <summary class="nafcorp-ui-bcard-head">
-                <span class="nafcorp-ui-card-icon<?php echo $tone ? ' is-' . esc_attr( $tone ) : ''; ?>" aria-hidden="true"><?php echo nafcorp_app_icon( $icon, 16 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?></span>
+                <span class="nafcorp-ui-card-icon<?php echo $tone ? ' is-' . esc_attr( $tone ) : ''; ?>" aria-hidden="true"><?php echo wp_kses( nafcorp_app_icon( $icon, 16 ), nafcorp_kses_ui_allowed() ); ?></span>
                 <span class="nafcorp-ui-bcard-title"><strong><?php echo esc_html( $title ); ?></strong><?php if ( $text ) : ?><small><?php echo esc_html( $text ); ?></small><?php endif; ?></span>
                 <span class="nafcorp-ui-bcard-fold" aria-hidden="true"></span>
             </summary>
@@ -236,7 +236,7 @@ if ( ! function_exists( 'nafcorp_builder_switch' ) ) {
                 <?php if ( $text ) : ?><small><?php echo esc_html( $text ); ?></small><?php endif; ?>
             </span>
             <span class="nafcorp-ui-switch">
-                <input type="checkbox" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" value="1" <?php checked( $checked ); ?> <?php echo $attrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes from this file. ?>>
+                <input type="checkbox" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" value="1" <?php checked( $checked ); ?> <?php echo esc_attr( $attrs ); ?>>
                 <span aria-hidden="true"></span>
             </span>
         </div>
@@ -1848,7 +1848,7 @@ if ( ! function_exists( 'nafcorp_app_render_site_settings' ) ) {
             <nav class="nafcorp-ui-settings-nav" aria-label="<?php esc_attr_e( 'Settings sections', 'plug-chatbot' ); ?>">
                 <?php foreach ( $tabs as $key => $item ) : ?>
                     <a class="<?php echo $key === $tab ? 'is-active' : ''; ?>" href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-site-settings', array( 'tab' => $key ) ) ); ?>"<?php echo $key === $tab ? ' aria-current="page"' : ''; ?>>
-                        <?php echo nafcorp_app_icon( $item[0], 16 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup. ?>
+                        <?php echo wp_kses( nafcorp_app_icon( $item[0], 16 ), nafcorp_kses_ui_allowed() ); ?>
                         <span><?php echo esc_html( $item[1] ); ?></span>
                     </a>
                 <?php endforeach; ?>
