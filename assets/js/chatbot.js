@@ -1458,7 +1458,7 @@ function showTypingIndicator() {
                 }
             } catch (e) {}
         } else if (xhr && xhr.status === 429) {
-            message = 'Too many requests. Please wait.';
+            message = t('too_many', 'Too many requests. Please wait.');
         }
 
         if (window.console && typeof window.console.error === 'function') {
@@ -2043,18 +2043,18 @@ function showTypingIndicator() {
 
             // Very light validation to reduce server round-trips
             if (!name) {
-                alert('Please enter your name.');
+                alert(t('name_required', 'Please enter your name.'));
                 $('#nafcorp-vc-name').focus().css('border-color', '#ff3366');
                 return;
             }
             if (!email || !email.includes('@')) {
-                alert('Please enter a valid email.');
+                alert(t('email_required', 'Please enter a valid email.'));
                 $('#nafcorp-vc-email').focus().css('border-color', '#ff3366');
                 return;
             }
             const digits = phone.replace(/\D/g, '');
             if (phone && digits.length < 7) {
-                alert('Please enter a valid phone number or leave the field blank.');
+                alert(t('phone_invalid', 'Please enter a valid phone number or leave the field blank.'));
                 $('#nafcorp-vc-phone').focus().css('border-color', '#ff3366');
                 return;
             }
@@ -2095,7 +2095,7 @@ function showTypingIndicator() {
                         }
                     } catch (e) {}
                 } else if (xhr && xhr.status === 429) {
-                    message = 'Too many requests. Please wait.';
+                    message = t('too_many', 'Too many requests. Please wait.');
                 }
 
                 if (window.console && typeof window.console.error === 'function') {

@@ -187,7 +187,7 @@ if ( ! $nafcorp_pro_is_active ) :
         check_ajax_referer( 'nafcorp_chat_nonce', 'nonce' );
 
         if ( ! nafcorp_rate_limit_check( 'visitor_capture_submit', 10, 60 ) ) {
-            wp_send_json_error( [ 'error' => 'Too many requests. Please wait.' ], 429 );
+            wp_send_json_error( [ 'error' => __( 'Too many requests. Please wait.', 'plug-chatbot' ) ], 429 );
             return;
         }
 
@@ -195,14 +195,14 @@ if ( ! $nafcorp_pro_is_active ) :
         $email = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) )       : '';
         $phone = isset( $_POST['phone'] ) ? sanitize_text_field( wp_unslash( $_POST['phone'] ) )  : '';
 
-        if ( $name === '' )                          { wp_send_json_error( [ 'error' => 'Name is required.' ] ); return; }
-        if ( $email === '' || ! is_email( $email ) ) { wp_send_json_error( [ 'error' => 'Please provide a valid email address.' ] ); return; }
+        if ( $name === '' )                          { wp_send_json_error( [ 'error' => __( 'Name is required.', 'plug-chatbot' ) ] ); return; }
+        if ( $email === '' || ! is_email( $email ) ) { wp_send_json_error( [ 'error' => __( 'Please provide a valid email address.', 'plug-chatbot' ) ] ); return; }
 
         $phone_clean = '';
         if ( '' !== trim( $phone ) ) {
             $phone_clean = nafcorp_normalize_phone_number( $phone );
             if ( '' === $phone_clean ) {
-                wp_send_json_error( [ 'error' => 'Please enter a valid phone number or leave the field blank.' ] );
+                wp_send_json_error( [ 'error' => __( 'Please enter a valid phone number or leave the field blank.', 'plug-chatbot' ) ] );
                 return;
             }
         }
@@ -219,7 +219,7 @@ if ( ! $nafcorp_pro_is_active ) :
     function nafcorp_log_frontend_event() {
         $nonce = isset( $_POST['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['nonce'] ) ) : '';
         if ( ! $nonce || ( ! wp_verify_nonce( $nonce, 'nafcorp_chat_nonce' ) && ! wp_verify_nonce( $nonce, 'nafcorp_ai_nonce' ) ) ) {
-            wp_send_json_error( [ 'error' => 'Invalid nonce' ], 403 );
+            wp_send_json_error( [ 'error' => __( 'This page has expired. Please reload it and try again.', 'plug-chatbot' ) ], 403 );
             return;
         }
 
@@ -323,6 +323,10 @@ if ( ! function_exists( 'nafcorp_widget_strings' ) ) {
             'ending_chat'           => __( 'Ending chat.', 'plug-chatbot' ),
             'chat_not_ended'        => __( 'Chat could not be ended. Please try again.', 'plug-chatbot' ),
             'email_invalid'         => __( 'Please enter a valid email address or leave the field blank.', 'plug-chatbot' ),
+            'too_many'              => __( 'Too many requests. Please wait.', 'plug-chatbot' ),
+            'name_required'         => __( 'Please enter your name.', 'plug-chatbot' ),
+            'email_required'        => __( 'Please enter a valid email.', 'plug-chatbot' ),
+            'phone_invalid'         => __( 'Please enter a valid phone number or leave the field blank.', 'plug-chatbot' ),
             /* translators: %s: team member name. */
             'is_typing'             => __( '%s is typing…', 'plug-chatbot' ),
             'status_online'         => __( 'Online', 'plug-chatbot' ),

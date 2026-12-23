@@ -20,7 +20,7 @@ if ( ! $nafcorp_pro_is_active ) :
         check_ajax_referer( 'nafcorp_chat_nonce', 'nonce' );
 
         if ( ! nafcorp_rate_limit_check( 'chat_message' ) ) {
-            wp_send_json_error( [ 'error' => 'Too many requests. Please wait.' ], 429 );
+            wp_send_json_error( [ 'error' => __( 'Too many requests. Please wait.', 'plug-chatbot' ) ], 429 );
             return;
         }
 

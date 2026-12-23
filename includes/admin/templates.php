@@ -486,7 +486,7 @@ if ( ! function_exists( 'nafcorp_template_button' ) ) {
      */
     function nafcorp_template_button( $action, $id, $label, $class = '', $confirm = '' ) {
         ?>
-        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"<?php echo $confirm ? ' onsubmit="return confirm(' . esc_attr( wp_json_encode( $confirm ) ) . ');"' : ''; ?>>
+        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"<?php if ( $confirm ) : ?> data-confirm="<?php echo esc_attr( $confirm ); ?>"<?php endif; ?>>
             <input type="hidden" name="action" value="<?php echo esc_attr( $action ); ?>">
             <input type="hidden" name="template" value="<?php echo esc_attr( $id ); ?>">
             <?php wp_nonce_field( $action ); ?>

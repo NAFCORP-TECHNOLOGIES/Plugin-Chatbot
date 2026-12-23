@@ -1,2 +1,0 @@
-# Translation template placeholder
-wp i18n make-pot . languages/plug-chatbot.pot --slug=plug-chatbot

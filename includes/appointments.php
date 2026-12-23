@@ -817,14 +817,21 @@ if ( ! function_exists( 'nafcorp_appt_lock' ) ) {
      */
     function nafcorp_appt_lock( $template_id, $release = false ) {
         global $wpdb;
-        $name = 'nafcorp_appt_' . md5( $wpdb->prefix . '|' . $template_id );
+        $name  = 'nafcorp_appt_' . md5( $wpdb->prefix . '|' . $template_id );
+        $quiet = $wpdb->suppress_errors( true );
         if ( $release ) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
             $wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $name ) );
+            $wpdb->suppress_errors( $quiet );
             return true;
         }
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-        return '1' === (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $name ) );
+        $got = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $name ) );
+        $wpdb->suppress_errors( $quiet );
+        // Databases without named locks (such as SQLite) give no answer: book
+        // without the lock (the time is still checked again before saving)
+        // instead of refusing every booking.
+        return null === $got || '1' === (string) $got;
     }
 }
 

@@ -165,6 +165,13 @@ if ( ! function_exists( 'nafcorp_app_admin_assets' ) ) {
         $file = dirname( __DIR__, 2 ) . '/assets/css/admin-app.css';
         $ver  = NAFCORP_AI_INTAKE_VERSION . ( is_readable( $file ) ? '.' . filemtime( $file ) : '' );
         wp_enqueue_style( 'nafcorp-admin-app', NAFCORP_AI_INTAKE_URL . 'assets/css/admin-app.css', array(), $ver );
+
+        // "Are you sure?" for delete buttons on pages without their own script.
+        if ( in_array( nafcorp_app_current_page(), array( 'nafcorp-ai-intake-templates', 'nafcorp-ai-intake-site-settings' ), true ) ) {
+            wp_register_script( 'nafcorp-admin-confirm', false, array(), NAFCORP_AI_INTAKE_VERSION, true );
+            wp_enqueue_script( 'nafcorp-admin-confirm' );
+            wp_add_inline_script( 'nafcorp-admin-confirm', 'document.querySelectorAll("form[data-confirm]").forEach(function(f){f.addEventListener("submit",function(e){if(!window.confirm(f.getAttribute("data-confirm"))){e.preventDefault();}});});' );
+        }
     }
 }
 add_action( 'admin_enqueue_scripts', 'nafcorp_app_admin_assets' );

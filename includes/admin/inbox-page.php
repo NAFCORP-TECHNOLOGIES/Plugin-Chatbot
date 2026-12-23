@@ -1176,7 +1176,7 @@ if ( ! function_exists( 'nafcorp_inbox_settings_error' ) ) {
 if ( ! function_exists( 'nafcorp_inbox_settings_form' ) ) {
     function nafcorp_inbox_settings_form( $do, $class = '', $confirm = '' ) {
         ?>
-        <form method="post" class="<?php echo esc_attr( $class ); ?>" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"<?php echo '' !== $confirm ? ' onsubmit="return window.confirm(' . esc_attr( wp_json_encode( $confirm ) ) . ');"' : ''; ?>>
+        <form method="post" class="<?php echo esc_attr( $class ); ?>" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"<?php if ( '' !== $confirm ) : ?> data-confirm="<?php echo esc_attr( $confirm ); ?>"<?php endif; ?>>
             <input type="hidden" name="action" value="nafcorp_inbox_settings">
             <input type="hidden" name="do" value="<?php echo esc_attr( $do ); ?>">
             <?php wp_nonce_field( 'nafcorp_inbox_settings', 'nafcorp_inbox_settings_nonce' ); ?>

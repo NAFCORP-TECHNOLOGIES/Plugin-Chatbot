@@ -68,13 +68,13 @@ if ( ! function_exists( 'nafcorp_kb_require_admin_and_nonce' ) ) {
      */
     function nafcorp_kb_require_cap() {
         if ( ! current_user_can( 'manage_options' ) ) {
-            wp_send_json_error( array( 'error' => 'Unauthorized' ), 403 );
+            wp_send_json_error( array( 'error' => __( 'Unauthorized', 'plug-chatbot' ) ), 403 );
         }
     }
 
     function nafcorp_kb_require_admin_and_nonce() {
         if ( ! current_user_can( 'manage_options' ) ) {
-            wp_send_json_error( array( 'error' => 'Unauthorized' ), 403 );
+            wp_send_json_error( array( 'error' => __( 'Unauthorized', 'plug-chatbot' ) ), 403 );
         }
 
         check_ajax_referer( 'nafcorp_kb_nonce', 'nonce' );
@@ -137,7 +137,7 @@ if ( ! function_exists( 'nafcorp_kb_openai_get' ) ) {
         $host      = isset( $url_parts['host'] ) ? strtolower( (string) $url_parts['host'] ) : '';
 
         if ( 'https' !== $scheme || 'api.openai.com' !== $host ) {
-            return new WP_Error( 'nafcorp_invalid_remote_url', 'Unsupported OpenAI API URL.' );
+            return new WP_Error( 'nafcorp_invalid_remote_url', __( 'Unsupported OpenAI API URL.', 'plug-chatbot' ) );
         }
 
         $headers = array( 'Authorization' => 'Bearer ' . nafcorp_sanitize_api_key( $api_key ) );
@@ -167,7 +167,7 @@ if ( ! function_exists( 'nafcorp_kb_openai_delete' ) ) {
         $host      = isset( $url_parts['host'] ) ? strtolower( (string) $url_parts['host'] ) : '';
 
         if ( 'https' !== $scheme || 'api.openai.com' !== $host ) {
-            return new WP_Error( 'nafcorp_invalid_remote_url', 'Unsupported OpenAI API URL.' );
+            return new WP_Error( 'nafcorp_invalid_remote_url', __( 'Unsupported OpenAI API URL.', 'plug-chatbot' ) );
         }
 
         $headers = array( 'Authorization' => 'Bearer ' . nafcorp_sanitize_api_key( $api_key ) );

@@ -88,9 +88,9 @@ if ( ! function_exists( 'nafcorp_sse_feed' ) ) {
                 $state['final'] = $event['response'];
             } elseif ( 'response.failed' === $type ) {
                 $err            = $event['response']['error'] ?? array();
-                $state['error'] = is_array( $err ) && ! empty( $err['message'] ) ? (string) $err['message'] : 'The AI service could not finish the answer.';
+                $state['error'] = is_array( $err ) && ! empty( $err['message'] ) ? (string) $err['message'] : __( 'The AI service could not finish the answer.', 'plug-chatbot' );
             } elseif ( 'error' === $type ) {
-                $state['error'] = ! empty( $event['message'] ) ? (string) $event['message'] : ( ! empty( $event['error']['message'] ) ? (string) $event['error']['message'] : 'The AI service could not finish the answer.' );
+                $state['error'] = ! empty( $event['message'] ) ? (string) $event['message'] : ( ! empty( $event['error']['message'] ) ? (string) $event['error']['message'] : __( 'The AI service could not finish the answer.', 'plug-chatbot' ) );
             }
         }
     }
@@ -160,7 +160,7 @@ if ( ! function_exists( 'nafcorp_ai_responses_stream' ) ) {
                 $body = wp_json_encode( $state['final'] );
             } else {
                 $code = 502;
-                $body = wp_json_encode( array( 'error' => array( 'message' => $state['error'] ? $state['error'] : 'The AI service stopped before the answer was finished.' ) ) );
+                $body = wp_json_encode( array( 'error' => array( 'message' => $state['error'] ? $state['error'] : __( 'The AI service stopped before the answer was finished.', 'plug-chatbot' ) ) ) );
             }
         } else {
             $body = $raw;

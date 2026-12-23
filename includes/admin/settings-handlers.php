@@ -352,7 +352,7 @@ if ( ! $nafcorp_pro_is_active ) :
         check_ajax_referer( 'nafcorp_chat_nonce', 'nonce' );
 
         if ( ! nafcorp_rate_limit_check( 'reset_chat', 3, 300 ) ) {
-            wp_send_json_error( array( 'error' => 'Too many reset requests. Please try again later.' ), 429 );
+            wp_send_json_error( array( 'error' => __( 'Too many reset requests. Please try again later.', 'plug-chatbot' ) ), 429 );
             return;
         }
 
@@ -502,7 +502,7 @@ if ( ! $nafcorp_pro_is_active ) :
         if ( ! empty( $mail_failures ) ) {
             wp_send_json_success(
                 array(
-                    'message'       => 'Chat finalized, but some transcript emails could not be sent.',
+                    'message'       => __( 'Chat finalized, but some transcript emails could not be sent.', 'plug-chatbot' ),
                     // Count only: never send the admin addresses to the visitor.
                     'mail_failures' => count( $mail_failures ),
                     'reset'         => true,
@@ -515,7 +515,7 @@ if ( ! $nafcorp_pro_is_active ) :
 
         wp_send_json_success(
             array(
-                'message' => 'Chat finalized successfully.',
+                'message' => __( 'Chat finalized successfully.', 'plug-chatbot' ),
                 'reset'   => true,
                 'opening' => $opening,
                 'rate'    => $rate,
@@ -527,7 +527,7 @@ if ( ! $nafcorp_pro_is_active ) :
         check_ajax_referer( 'nafcorp_chat_nonce', 'nonce' );
 
         if ( ! nafcorp_rate_limit_check( 'export_chat', 5, 300 ) ) {
-            wp_send_json_error( array( 'error' => 'Too many export requests. Please try again later.' ), 429 );
+            wp_send_json_error( array( 'error' => __( 'Too many export requests. Please try again later.', 'plug-chatbot' ) ), 429 );
             return;
         }
 
@@ -554,7 +554,7 @@ if ( ! $nafcorp_pro_is_active ) :
         $method = strtoupper( sanitize_key( (string) $method ) );
 
         if ( ! in_array( $method, array( 'GET', 'POST', 'DELETE' ), true ) ) {
-            return new WP_Error( 'nafcorp_invalid_method', 'Unsupported request method.' );
+            return new WP_Error( 'nafcorp_invalid_method', __( 'Unsupported request method.', 'plug-chatbot' ) );
         }
 
         $url_parts     = wp_parse_url( (string) $url );
@@ -563,12 +563,12 @@ if ( ! $nafcorp_pro_is_active ) :
         $host          = isset( $url_parts['host'] ) ? strtolower( (string) $url_parts['host'] ) : '';
 
         if ( 'https' !== $scheme || ! in_array( $host, $allowed_hosts, true ) ) {
-            return new WP_Error( 'nafcorp_invalid_remote_url', 'Unsupported remote API URL.' );
+            return new WP_Error( 'nafcorp_invalid_remote_url', __( 'Unsupported remote API URL.', 'plug-chatbot' ) );
         }
 
         $api_key = nafcorp_sanitize_api_key( $api_key );
         if ( '' === $api_key ) {
-            return new WP_Error( 'nafcorp_missing_api_key', 'API key is not configured.' );
+            return new WP_Error( 'nafcorp_missing_api_key', __( 'API key is not configured.', 'plug-chatbot' ) );
         }
 
         $headers = array_merge(
@@ -669,7 +669,7 @@ if ( ! $nafcorp_pro_is_active ) :
 
     function nafcorp_kb_get_uploaded_file_data() {
         if ( empty( $_FILES['knowledge_file'] ) || ! is_array( $_FILES['knowledge_file'] ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- The caller ran check_ajax_referer(); the upload is validated field by field below.
-            return new WP_Error( 'nafcorp_no_upload', 'No file uploaded.' );
+            return new WP_Error( 'nafcorp_no_upload', __( 'No file uploaded.', 'plug-chatbot' ) );
         }
 
         $uploaded_file = $_FILES['knowledge_file']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- The caller ran check_ajax_referer(); the upload is validated field by field below.
@@ -704,15 +704,15 @@ if ( ! $nafcorp_pro_is_active ) :
         }
 
         if ( '' === $original_name || '' === $tmp_name ) {
-            return new WP_Error( 'nafcorp_missing_temp_file', 'Temporary upload file not found.' );
+            return new WP_Error( 'nafcorp_missing_temp_file', __( 'Temporary upload file not found.', 'plug-chatbot' ) );
         }
 
         if ( ! is_uploaded_file( $tmp_name ) ) {
-            return new WP_Error( 'nafcorp_invalid_upload', 'Invalid uploaded file.' );
+            return new WP_Error( 'nafcorp_invalid_upload', __( 'Invalid uploaded file.', 'plug-chatbot' ) );
         }
 
         if ( ! is_file( $tmp_name ) || ! is_readable( $tmp_name ) ) {
-            return new WP_Error( 'nafcorp_unreadable_upload', 'The uploaded file is not readable.' );
+            return new WP_Error( 'nafcorp_unreadable_upload', __( 'The uploaded file is not readable.', 'plug-chatbot' ) );
         }
 
         $allowed_mimes = array(
@@ -727,21 +727,21 @@ if ( ! $nafcorp_pro_is_active ) :
         $ext   = isset( $check['ext'] ) ? strtolower( (string) $check['ext'] ) : '';
 
         if ( '' === $ext || ! isset( $allowed_mimes[ $ext ] ) ) {
-            return new WP_Error( 'nafcorp_unsupported_upload', 'Unsupported file type.' );
+            return new WP_Error( 'nafcorp_unsupported_upload', __( 'Unsupported file type.', 'plug-chatbot' ) );
         }
 
         if ( $size <= 0 ) {
-            return new WP_Error( 'nafcorp_empty_upload', 'Uploaded file is empty.' );
+            return new WP_Error( 'nafcorp_empty_upload', __( 'Uploaded file is empty.', 'plug-chatbot' ) );
         }
 
         if ( $size > 10 * MB_IN_BYTES ) {
-            return new WP_Error( 'nafcorp_upload_too_large', 'File is too large. Maximum allowed size is 10 MB.' );
+            return new WP_Error( 'nafcorp_upload_too_large', __( 'File is too large. Maximum allowed size is 10 MB.', 'plug-chatbot' ) );
         }
 
         // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
         $content = file_get_contents( $tmp_name );
         if ( false === $content || '' === $content ) {
-            return new WP_Error( 'nafcorp_upload_read_failed', 'Failed to read uploaded file.' );
+            return new WP_Error( 'nafcorp_upload_read_failed', __( 'Failed to read uploaded file.', 'plug-chatbot' ) );
         }
 
         return array(
@@ -779,7 +779,7 @@ if ( ! $nafcorp_pro_is_active ) :
         if ( 'xai' === $provider ) {
             $management_key = nafcorp_get_xai_management_api_key_plain();
             if ( '' === $management_key ) {
-                wp_send_json_error( array( 'error' => 'Add the xAI Management API Key in Plug ChatBot → Settings before managing business files.' ) );
+                wp_send_json_error( array( 'error' => __( 'Add the xAI Management API Key in Plug ChatBot → Settings before managing business files.', 'plug-chatbot' ) ) );
                 return;
             }
 
@@ -797,7 +797,7 @@ if ( ! $nafcorp_pro_is_active ) :
                 );
 
                 if ( is_wp_error( $result ) ) {
-                    wp_send_json_error( array( 'error' => 'Grok Collections error: ' . sanitize_text_field( $result->get_error_message() ) ) );
+                    wp_send_json_error( array( 'error' => sprintf( /* translators: %s: error message from the AI service. */ __( 'Grok Collections error: %s', 'plug-chatbot' ), sanitize_text_field( $result->get_error_message() ) ) ) );
                     return;
                 }
 
@@ -834,7 +834,7 @@ if ( ! $nafcorp_pro_is_active ) :
         } else {
             $api_key = nafcorp_get_openai_api_key_plain();
             if ( '' === $api_key ) {
-                wp_send_json_error( array( 'error' => 'Connect your OpenAI API key in Plug ChatBot → Settings first.' ) );
+                wp_send_json_error( array( 'error' => __( 'Connect your OpenAI API key in Plug ChatBot → Settings first.', 'plug-chatbot' ) ) );
                 return;
             }
 
@@ -844,7 +844,7 @@ if ( ! $nafcorp_pro_is_active ) :
             while ( '' !== $url && $page_count < 20 ) {
                 $result = nafcorp_kb_response_data( nafcorp_kb_openai_get( $url, $api_key, true ) );
                 if ( is_wp_error( $result ) ) {
-                    wp_send_json_error( array( 'error' => 'OpenAI business file area error: ' . sanitize_text_field( $result->get_error_message() ) ) );
+                    wp_send_json_error( array( 'error' => sprintf( /* translators: %s: error message from the AI service. */ __( 'OpenAI business file area error: %s', 'plug-chatbot' ), sanitize_text_field( $result->get_error_message() ) ) ) );
                     return;
                 }
 
@@ -907,7 +907,7 @@ if ( ! $nafcorp_pro_is_active ) :
         }
 
         if ( ! in_array( $action_type_raw, array( 'create_new', 'select_existing' ), true ) ) {
-            wp_send_json_error( array( 'error' => 'Invalid action type.' ) );
+            wp_send_json_error( array( 'error' => __( 'Invalid action type.', 'plug-chatbot' ) ) );
             return;
         }
 
@@ -916,7 +916,7 @@ if ( ! $nafcorp_pro_is_active ) :
         if ( 'xai' === $provider ) {
             $management_key = nafcorp_get_xai_management_api_key_plain();
             if ( '' === $management_key ) {
-                wp_send_json_error( array( 'error' => 'Add the xAI Management API Key in Plug ChatBot → Settings before managing business files.' ) );
+                wp_send_json_error( array( 'error' => __( 'Add the xAI Management API Key in Plug ChatBot → Settings before managing business files.', 'plug-chatbot' ) ) );
                 return;
             }
 
@@ -936,13 +936,13 @@ if ( ! $nafcorp_pro_is_active ) :
                 );
 
                 if ( is_wp_error( $result ) ) {
-                    wp_send_json_error( array( 'error' => 'Could not create Grok Collection: ' . sanitize_text_field( $result->get_error_message() ) ) );
+                    wp_send_json_error( array( 'error' => sprintf( /* translators: %s: error message from the AI service. */ __( 'Could not create Grok Collection: %s', 'plug-chatbot' ), sanitize_text_field( $result->get_error_message() ) ) ) );
                     return;
                 }
 
                 $resource_id = nafcorp_validate_remote_resource_id( (string) ( $result['data']['collection_id'] ?? '' ) );
                 if ( '' === $resource_id ) {
-                    wp_send_json_error( array( 'error' => 'Grok did not return a valid business file area.' ) );
+                    wp_send_json_error( array( 'error' => __( 'Grok did not return a valid business file area.', 'plug-chatbot' ) ) );
                     return;
                 }
 
@@ -950,7 +950,7 @@ if ( ! $nafcorp_pro_is_active ) :
             } else {
                 $resource_id = nafcorp_validate_remote_resource_id( $resource_raw );
                 if ( '' === $resource_id ) {
-                    wp_send_json_error( array( 'error' => 'The selected Grok business file area could not be verified.' ) );
+                    wp_send_json_error( array( 'error' => __( 'The selected Grok business file area could not be verified.', 'plug-chatbot' ) ) );
                     return;
                 }
 
@@ -963,13 +963,13 @@ if ( ! $nafcorp_pro_is_active ) :
                 );
 
                 if ( is_wp_error( $result ) ) {
-                    wp_send_json_error( array( 'error' => 'Could not select Grok Collection: ' . sanitize_text_field( $result->get_error_message() ) ) );
+                    wp_send_json_error( array( 'error' => sprintf( /* translators: %s: error message from the AI service. */ __( 'Could not select Grok Collection: %s', 'plug-chatbot' ), sanitize_text_field( $result->get_error_message() ) ) ) );
                     return;
                 }
 
                 $verified_id = nafcorp_validate_remote_resource_id( (string) ( $result['data']['collection_id'] ?? '' ) );
                 if ( $verified_id !== $resource_id ) {
-                    wp_send_json_error( array( 'error' => 'Grok returned an unexpected business file area.' ) );
+                    wp_send_json_error( array( 'error' => __( 'Grok returned an unexpected business file area.', 'plug-chatbot' ) ) );
                     return;
                 }
 
@@ -981,7 +981,7 @@ if ( ! $nafcorp_pro_is_active ) :
         } else {
             $api_key = nafcorp_get_openai_api_key_plain();
             if ( '' === $api_key ) {
-                wp_send_json_error( array( 'error' => 'Connect your OpenAI API key in Plug ChatBot → Settings first.' ) );
+                wp_send_json_error( array( 'error' => __( 'Connect your OpenAI API key in Plug ChatBot → Settings first.', 'plug-chatbot' ) ) );
                 return;
             }
 
@@ -1002,13 +1002,13 @@ if ( ! $nafcorp_pro_is_active ) :
                 );
 
                 if ( is_wp_error( $result ) ) {
-                    wp_send_json_error( array( 'error' => 'Could not prepare the OpenAI business file area: ' . sanitize_text_field( $result->get_error_message() ) ) );
+                    wp_send_json_error( array( 'error' => sprintf( /* translators: %s: error message from the AI service. */ __( 'Could not prepare the OpenAI business file area: %s', 'plug-chatbot' ), sanitize_text_field( $result->get_error_message() ) ) ) );
                     return;
                 }
 
                 $resource_id = nafcorp_validate_remote_resource_id( (string) ( $result['data']['id'] ?? '' ) );
                 if ( '' === $resource_id ) {
-                    wp_send_json_error( array( 'error' => 'OpenAI did not return a valid business file area.' ) );
+                    wp_send_json_error( array( 'error' => __( 'OpenAI did not return a valid business file area.', 'plug-chatbot' ) ) );
                     return;
                 }
 
@@ -1016,7 +1016,7 @@ if ( ! $nafcorp_pro_is_active ) :
             } else {
                 $resource_id = nafcorp_validate_remote_resource_id( $resource_raw );
                 if ( '' === $resource_id ) {
-                    wp_send_json_error( array( 'error' => 'The selected OpenAI business file area could not be verified.' ) );
+                    wp_send_json_error( array( 'error' => __( 'The selected OpenAI business file area could not be verified.', 'plug-chatbot' ) ) );
                     return;
                 }
 
@@ -1029,13 +1029,13 @@ if ( ! $nafcorp_pro_is_active ) :
                 );
 
                 if ( is_wp_error( $result ) ) {
-                    wp_send_json_error( array( 'error' => 'Could not open the OpenAI business file area: ' . sanitize_text_field( $result->get_error_message() ) ) );
+                    wp_send_json_error( array( 'error' => sprintf( /* translators: %s: error message from the AI service. */ __( 'Could not open the OpenAI business file area: %s', 'plug-chatbot' ), sanitize_text_field( $result->get_error_message() ) ) ) );
                     return;
                 }
 
                 $verified_id = nafcorp_validate_remote_resource_id( (string) ( $result['data']['id'] ?? '' ) );
                 if ( $verified_id !== $resource_id ) {
-                    wp_send_json_error( array( 'error' => 'OpenAI returned an unexpected business file area.' ) );
+                    wp_send_json_error( array( 'error' => __( 'OpenAI returned an unexpected business file area.', 'plug-chatbot' ) ) );
                     return;
                 }
 
@@ -1088,12 +1088,12 @@ if ( ! $nafcorp_pro_is_active ) :
             $management_key = nafcorp_get_xai_management_api_key_plain();
 
             if ( '' === $api_key ) {
-                wp_send_json_error( array( 'error' => 'Connect your Grok API key in Plug ChatBot → Settings first.' ) );
+                wp_send_json_error( array( 'error' => __( 'Connect your Grok API key in Plug ChatBot → Settings first.', 'plug-chatbot' ) ) );
                 return;
             }
 
             if ( '' === $management_key ) {
-                wp_send_json_error( array( 'error' => 'Add the xAI Management API Key in Plug ChatBot → Settings before managing business files.' ) );
+                wp_send_json_error( array( 'error' => __( 'Add the xAI Management API Key in Plug ChatBot → Settings before managing business files.', 'plug-chatbot' ) ) );
                 return;
             }
 
@@ -1110,7 +1110,7 @@ if ( ! $nafcorp_pro_is_active ) :
 
                     $result = nafcorp_kb_response_data( nafcorp_kb_remote_request( $url, $management_key, 'GET' ) );
                     if ( is_wp_error( $result ) ) {
-                        wp_send_json_error( array( 'error' => 'Could not load the Grok business files: ' . sanitize_text_field( $result->get_error_message() ) ) );
+                        wp_send_json_error( array( 'error' => sprintf( /* translators: %s: error message from the AI service. */ __( 'Could not load the Grok business files: %s', 'plug-chatbot' ), sanitize_text_field( $result->get_error_message() ) ) ) );
                         return;
                     }
 
@@ -1169,7 +1169,7 @@ if ( ! $nafcorp_pro_is_active ) :
 
                     $result = nafcorp_kb_response_data( nafcorp_kb_remote_request( $url, $api_key, 'GET' ) );
                     if ( is_wp_error( $result ) ) {
-                        wp_send_json_error( array( 'error' => 'Could not load Grok files: ' . sanitize_text_field( $result->get_error_message() ) ) );
+                        wp_send_json_error( array( 'error' => sprintf( /* translators: %s: error message from the AI service. */ __( 'Could not load Grok files: %s', 'plug-chatbot' ), sanitize_text_field( $result->get_error_message() ) ) ) );
                         return;
                     }
 
@@ -1214,7 +1214,7 @@ if ( ! $nafcorp_pro_is_active ) :
         } else {
             $api_key = nafcorp_get_openai_api_key_plain();
             if ( '' === $api_key ) {
-                wp_send_json_error( array( 'error' => 'Connect your OpenAI API key in Plug ChatBot → Settings first.' ) );
+                wp_send_json_error( array( 'error' => __( 'Connect your OpenAI API key in Plug ChatBot → Settings first.', 'plug-chatbot' ) ) );
                 return;
             }
 
@@ -1225,7 +1225,7 @@ if ( ! $nafcorp_pro_is_active ) :
                 while ( '' !== $url && $page_count < 20 ) {
                     $result = nafcorp_kb_response_data( nafcorp_kb_openai_get( $url, $api_key, true ) );
                     if ( is_wp_error( $result ) ) {
-                        wp_send_json_error( array( 'error' => 'Could not load the OpenAI business files: ' . sanitize_text_field( $result->get_error_message() ) ) );
+                        wp_send_json_error( array( 'error' => sprintf( /* translators: %s: error message from the AI service. */ __( 'Could not load the OpenAI business files: %s', 'plug-chatbot' ), sanitize_text_field( $result->get_error_message() ) ) ) );
                         return;
                     }
 
@@ -1256,7 +1256,7 @@ if ( ! $nafcorp_pro_is_active ) :
                 while ( '' !== $url && $page_count < 20 ) {
                     $result = nafcorp_kb_response_data( nafcorp_kb_openai_get( $url, $api_key, false ) );
                     if ( is_wp_error( $result ) ) {
-                        wp_send_json_error( array( 'error' => 'Could not load OpenAI files: ' . sanitize_text_field( $result->get_error_message() ) ) );
+                        wp_send_json_error( array( 'error' => sprintf( /* translators: %s: error message from the AI service. */ __( 'Could not load OpenAI files: %s', 'plug-chatbot' ), sanitize_text_field( $result->get_error_message() ) ) ) );
                         return;
                     }
 
@@ -1373,16 +1373,16 @@ if ( ! $nafcorp_pro_is_active ) :
             $management_key = nafcorp_get_xai_management_api_key_plain();
 
             if ( '' === $api_key ) {
-                return new WP_Error( 'nafcorp_kb_upload', 'Connect your Grok API key in Plug ChatBot → Settings first.' );
+                return new WP_Error( 'nafcorp_kb_upload', __( 'Connect your Grok API key in Plug ChatBot → Settings first.', 'plug-chatbot' ) );
             }
 
             if ( '' === $management_key ) {
-                return new WP_Error( 'nafcorp_kb_upload', 'Add the xAI Management API Key in Plug ChatBot → Settings before uploading business files.' );
+                return new WP_Error( 'nafcorp_kb_upload', __( 'Add the xAI Management API Key in Plug ChatBot → Settings before uploading business files.', 'plug-chatbot' ) );
             }
 
             $collection_id = nafcorp_kb_get_xai_collection_id( true );
             if ( '' === $collection_id ) {
-                return new WP_Error( 'nafcorp_kb_upload', 'Could not prepare storage for Grok business files.' );
+                return new WP_Error( 'nafcorp_kb_upload', __( 'Could not prepare storage for Grok business files.', 'plug-chatbot' ) );
             }
 
             $upload_response = nafcorp_kb_remote_request(
@@ -1395,7 +1395,7 @@ if ( ! $nafcorp_pro_is_active ) :
             $upload_result = nafcorp_kb_response_data( $upload_response );
 
             if ( is_wp_error( $upload_result ) ) {
-                return new WP_Error( 'nafcorp_kb_upload', 'Grok upload error: ' . sanitize_text_field( $upload_result->get_error_message() ) );
+                return new WP_Error( 'nafcorp_kb_upload', sprintf( /* translators: %s: error message from the AI service. */ __( 'Grok upload error: %s', 'plug-chatbot' ), sanitize_text_field( $upload_result->get_error_message() ) ) );
             }
 
             $file_id = nafcorp_validate_remote_resource_id( (string) ( $upload_result['data']['id'] ?? '' ) );
@@ -1413,7 +1413,7 @@ if ( ! $nafcorp_pro_is_active ) :
 
             if ( is_wp_error( $attach_result ) ) {
                 nafcorp_kb_remote_request( 'https://api.x.ai/v1/files/' . rawurlencode( $file_id ), $api_key, 'DELETE' );
-                return new WP_Error( 'nafcorp_kb_upload', 'Could not prepare the file for Grok customer answers: ' . sanitize_text_field( $attach_result->get_error_message() ) );
+                return new WP_Error( 'nafcorp_kb_upload', sprintf( /* translators: %s: error message from the AI service. */ __( 'Could not prepare the file for Grok customer answers: %s', 'plug-chatbot' ), sanitize_text_field( $attach_result->get_error_message() ) ) );
             }
 
             $file_name   = sanitize_text_field( (string) ( $upload_result['data']['filename'] ?? $file_data['name'] ) );
@@ -1422,12 +1422,12 @@ if ( ! $nafcorp_pro_is_active ) :
             $api_key = nafcorp_get_openai_api_key_plain();
 
             if ( '' === $api_key ) {
-                return new WP_Error( 'nafcorp_kb_upload', 'Connect your OpenAI API key in Plug ChatBot → Settings first.' );
+                return new WP_Error( 'nafcorp_kb_upload', __( 'Connect your OpenAI API key in Plug ChatBot → Settings first.', 'plug-chatbot' ) );
             }
 
             $store_id = nafcorp_kb_get_vector_store_id( $api_key );
             if ( '' === $store_id ) {
-                return new WP_Error( 'nafcorp_kb_upload', 'Could not prepare storage for OpenAI business files.' );
+                return new WP_Error( 'nafcorp_kb_upload', __( 'Could not prepare storage for OpenAI business files.', 'plug-chatbot' ) );
             }
 
             $upload_result = nafcorp_kb_response_data(
@@ -1441,12 +1441,12 @@ if ( ! $nafcorp_pro_is_active ) :
             );
 
             if ( is_wp_error( $upload_result ) ) {
-                return new WP_Error( 'nafcorp_kb_upload', 'OpenAI upload error: ' . sanitize_text_field( $upload_result->get_error_message() ) );
+                return new WP_Error( 'nafcorp_kb_upload', sprintf( /* translators: %s: error message from the AI service. */ __( 'OpenAI upload error: %s', 'plug-chatbot' ), sanitize_text_field( $upload_result->get_error_message() ) ) );
             }
 
             $file_id = nafcorp_validate_remote_resource_id( (string) ( $upload_result['data']['id'] ?? '' ) );
             if ( '' === $file_id ) {
-                return new WP_Error( 'nafcorp_kb_upload', 'OpenAI did not return a valid file ID.' );
+                return new WP_Error( 'nafcorp_kb_upload', __( 'OpenAI did not return a valid file ID.', 'plug-chatbot' ) );
             }
 
             $attach_result = nafcorp_kb_response_data(
@@ -1461,7 +1461,7 @@ if ( ! $nafcorp_pro_is_active ) :
 
             if ( is_wp_error( $attach_result ) ) {
                 nafcorp_kb_openai_delete( 'https://api.openai.com/v1/files/' . rawurlencode( $file_id ), $api_key, false );
-                return new WP_Error( 'nafcorp_kb_upload', 'Could not prepare the file for OpenAI customer answers: ' . sanitize_text_field( $attach_result->get_error_message() ) );
+                return new WP_Error( 'nafcorp_kb_upload', sprintf( /* translators: %s: error message from the AI service. */ __( 'Could not prepare the file for OpenAI customer answers: %s', 'plug-chatbot' ), sanitize_text_field( $attach_result->get_error_message() ) ) );
             }
 
             $file_name  = sanitize_text_field( (string) ( $upload_result['data']['filename'] ?? $file_data['name'] ) );
@@ -1485,7 +1485,7 @@ if ( ! $nafcorp_pro_is_active ) :
         $file_id     = nafcorp_validate_remote_resource_id( $file_id_raw );
 
         if ( '' === $file_id ) {
-            wp_send_json_error( array( 'error' => 'Missing or invalid file ID.' ) );
+            wp_send_json_error( array( 'error' => __( 'Missing or invalid file ID.', 'plug-chatbot' ) ) );
             return;
         }
 
@@ -1493,13 +1493,13 @@ if ( ! $nafcorp_pro_is_active ) :
             $management_key = nafcorp_get_xai_management_api_key_plain();
 
             if ( '' === $management_key ) {
-                wp_send_json_error( array( 'error' => 'Add the xAI Management API Key in Plug ChatBot → Settings first.' ) );
+                wp_send_json_error( array( 'error' => __( 'Add the xAI Management API Key in Plug ChatBot → Settings first.', 'plug-chatbot' ) ) );
                 return;
             }
 
             $knowledge_id = nafcorp_kb_get_xai_collection_id( true );
             if ( '' === $knowledge_id ) {
-                wp_send_json_error( array( 'error' => 'Could not prepare storage for Grok business files.' ) );
+                wp_send_json_error( array( 'error' => __( 'Could not prepare storage for Grok business files.', 'plug-chatbot' ) ) );
                 return;
             }
 
@@ -1514,13 +1514,13 @@ if ( ! $nafcorp_pro_is_active ) :
             $api_key = nafcorp_get_openai_api_key_plain();
 
             if ( '' === $api_key ) {
-                wp_send_json_error( array( 'error' => 'Connect your OpenAI API key in Plug ChatBot → Settings first.' ) );
+                wp_send_json_error( array( 'error' => __( 'Connect your OpenAI API key in Plug ChatBot → Settings first.', 'plug-chatbot' ) ) );
                 return;
             }
 
             $knowledge_id = nafcorp_kb_get_vector_store_id( $api_key );
             if ( '' === $knowledge_id ) {
-                wp_send_json_error( array( 'error' => 'Could not prepare storage for OpenAI business files.' ) );
+                wp_send_json_error( array( 'error' => __( 'Could not prepare storage for OpenAI business files.', 'plug-chatbot' ) ) );
                 return;
             }
 
@@ -1536,7 +1536,7 @@ if ( ! $nafcorp_pro_is_active ) :
         }
 
         if ( is_wp_error( $result ) ) {
-            wp_send_json_error( array( 'error' => 'Could not use the file in customer answers: ' . sanitize_text_field( $result->get_error_message() ) ) );
+            wp_send_json_error( array( 'error' => sprintf( /* translators: %s: error message from the AI service. */ __( 'Could not use the file in customer answers: %s', 'plug-chatbot' ), sanitize_text_field( $result->get_error_message() ) ) ) );
             return;
         }
 
@@ -1554,14 +1554,14 @@ if ( ! $nafcorp_pro_is_active ) :
         $knowledge_id = nafcorp_get_provider_knowledge_id( $provider, $settings );
 
         if ( '' === $file_id || '' === $knowledge_id ) {
-            wp_send_json_error( array( 'error' => 'The selected file or its business knowledge storage is unavailable.' ) );
+            wp_send_json_error( array( 'error' => __( 'The selected file or its business knowledge storage is unavailable.', 'plug-chatbot' ) ) );
             return;
         }
 
         if ( 'xai' === $provider ) {
             $management_key = nafcorp_get_xai_management_api_key_plain();
             if ( '' === $management_key ) {
-                wp_send_json_error( array( 'error' => 'Add the xAI Management API Key in Plug ChatBot → Settings first.' ) );
+                wp_send_json_error( array( 'error' => __( 'Add the xAI Management API Key in Plug ChatBot → Settings first.', 'plug-chatbot' ) ) );
                 return;
             }
 
@@ -1584,11 +1584,11 @@ if ( ! $nafcorp_pro_is_active ) :
         }
 
         if ( is_wp_error( $result ) ) {
-            wp_send_json_error( array( 'error' => 'Could not stop using the file in customer answers: ' . sanitize_text_field( $result->get_error_message() ) ) );
+            wp_send_json_error( array( 'error' => sprintf( /* translators: %s: error message from the AI service. */ __( 'Could not stop using the file in customer answers: %s', 'plug-chatbot' ), sanitize_text_field( $result->get_error_message() ) ) ) );
             return;
         }
 
-        wp_send_json_success( array( 'message' => 'The file will no longer be used in customer answers.' ) );
+        wp_send_json_success( array( 'message' => __( 'The file will no longer be used in customer answers.', 'plug-chatbot' ) ) );
     }
 
     function nafcorp_kb_save_tool_toggles() {
@@ -1632,7 +1632,7 @@ if ( ! $nafcorp_pro_is_active ) :
         $knowledge_id = nafcorp_get_provider_knowledge_id( $provider, $settings );
 
         if ( '' === $file_id ) {
-            wp_send_json_error( array( 'error' => 'Missing or invalid file ID.' ) );
+            wp_send_json_error( array( 'error' => __( 'Missing or invalid file ID.', 'plug-chatbot' ) ) );
             return;
         }
 
@@ -1641,7 +1641,7 @@ if ( ! $nafcorp_pro_is_active ) :
             $management_key = nafcorp_get_xai_management_api_key_plain();
 
             if ( '' === $api_key ) {
-                wp_send_json_error( array( 'error' => 'Connect your Grok API key in Plug ChatBot → Settings first.' ) );
+                wp_send_json_error( array( 'error' => __( 'Connect your Grok API key in Plug ChatBot → Settings first.', 'plug-chatbot' ) ) );
                 return;
             }
 
@@ -1659,7 +1659,7 @@ if ( ! $nafcorp_pro_is_active ) :
         } else {
             $api_key = nafcorp_get_openai_api_key_plain();
             if ( '' === $api_key ) {
-                wp_send_json_error( array( 'error' => 'Connect your OpenAI API key in Plug ChatBot → Settings first.' ) );
+                wp_send_json_error( array( 'error' => __( 'Connect your OpenAI API key in Plug ChatBot → Settings first.', 'plug-chatbot' ) ) );
                 return;
             }
 
@@ -1677,11 +1677,11 @@ if ( ! $nafcorp_pro_is_active ) :
         }
 
         if ( is_wp_error( $result ) ) {
-            wp_send_json_error( array( 'error' => 'Could not delete the file: ' . sanitize_text_field( $result->get_error_message() ) ) );
+            wp_send_json_error( array( 'error' => sprintf( /* translators: %s: error message from the AI service. */ __( 'Could not delete the file: %s', 'plug-chatbot' ), sanitize_text_field( $result->get_error_message() ) ) ) );
             return;
         }
 
-        wp_send_json_success( array( 'message' => 'Deleted' ) );
+        wp_send_json_success( array( 'message' => __( 'Deleted', 'plug-chatbot' ) ) );
     }
 
 
