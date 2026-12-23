@@ -3,7 +3,7 @@ Contributors: nafcorptech
 Tags: chatbot, ai, openai, grok, xai
 Requires at least: 6.2
 Requires PHP: 7.4
-Tested up to: 7.1
+Tested up to: 7.2
 Stable tag: 2.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -30,6 +30,13 @@ Current capabilities include:
 * OpenAI-only extra content safety when OpenAI is the active provider
 * Live widget design preview
 * Brand colour, widget position, reply length, and usage protection controls
+* AI Builder with templates, a Playground to test answers, and an Improve answers page
+* Analytics page with trends, funnel, questions, team performance and visitor ratings
+* Appointments: visitors book a free day and time in the chat, and you accept, move or cancel bookings on the Appointments page
+* Tickets: "Leave a message" and "Request a call" when your team is offline, with email replies
+* Learn from your own pages and posts, and from other websites or sitemaps you add
+* Visitor ratings, suggested next questions, light or dark chat window, 14 visitor languages and answers shown while they are written
+* Optional PluginChatBot AI, to use the chatbot without an OpenAI key
 
 == External services ==
 
@@ -47,8 +54,8 @@ PluginChatBot receives:
 
 PluginChatBot does not keep chat messages or files itself; they go on to OpenAI as described below. Chats, leads and settings stay in WordPress. "Stop using PluginChatBot AI" removes the site's knowledge libraries on PluginChatBot's OpenAI account.
 
-* Privacy policy: https://pluginchatbot.com/legal/privacy-policy/
-* Terms of service: https://pluginchatbot.com/legal/terms-of-service/
+* Privacy policy: https://pluginchatbot.com/legal/privacy-policy
+* Terms of service: https://pluginchatbot.com/legal/terms-of-service
 
 = OpenAI =
 
@@ -66,6 +73,7 @@ OpenAI may receive:
 * When visitor memory is on and the visitor agreed: the newest chat messages, to note the visitor's name, preferred contact and what they asked about (sent with `store` off)
 * When the Store step is on: product names and prices from your WooCommerce store that match the visitor's question (links, images and stock data stay on your site)
 * Notes you type in "Write a Knowledge Page", to draft the page (sent with `store` off)
+* When appointments are on: your services and opening hours, the free times found for the visitor, and the name, email, phone and note the visitor gives to book
 
 Chat requests are sent with OpenAI's `store` option turned on, so OpenAI keeps the conversation on its side to continue it on the next message (OpenAI's own data-retention rules apply).
 
@@ -95,13 +103,17 @@ Service information:
 * Privacy policy: https://x.ai/legal/privacy-policy
 * Terms of service: https://x.ai/legal/terms-of-service
 
+= Websites you add under "Other websites" =
+
+Only when you add a website or sitemap in the AI Builder Knowledge step, when you click Refresh, or on the refresh schedule you chose for it (daily, weekly or monthly), your server requests that site's robots.txt, sitemap and pages, using the WordPress HTTP API. No data about your visitors is sent in these requests. Remove the website to stop them.
+
 = Email =
 
 When a visitor ends a chat, the transcript is emailed with your site's own email system (`wp_mail`) to the team addresses you set on the Email & logs page. If the visitor gave an email address, they get a copy too. Resetting a chat never sends email. Visitor copies are limited to 3 per visitor IP and 50 per site each day.
 
 = Data stored in WordPress =
 
-When "Save conversations and leads" is on (the default for new installs), the plugin stores each chat message, the page the chat started on, the visitor's browser language, the visitor's country when your host or CDN already provides it (such as Cloudflare's CF-IPCountry header; no lookup service is used), any name, email address and phone number the visitor shares, and any chat rating or answer feedback the visitor gives, in this site's own database. Nothing is sent to Plug ChatBot or NAFCORP. Older chat transcripts saved by earlier versions may also include the visitor's IP address. Daily counts (chat button shown, chat opened, conversations, leads) are kept without any personal details, for up to two years. A short-lived, HTTP-only browser cookie and WordPress transients maintain chatbot state for logged-out visitors, and the widget remembers in the browser session that it was already counted. The plugin does not start PHP sessions on frontend page loads. Saved conversations are deleted automatically after the number of days set on the Email & logs page (180 by default). Leads stay until you delete them or erase them with the WordPress personal data tools (Tools > Erase Personal Data), which also remove the visitor's conversations.
+When "Save conversations and leads" is on (the default for new installs), the plugin stores each chat message, the page the chat started on, the visitor's browser language, the visitor's country when your host or CDN already provides it (such as Cloudflare's CF-IPCountry header; no lookup service is used), any name, email address and phone number the visitor shares, and any chat rating or answer feedback the visitor gives, in this site's own database. When appointments are on, each booking stores the visitor's name, email address, phone number, note, the service and the time. Nothing is sent to Plug ChatBot or NAFCORP. Older chat transcripts saved by earlier versions may also include the visitor's IP address. Daily counts (chat button shown, chat opened, conversations, leads) are kept without any personal details, for up to two years. A short-lived, HTTP-only browser cookie and WordPress transients maintain chatbot state for logged-out visitors, and the widget remembers in the browser session that it was already counted. The plugin does not start PHP sessions on frontend page loads. Saved conversations are deleted automatically after the number of days set on the Email & logs page (180 by default). Leads stay until you delete them or erase them with the WordPress personal data tools (Tools > Erase Personal Data), which also remove the visitor's conversations.
 
 == Features ==
 
@@ -219,6 +231,8 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 * Learn from this site: the chatbot learns your published pages and posts (and WooCommerce products) as text files in its knowledge library. Updated pages are learned again, unpublished or deleted ones are forgotten, and you can leave any page out. Pages with a password, drafts and private pages are never used. AI Builder, step Knowledge.
 * Other websites: add a help centre, another site or a sitemap. The plugin reads up to 100 pages of that site (same site only, robots.txt and noindex respected, links followed two levels when there is no sitemap), you tick the pages the chatbot should learn, and it reads them again every day, week or month. If most pages fail on a refresh, nothing is changed. Up to 20 websites and 10 reads a day.
 * Improve answers page: questions the chatbot could not answer, answers marked not helpful and AI chats rated Bad for a wrong answer, from the last 30 days. Write the right answer once and it is added to the knowledge library (saving again replaces it). The Dashboard's "Add the answer" opens it for that question.
+* New Appointments (off by default, AI Builder step Behaviour): set services and their length, opening hours, time between bookings, how early and how far ahead visitors can book, and whether you approve each booking. Visitors see free days and times in the chat, tap a time, check the details and confirm; they can see, move or cancel their own bookings. A visitor can have up to 2 upcoming bookings.
+* New Appointments page: Upcoming, Waiting for OK, Past and Cancelled tabs, search, accept or decline, move to another time (with free times shown), mark completed or missed, cancel with a reason, a private note, add a booking by hand, and CSV export. The menu shows how many bookings wait for your OK.
 * New Analytics page: conversations, unique visitors, messages, leads, lead conversion, resolved by AI, helpful replies, handoffs, team reply time and time saved for today, yesterday, 7 to 365 days or your own dates, each compared with the period before. Adds a trend chart, the conversion funnel, results by chatbot and by page, top and unanswered questions, handoff reasons, team performance, visitor ratings (AI vs team, by team member) and tags, with short findings, a list of the chats behind each number and CSV export. Figures are worked out in your WordPress database; nothing is sent anywhere.
 * New Leads page: search, filter by status, mark Qualified or Not qualified, and download a CSV.
 * Chats saved by earlier versions are copied into the new pages automatically.

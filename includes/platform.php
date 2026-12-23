@@ -382,8 +382,8 @@ if ( ! function_exists( 'nafcorp_platform_render_card' ) ) {
 
             <p class="nafcorp-ui-platform-note">
                 <?php esc_html_e( 'With PluginChatBot AI, the messages, instructions and knowledge files your chatbot uses are sent to PluginChatBot and OpenAI to write replies. Chats, leads and settings stay in WordPress.', 'plug-chatbot' ); ?>
-                <a href="https://pluginchatbot.com/legal/privacy-policy/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Privacy', 'plug-chatbot' ); ?></a> ·
-                <a href="https://pluginchatbot.com/legal/terms-of-service/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Terms', 'plug-chatbot' ); ?></a>
+                <a href="https://pluginchatbot.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Privacy', 'plug-chatbot' ); ?></a> ·
+                <a href="https://pluginchatbot.com/legal/terms-of-service" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Terms', 'plug-chatbot' ); ?></a>
             </p>
         </div>
         <?php

@@ -7,7 +7,7 @@
 Plugin Name: Plug ChatBot
 Plugin URI: https://pluginchatbot.com/
 Description: Multi-provider AI chatbot for WordPress with OpenAI and Grok responses, visitor capture, transcripts, voice, and provider-specific knowledge bases.
- Version: 2.2.0
+Version: 2.2.0
 Requires at least: 6.2
 Requires PHP: 7.4
 Author: NAFCORP TECHNOLOGIES
