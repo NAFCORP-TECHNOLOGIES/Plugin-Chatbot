@@ -7757,3 +7757,330 @@ body:has(.nafcorp-ib) #wpcontent {
 	flex: 1;
 	padding-left: 6px;
 }
+
+/* ------------------------------------------------------------------ appointments */
+
+.nafcorp-ap-off {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 14px;
+	padding: 14px 18px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-left: 4px solid #3b7bea;
+	border-radius: var(--nafcorp-ui-radius);
+	background: var(--nafcorp-ui-card);
+}
+
+.nafcorp-ap-off.is-warn {
+	border-left-color: #e29a12;
+}
+
+.nafcorp-ap-off strong {
+	font-size: 14px;
+}
+
+.nafcorp-ap-off p {
+	margin: 4px 0 0;
+	color: var(--nafcorp-ui-muted);
+}
+
+.nafcorp-ap-summary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: stretch;
+	gap: 12px;
+	margin-bottom: 14px;
+}
+
+.nafcorp-ap-summary > div,
+.nafcorp-ap-summary > a {
+	display: grid;
+	gap: 2px;
+	min-width: 150px;
+	padding: 12px 16px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: var(--nafcorp-ui-radius);
+	background: var(--nafcorp-ui-card);
+	color: var(--nafcorp-ui-ink);
+	text-decoration: none;
+}
+
+.nafcorp-ap-summary > a:hover,
+.nafcorp-ap-summary > a:focus {
+	border-color: var(--nafcorp-ui-red);
+}
+
+.nafcorp-ap-summary span {
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.nafcorp-ap-summary strong {
+	font-size: 22px;
+	line-height: 1.2;
+}
+
+.nafcorp-ap-summary .is-attention strong {
+	color: #b06e00;
+}
+
+.nafcorp-ap-zone {
+	align-self: flex-end;
+	margin: 0 0 4px auto;
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+}
+
+.nafcorp-ap-tools {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+}
+
+.nafcorp-ap-tools form {
+	margin: 0;
+}
+
+.nafcorp-ap-list li.nafcorp-ap-day {
+	padding: 8px 14px;
+	background: var(--nafcorp-ui-ground);
+	color: var(--nafcorp-ui-muted);
+	font-size: 11.5px;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+}
+
+.nafcorp-ap-list .nafcorp-tk-row1 time {
+	color: var(--nafcorp-ui-ink);
+	font-weight: 600;
+}
+
+.nafcorp-tk-pill.is-booked { background: #e6f6ed; color: #17784a; }
+.nafcorp-tk-pill.is-done { background: #eef0f3; color: #3f4651; }
+.nafcorp-tk-pill.is-cancelled { background: #fdeceb; color: var(--nafcorp-ui-red); }
+.nafcorp-tk-pill.is-missed { background: #fff0e6; color: #a24a12; }
+
+.nafcorp-ap-when {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 14px 16px;
+	border-radius: 12px;
+	background: var(--nafcorp-ui-ground);
+}
+
+.nafcorp-ap-when svg {
+	flex: none;
+	color: var(--nafcorp-ui-red);
+}
+
+.nafcorp-ap-when div {
+	display: grid;
+	gap: 2px;
+}
+
+.nafcorp-ap-when strong {
+	font-size: 15px;
+}
+
+.nafcorp-ap-when span {
+	color: var(--nafcorp-ui-muted);
+	font-size: 13px;
+}
+
+.nafcorp-ap-ask {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 12px 16px;
+	border: 1px solid #f3d9a4;
+	border-radius: 12px;
+	background: #fffaf0;
+}
+
+.nafcorp-ap-ask p {
+	margin: 0;
+	font-weight: 600;
+}
+
+.nafcorp-ap-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 8px;
+}
+
+.nafcorp-ap-buttons form {
+	margin: 0;
+}
+
+.nafcorp-ap-reason,
+.nafcorp-ap-move {
+	margin: 0;
+}
+
+.nafcorp-ap-reason summary,
+.nafcorp-ap-move summary {
+	display: inline-flex;
+	list-style: none;
+	cursor: pointer;
+}
+
+.nafcorp-ap-reason summary::-webkit-details-marker,
+.nafcorp-ap-move summary::-webkit-details-marker {
+	display: none;
+}
+
+.nafcorp-ap-reason form {
+	display: grid;
+	gap: 6px;
+	min-width: 240px;
+	margin: 10px 0 0;
+	padding: 12px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 10px;
+	background: var(--nafcorp-ui-card);
+}
+
+.nafcorp-ap-reason label,
+.nafcorp-ap-form label,
+.nafcorp-ap-note label {
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.nafcorp-ap-reason form button {
+	justify-self: start;
+}
+
+.nafcorp-ap-move form {
+	display: grid;
+	gap: 10px;
+	margin-top: 10px;
+	padding: 14px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 12px;
+}
+
+.nafcorp-ap-move form > button {
+	justify-self: start;
+}
+
+.nafcorp-ap-form p,
+.nafcorp-ap-time p {
+	display: grid;
+	gap: 4px;
+	margin: 0;
+}
+
+.nafcorp-ap-form input[type=text],
+.nafcorp-ap-form input[type=email],
+.nafcorp-ap-form input[type=tel],
+.nafcorp-ap-form input[type=number],
+.nafcorp-ap-form input[type=date],
+.nafcorp-ap-form input[type=time],
+.nafcorp-ap-form select,
+.nafcorp-ap-form textarea,
+.nafcorp-ap-note textarea,
+.nafcorp-ap-reason input[type=text] {
+	width: 100%;
+	min-height: 36px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 9px;
+}
+
+.nafcorp-ap-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	gap: 12px;
+}
+
+.nafcorp-ap-time {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 200px));
+	gap: 12px;
+}
+
+.nafcorp-ap-chips {
+	grid-column: 1 / -1;
+}
+
+.nafcorp-ap-chips p {
+	margin: 0 0 6px;
+}
+
+.nafcorp-ap-chip-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.nafcorp-ap-chip {
+	padding: 5px 11px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 999px;
+	background: var(--nafcorp-ui-card);
+	color: var(--nafcorp-ui-ink);
+	font-size: 12.5px;
+	cursor: pointer;
+}
+
+.nafcorp-ap-chip:hover,
+.nafcorp-ap-chip:focus {
+	border-color: var(--nafcorp-ui-red);
+}
+
+.nafcorp-ap-chip.is-picked {
+	border-color: var(--nafcorp-ui-red);
+	background: var(--nafcorp-ui-red);
+	color: #fff;
+}
+
+.nafcorp-ap-note {
+	display: grid;
+	gap: 6px;
+	margin: 0;
+}
+
+.nafcorp-ap-note button {
+	justify-self: start;
+}
+
+.nafcorp-ap-footer {
+	padding-top: 12px;
+	border-top: 1px solid var(--nafcorp-ui-line);
+}
+
+@media (max-width: 600px) {
+	.nafcorp-ap-summary > div,
+	.nafcorp-ap-summary > a {
+		flex: 1 1 40%;
+		min-width: 0;
+	}
+
+	.nafcorp-ap-zone {
+		margin-left: 0;
+	}
+
+	.nafcorp-ap-time {
+		grid-template-columns: 1fr 1fr;
+	}
+
+	.nafcorp-ap-reason form {
+		min-width: 0;
+	}
+}
+
+.nafcorp-tk-head p.nafcorp-ap-sub {
+	display: block;
+	white-space: normal;
+}

@@ -42,6 +42,11 @@ if ( ! function_exists( 'nafcorp_app_pages' ) ) {
                 'render' => 'nafcorp_app_render_tickets',
                 'badge'  => 'nafcorp_tickets_waiting_count',
             ),
+            'nafcorp-ai-intake-appointments'  => array(
+                'title'  => __( 'Appointments', 'plug-chatbot' ),
+                'render' => 'nafcorp_app_render_appointments',
+                'badge'  => 'nafcorp_appt_waiting_count',
+            ),
             'nafcorp-ai-intake-leads'         => array(
                 'title'  => __( 'Leads', 'plug-chatbot' ),
                 'render' => 'nafcorp_app_render_leads',
@@ -445,6 +450,7 @@ require_once __DIR__ . '/builder.php';
 require_once __DIR__ . '/inbox-page.php';
 require_once __DIR__ . '/leads-page.php';
 require_once __DIR__ . '/tickets-page.php';
+require_once __DIR__ . '/appointments-page.php';
 require_once __DIR__ . '/improve-page.php';
 require_once __DIR__ . '/playground-page.php';
 
