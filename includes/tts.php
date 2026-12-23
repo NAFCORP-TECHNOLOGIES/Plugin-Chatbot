@@ -38,7 +38,6 @@ if ( ! function_exists( 'nafcorp_get_allowed_tts_voices' ) ) {
 /**
  * Visitor capture message parser.
  * Extracts name, email and phone from a single combined message.
- * Shared because pro uses the same capture flow.
  */
 if ( ! function_exists( 'nafcorp_parse_visitor_capture_message' ) ) {
     function nafcorp_parse_visitor_capture_message( $raw ) {
@@ -95,7 +94,6 @@ if ( ! function_exists( 'nafcorp_parse_visitor_capture_message' ) ) {
 
 /**
  * Build TTS audio URL consistently.
- * Shared because pro uses TTS too.
  */
 if ( ! function_exists( 'nafcorp_build_tts_audio_url' ) ) {
     function nafcorp_build_tts_audio_url( $text, $enable_tts, $api_key, $voice ) {
@@ -193,7 +191,6 @@ if ( ! function_exists( 'nafcorp_build_tts_audio_url' ) ) {
 
 /**
  * Generate TTS audio via OpenAI and save to uploads.
- * Shared because pro uses TTS too.
  */
 if ( ! function_exists( 'nafcorp_generate_tts' ) ) {
     function nafcorp_generate_tts( $text, $voice, $api_key ) {

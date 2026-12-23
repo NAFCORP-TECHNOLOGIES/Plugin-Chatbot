@@ -10,7 +10,6 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-if ( ! $nafcorp_pro_is_active ) :
 
     // ----------------------------------------------------------
     // Admin menu hooks
@@ -1685,4 +1684,3 @@ if ( ! $nafcorp_pro_is_active ) :
     }
 
 
-endif;

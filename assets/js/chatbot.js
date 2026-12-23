@@ -8,6 +8,10 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 
+function escAttr(text) {
+    return escapeHtml(text).replace(/"/g, '&quot;');
+}
+
 function safeUrl(url, fallback) {
     try {
         const u = new URL(String(url || ''), window.location.origin);
@@ -1177,7 +1181,7 @@ jQuery(document).ready(function($) {
         }
 
         const wrap = $('<div class="nafcorp-audio-fallback"></div>');
-        const btn = $('<button type="button" class="nafcorp-audio-play-btn">Play audio</button>');
+        const btn = $('<button type="button" class="nafcorp-audio-play-btn"></button>').text(t('play_audio', 'Play audio'));
 
         btn.on('click', function() {
             try {
@@ -1205,7 +1209,7 @@ jQuery(document).ready(function($) {
                 if (playPromise !== undefined) {
                     playPromise
                         .then(function() {
-                            btn.text('Playing...');
+                            btn.text(t('playing', 'Playing…'));
                             btn.prop('disabled', true);
                         })
                         .catch(function(err) {
@@ -1434,7 +1438,7 @@ function showTypingIndicator() {
     addMessage(
         (response.data && response.data.error)
             ? response.data.error
-            : 'An error occurred. Please try again.',
+            : t('error_generic', 'An error occurred. Please try again.'),
         'system'
     );
 })
@@ -1446,7 +1450,7 @@ function showTypingIndicator() {
         isSending = false;
         dropStream();
 
-        let message = 'An error occurred. Please try again later.';
+        let message = t('error_later', 'An error occurred. Please try again later.');
 
         if (xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.error) {
             message = xhr.responseJSON.data.error;
@@ -2017,20 +2021,20 @@ function showTypingIndicator() {
     // Create modal (only when enabled + form mode)
     if (visitorCaptureEnabled && visitorCaptureMode === 'form') {
         visitorCaptureModal = $(
-            `<div class="nafcorp-visitor-capture-modal" role="dialog" aria-label="Visitor details form" aria-modal="true">
-                <h4 style="margin:0 0 10px; color:#1DFF85; font-family:'Outfit', sans-serif;">Visitor Details</h4>
+            `<div class="nafcorp-visitor-capture-modal" role="dialog" aria-label="${escAttr(t('visitor_details_form', 'Visitor details form'))}" aria-modal="true">
+                <h4 style="margin:0 0 10px; color:#1DFF85; font-family:'Outfit', sans-serif;">${escapeHtml(t('visitor_details', 'Visitor Details'))}</h4>
                 <p style="color:#888; font-size:12px; margin-bottom:16px; line-height:1.4;">${escapeHtml(visitorCapturePrompt)}</p>
-                <input type="text" id="nafcorp-vc-name" placeholder="Your name" 
+                <input type="text" id="nafcorp-vc-name" placeholder="${escAttr(t('your_name', 'Your name'))}" 
                        style="width:100%; padding:12px; background:#111; border:1px solid #333; border-radius:50px; color:#fff; margin-bottom:12px; text-align:center; outline:none; font-family:'Outfit', sans-serif;">
 
-                <input type="email" id="nafcorp-vc-email" placeholder="Email address" 
+                <input type="email" id="nafcorp-vc-email" placeholder="${escAttr(t('email_address', 'Email address'))}" 
                        style="width:100%; padding:12px; background:#111; border:1px solid #333; border-radius:50px; color:#fff; margin-bottom:12px; text-align:center; outline:none; font-family:'Outfit', sans-serif;">
 
-                <input type="tel" id="nafcorp-vc-phone" placeholder="Phone number (optional)" 
+                <input type="tel" id="nafcorp-vc-phone" placeholder="${escAttr(t('phone_number_optional', 'Phone number (optional)'))}" 
                        style="width:100%; padding:12px; background:#111; border:1px solid #333; border-radius:50px; color:#fff; margin-bottom:18px; text-align:center; outline:none; font-family:'Outfit', sans-serif;">
 
                 <div style="display:flex; gap:10px; justify-content:center;">
-                    <button class="nafcorp-modal-btn confirm" style="padding:10px 20px; background:#1DFF85; border:none; border-radius:50px; color:#000; font-weight:600; cursor:pointer; font-size:13px; transition:all 0.3s ease;">Submit</button>
+                    <button class="nafcorp-modal-btn confirm" style="padding:10px 20px; background:#1DFF85; border:none; border-radius:50px; color:#000; font-weight:600; cursor:pointer; font-size:13px; transition:all 0.3s ease;">${escapeHtml(t('submit', 'Submit'))}</button>
                 </div>
             </div>`
         );
@@ -2075,7 +2079,7 @@ function showTypingIndicator() {
                     // Friendly confirmation, then user can start messaging.
                     addMessage("Perfect — thank you! Please go ahead and let me know how I can help you today.", 'bot');
                 } else {
-                    const err = (resp && resp.data && resp.data.error) ? resp.data.error : 'Could not save your details. Please try again.';
+                    const err = (resp && resp.data && resp.data.error) ? resp.data.error : t('details_failed', 'Could not save your details. Please try again.');
                     alert(err);
                     showVisitorCaptureModal();
                 }
@@ -2083,7 +2087,7 @@ function showTypingIndicator() {
             .fail(function(xhr) {
                 visitorCaptureModal.find('button').prop('disabled', false);
 
-                let message = 'Connection error. Please try again.';
+                let message = t('connection_error', 'Connection error. Please try again.');
 
                 if (xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.error) {
                     message = xhr.responseJSON.data.error;
@@ -2115,9 +2119,9 @@ function showTypingIndicator() {
     // 1. Create and Append Modal
     const emailModal = $(`
         <div class="nafcorp-email-modal">
-            <h4 style="margin:0 0 10px; color:#1DFF85; font-family:'Outfit', sans-serif;">Chat Transcript</h4>
+            <h4 style="margin:0 0 10px; color:#1DFF85; font-family:'Outfit', sans-serif;">${escapeHtml(t('chat_transcript', 'Chat Transcript'))}</h4>
             <p style="color:#888; font-size:12px; margin-bottom:18px; line-height:1.4;">
-                Enter your email address if you want a copy of this conversation. A transcript will also be sent to the configured admin email addresses.
+                ${escapeHtml(t('transcript_help', 'Enter your email address if you want a copy of this conversation. A copy may also go to the business.'))}
             </p>
 
             <input
@@ -2128,8 +2132,8 @@ function showTypingIndicator() {
             />
 
             <div style="display:flex; gap:10px; justify-content:center;">
-                <button class="nafcorp-modal-btn confirm" style="padding:10px 20px; background:#1DFF85; border:none; border-radius:50px; color:#000; font-weight:600; cursor:pointer; font-size:13px; transition:all 0.3s;">Send Now</button>
-                <button class="nafcorp-modal-btn cancel" style="padding:10px 20px; background:transparent; border:1px solid #444; border-radius:50px; color:#fff; cursor:pointer; font-size:13px; transition:all 0.3s;">Cancel</button>
+                <button class="nafcorp-modal-btn confirm" style="padding:10px 20px; background:#1DFF85; border:none; border-radius:50px; color:#000; font-weight:600; cursor:pointer; font-size:13px; transition:all 0.3s;">${escapeHtml(t('send_now', 'Send Now'))}</button>
+                <button class="nafcorp-modal-btn cancel" style="padding:10px 20px; background:transparent; border:1px solid #444; border-radius:50px; color:#fff; cursor:pointer; font-size:13px; transition:all 0.3s;">${escapeHtml(t('cancel', 'Cancel'))}</button>
             </div>
         </div>
     `);

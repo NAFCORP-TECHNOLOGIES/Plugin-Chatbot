@@ -59,7 +59,7 @@ add_action( 'update_option_nafcorp_ai_intake_settings', 'nafcorp_clear_kb_connec
 // ============================================
 
 /**
- * Shared KB helper — always available so pro can call them too.
+ * Shared knowledge helper.
  */
 if ( ! function_exists( 'nafcorp_kb_require_admin_and_nonce' ) ) {
     /**

@@ -10,7 +10,6 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-if ( ! $nafcorp_pro_is_active ) :
 
     add_action( 'admin_menu',         'nafcorp_app_register_menu' );
     add_action( 'wp_enqueue_scripts', 'nafcorp_ai_intake_enqueue_scripts' );
@@ -272,7 +271,6 @@ if ( ! $nafcorp_pro_is_active ) :
         }
     }
 
-endif;
 
 if ( ! function_exists( 'nafcorp_widget_strings' ) ) {
     /**
@@ -323,6 +321,13 @@ if ( ! function_exists( 'nafcorp_widget_strings' ) ) {
             'ending_chat'           => __( 'Ending chat.', 'plug-chatbot' ),
             'chat_not_ended'        => __( 'Chat could not be ended. Please try again.', 'plug-chatbot' ),
             'email_invalid'         => __( 'Please enter a valid email address or leave the field blank.', 'plug-chatbot' ),
+            'error_generic'         => __( 'An error occurred. Please try again.', 'plug-chatbot' ),
+            'error_later'           => __( 'An error occurred. Please try again later.', 'plug-chatbot' ),
+            'details_failed'        => __( 'Could not save your details. Please try again.', 'plug-chatbot' ),
+            'connection_error'      => __( 'Connection error. Please try again.', 'plug-chatbot' ),
+            'play_audio'            => __( 'Play audio', 'plug-chatbot' ),
+            'playing'               => __( 'Playing…', 'plug-chatbot' ),
+            'visitor_details_form'  => __( 'Visitor details form', 'plug-chatbot' ),
             'too_many'              => __( 'Too many requests. Please wait.', 'plug-chatbot' ),
             'name_required'         => __( 'Please enter your name.', 'plug-chatbot' ),
             'email_required'        => __( 'Please enter a valid email.', 'plug-chatbot' ),
@@ -353,7 +358,7 @@ if ( ! function_exists( 'nafcorp_widget_strings' ) ) {
             'please_enter_valid_email' => __( 'Please enter a valid email address.', 'plug-chatbot' ),
             'capture_success'       => __( 'Thanks. You can now continue the chat.', 'plug-chatbot' ),
             'chat_transcript'       => __( 'Chat Transcript', 'plug-chatbot' ),
-            'transcript_help'       => __( 'Enter your email address if you want a copy of this conversation. A transcript may also be sent to the configured admin email addresses.', 'plug-chatbot' ),
+            'transcript_help'       => __( 'Enter your email address if you want a copy of this conversation. A copy may also go to the business.', 'plug-chatbot' ),
             'send_now'              => __( 'Send Now', 'plug-chatbot' ),
             'cancel'                => __( 'Cancel', 'plug-chatbot' ),
             'please_enter_valid_email_or_blank' => __( 'Please enter a valid email address or leave the field blank.', 'plug-chatbot' ),

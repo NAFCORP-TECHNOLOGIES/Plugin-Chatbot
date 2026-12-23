@@ -10,7 +10,6 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-if ( ! $nafcorp_pro_is_active ) :
 
     /**
      * Main chat AJAX handler (Responses API).
@@ -744,4 +743,3 @@ if ( ! $nafcorp_pro_is_active ) :
         wp_send_json_success( $reply_data );
     }
 
-endif;

@@ -34,15 +34,9 @@ if ( ! defined( 'NAFCORP_AI_INTAKE_URL' ) ) {
     define( 'NAFCORP_AI_INTAKE_URL', plugin_dir_url( __FILE__ ) );
 }
 
-if ( ! defined( 'NAFCORP_CHATBOT_PRO_ACTIVE' ) ) {
-    define( 'NAFCORP_CHATBOT_FREE_ACTIVE', true );
-}
-
 if ( ! defined( 'NAFCORP_CHATBOT_FILE' ) ) {
     define( 'NAFCORP_CHATBOT_FILE', __FILE__ );
 }
-
-$nafcorp_pro_is_active = defined( 'NAFCORP_CHATBOT_PRO_ACTIVE' );
 
 // Conversations, messages, leads and daily counters stored in WordPress.
 require_once plugin_dir_path( __FILE__ ) . 'includes/data.php';

@@ -12,9 +12,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // ============================================================
 // PLUGIN ACTIVATION / DEACTIVATION
-// Must always be registered regardless of pro state — WordPress
-// calls these hooks directly when the free plugin is the one
-// being activated/deactivated.
 // ============================================================
 
 register_activation_hook( NAFCORP_CHATBOT_FILE, 'nafcorp_ai_intake_activate' );
