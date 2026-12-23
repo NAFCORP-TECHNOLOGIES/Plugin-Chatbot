@@ -184,6 +184,7 @@ if ( ! function_exists( 'nafcorp_builder_assets' ) ) {
                 'strings'  => array(
                     'unsaved'     => __( 'Unsaved changes', 'plug-chatbot' ),
                     'saved'       => __( 'All changes saved', 'plug-chatbot' ),
+                    /* translators: %s: name of the next step. */
                     'next'        => __( 'Next: %s', 'plug-chatbot' ),
                     'chooseImage' => __( 'Choose a profile image', 'plug-chatbot' ),
                     'useImage'    => __( 'Use this image', 'plug-chatbot' ),
@@ -928,10 +929,15 @@ if ( ! function_exists( 'nafcorp_builder_appointments_card' ) ) {
             $services[] = $row['name'] . ' | ' . $row['minutes'];
         }
         $selects = array(
+            /* translators: %d: number of minutes. */
             'slot_minutes'     => array( 'slot', __( 'Start times every', 'plug-chatbot' ), __( '%d minutes', 'plug-chatbot' ) ),
+            /* translators: %d: number of minutes. */
             'buffer_minutes'   => array( 'buffer', __( 'Gap between appointments', 'plug-chatbot' ), __( '%d minutes', 'plug-chatbot' ) ),
+            /* translators: %d: number of hours. */
             'min_notice_hours' => array( 'notice', __( 'Book at least', 'plug-chatbot' ), __( '%d hours ahead', 'plug-chatbot' ) ),
+            /* translators: %d: number of days. */
             'days_ahead'       => array( 'ahead', __( 'Book up to', 'plug-chatbot' ), __( '%d days ahead', 'plug-chatbot' ) ),
+            /* translators: %d: number of hours. */
             'remind_hours'     => array( 'remind', __( 'Reminder email', 'plug-chatbot' ), __( '%d hours before', 'plug-chatbot' ) ),
         );
 
@@ -1326,13 +1332,138 @@ if ( ! function_exists( 'nafcorp_builder_post' ) ) {
      * A posted text value. Callers check the nonce first.
      */
     function nafcorp_builder_post( $key, $default = '', $multiline = false ) {
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked in nafcorp_builder_handle_save.
-        if ( ! isset( $_POST[ $key ] ) || is_array( $_POST[ $key ] ) ) {
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- nonce checked in nafcorp_builder_handle_save.
+        if ( ! isset( $_POST[ $key ] ) || ! is_scalar( $_POST[ $key ] ) ) {
             return $default;
         }
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized right here.
-        $raw = wp_unslash( $_POST[ $key ] );
-        return $multiline ? sanitize_textarea_field( $raw ) : sanitize_text_field( $raw );
+        $value = $multiline ? sanitize_textarea_field( wp_unslash( $_POST[ $key ] ) ) : sanitize_text_field( wp_unslash( $_POST[ $key ] ) );
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
+        return $value;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_builder_field_names' ) ) {
+    /**
+     * Every field the AI Builder form sends. Only these are read on save.
+     *
+     * @return string[]
+     */
+    function nafcorp_builder_field_names() {
+        return array(
+            'ai_provider',
+            'answer_mode',
+            'appointments_closed',
+            'appointments_services',
+            'avatar_id',
+            'bot_name',
+            'business_special',
+            'conversation_starters',
+            'csat_enabled',
+            'csat_on_end',
+            'csat_on_team_close',
+            'csat_question',
+            'enable_guardrails',
+            'enable_moderation',
+            'enable_tts',
+            'fallback_message',
+            'follow_ups',
+            'guardrail_prompt',
+            'install_mode',
+            'install_paths',
+            'lead_score_enabled',
+            'live_chat_end',
+            'live_chat_mode',
+            'live_chat_start',
+            'max_tokens',
+            'memory_consent_mode',
+            'memory_disclosure',
+            'memory_enabled',
+            'memory_retention_days',
+            'offline_messages_enabled',
+            'offline_text',
+            'openai_model',
+            'opening_message',
+            'page_greetings',
+            'person_enabled',
+            'person_message',
+            'position',
+            'primary_color',
+            'qualifying_questions',
+            'reply_feedback',
+            'reply_length',
+            'store_add_to_cart',
+            'store_enabled',
+            'store_show_out_of_stock',
+            'streaming',
+            'system_prompt',
+            'temperature',
+            'theme_mode',
+            'tone',
+            'visitor_capture_enabled',
+            'visitor_capture_mode',
+            'visitor_capture_prompt',
+            'voice',
+            'widget_height',
+            'widget_size',
+            'widget_width',
+            'xai_model',
+            'openai_vector_store_id',
+            'openai_vector_store_id_was',
+            'xai_collection_id',
+            'xai_collection_id_was',
+            'openai_enable_file_search',
+            'openai_enable_code_interpreter',
+            'xai_enable_file_search',
+            'xai_enable_code_interpreter',
+            'appointments',
+            'business',
+            'memory_fact_types',
+            'skills',
+            'store_offers',
+            'live_chat_days',
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_builder_clean_value' ) ) {
+    /**
+     * Clean one posted AI Builder value (lists are cleaned item by item).
+     * Web addresses keep their %-codes; other text is cleaned as text.
+     *
+     * @param mixed  $value Unslashed value.
+     * @param string $key   Field name.
+     * @return mixed
+     */
+    function nafcorp_builder_clean_value( $value, $key = '' ) {
+        if ( is_array( $value ) ) {
+            $out = array();
+            foreach ( $value as $k => $v ) {
+                $out[ is_int( $k ) ? $k : sanitize_key( $k ) ] = nafcorp_builder_clean_value( $v, (string) $k );
+            }
+            return $out;
+        }
+        if ( ! is_scalar( $value ) ) {
+            return '';
+        }
+        return 'url' === substr( (string) $key, -3 ) ? esc_url_raw( (string) $value ) : sanitize_textarea_field( (string) $value );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_builder_request' ) ) {
+    /**
+     * The AI Builder form fields, read by name and cleaned at the read.
+     *
+     * @param array $source $_POST (the caller checked the nonce).
+     * @return array
+     */
+    function nafcorp_builder_request( $source ) {
+        $out = array();
+        foreach ( nafcorp_builder_field_names() as $key ) {
+            if ( isset( $source[ $key ] ) ) {
+                $out[ $key ] = nafcorp_builder_clean_value( wp_unslash( $source[ $key ] ), $key );
+            }
+        }
+        return $out;
     }
 }
 
@@ -1455,7 +1586,7 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $settings['lead_score_enabled']      = $on( 'lead_score_enabled' );
         $settings['person_enabled']          = $on( 'person_enabled' );
         $settings['person_message']          = nafcorp_cut( trim( $area( 'person_message' ) ), 300 );
-        $live_hours                          = nafcorp_live_chat_hours_clean( $text( 'live_chat_mode', 'always' ), isset( $_POST['live_chat_days'] ) ? (array) wp_unslash( $_POST['live_chat_days'] ) : array(), $text( 'live_chat_start', '09:00' ), $text( 'live_chat_end', '18:00' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked by the caller; cleaned in nafcorp_live_chat_hours_clean().
+        $live_hours                          = nafcorp_live_chat_hours_clean( $text( 'live_chat_mode', 'always' ), isset( $post['live_chat_days'] ) && is_array( $post['live_chat_days'] ) ? array_map( 'sanitize_key', $post['live_chat_days'] ) : array(), $text( 'live_chat_start', '09:00' ), $text( 'live_chat_end', '18:00' ) );
         $settings['live_chat_mode']          = $live_hours['mode'];
         $settings['live_chat_days']          = $live_hours['days'];
         $settings['live_chat_start']         = $live_hours['start'];
@@ -1543,7 +1674,7 @@ if ( ! function_exists( 'nafcorp_builder_handle_save' ) ) {
         // The template being edited (the option filter shows it while saving).
         $settings = get_option( 'nafcorp_ai_intake_settings', array() );
         $settings = is_array( $settings ) ? $settings : array();
-        $settings = nafcorp_builder_sanitize( $settings, wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- every field is sanitized in nafcorp_builder_sanitize.
+        $settings = nafcorp_builder_sanitize( $settings, nafcorp_builder_request( $_POST ) );
 
         $template_id = nafcorp_template_store_settings( $settings );
 
@@ -1601,7 +1732,7 @@ if ( ! function_exists( 'nafcorp_save_api_keys_from_post' ) ) {
             }
             // phpcs:disable WordPress.Security.NonceVerification.Missing -- callers check the nonce.
             $remove = isset( $_POST[ $k[1] ] ) && '1' === sanitize_text_field( wp_unslash( $_POST[ $k[1] ] ) );
-            $plain  = isset( $_POST[ $k[0] ] ) ? nafcorp_sanitize_api_key( wp_unslash( $_POST[ $k[0] ] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nafcorp_sanitize_api_key.
+            $plain  = isset( $_POST[ $k[0] ] ) ? nafcorp_sanitize_api_key( sanitize_text_field( wp_unslash( $_POST[ $k[0] ] ) ) ) : '';
             // phpcs:enable
             if ( $remove ) {
                 update_option( $k[2], '', false );

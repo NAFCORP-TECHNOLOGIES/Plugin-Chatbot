@@ -63,9 +63,11 @@ if ( ! $nafcorp_pro_is_active ) :
         $settings    = is_array( $settings ) ? $settings : array();
 
         $post_text = static function ( $key, $default = '' ) {
+            // phpcs:disable WordPress.Security.NonceVerification.Missing -- check_admin_referer() ran above.
             return isset( $_POST[ $key ] )
                 ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) )
                 : $default;
+            // phpcs:enable WordPress.Security.NonceVerification.Missing
         };
 
         if ( 'chatlogs' === $context ) {
@@ -544,7 +546,7 @@ if ( ! $nafcorp_pro_is_active ) :
     // ----------------------------------------------------------
 
     function nafcorp_kb_get_request_provider() {
-        $provider = isset( $_POST['provider'] ) ? sanitize_key( wp_unslash( $_POST['provider'] ) ) : 'openai';
+        $provider = isset( $_POST['provider'] ) ? sanitize_key( wp_unslash( $_POST['provider'] ) ) : 'openai'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- every caller runs check_ajax_referer() first.
         return in_array( $provider, array( 'openai', 'xai' ), true ) ? $provider : 'openai';
     }
 
@@ -666,11 +668,11 @@ if ( ! $nafcorp_pro_is_active ) :
     }
 
     function nafcorp_kb_get_uploaded_file_data() {
-        if ( empty( $_FILES['knowledge_file'] ) || ! is_array( $_FILES['knowledge_file'] ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The upload is validated field by field below.
+        if ( empty( $_FILES['knowledge_file'] ) || ! is_array( $_FILES['knowledge_file'] ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- The caller ran check_ajax_referer(); the upload is validated field by field below.
             return new WP_Error( 'nafcorp_no_upload', 'No file uploaded.' );
         }
 
-        $uploaded_file = $_FILES['knowledge_file']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The upload is validated field by field below.
+        $uploaded_file = $_FILES['knowledge_file']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- The caller ran check_ajax_referer(); the upload is validated field by field below.
         $upload_error  = isset( $uploaded_file['error'] ) && is_numeric( $uploaded_file['error'] )
             ? (int) $uploaded_file['error']
             : UPLOAD_ERR_NO_FILE;
@@ -767,7 +769,8 @@ if ( ! $nafcorp_pro_is_active ) :
     }
 
     function nafcorp_kb_list_vector_stores() {
-        nafcorp_kb_require_admin_and_nonce();
+        nafcorp_kb_require_cap();
+        check_ajax_referer( 'nafcorp_kb_nonce', 'nonce' );
 
         $provider = nafcorp_kb_get_request_provider();
         $settings = get_option( 'nafcorp_ai_intake_settings', array() );
@@ -892,7 +895,8 @@ if ( ! $nafcorp_pro_is_active ) :
     }
 
     function nafcorp_kb_select_vector_store() {
-        nafcorp_kb_require_admin_and_nonce();
+        nafcorp_kb_require_cap();
+        check_ajax_referer( 'nafcorp_kb_nonce', 'nonce' );
 
         $provider        = nafcorp_kb_get_request_provider();
         $action_type_raw = isset( $_POST['action_type'] ) ? sanitize_key( wp_unslash( $_POST['action_type'] ) ) : '';
@@ -1055,7 +1059,8 @@ if ( ! $nafcorp_pro_is_active ) :
     }
 
     function nafcorp_kb_list_files() {
-        nafcorp_kb_require_admin_and_nonce();
+        nafcorp_kb_require_cap();
+        check_ajax_referer( 'nafcorp_kb_nonce', 'nonce' );
 
         $provider     = nafcorp_kb_get_request_provider();
         $show_all_raw = isset( $_POST['show_all'] ) ? sanitize_text_field( wp_unslash( $_POST['show_all'] ) ) : '0';
@@ -1334,7 +1339,8 @@ if ( ! $nafcorp_pro_is_active ) :
     }
 
     function nafcorp_kb_upload_file() {
-        nafcorp_kb_require_admin_and_nonce();
+        nafcorp_kb_require_cap();
+        check_ajax_referer( 'nafcorp_kb_nonce', 'nonce' );
 
         $provider  = nafcorp_kb_get_request_provider();
         $file_data = nafcorp_kb_get_uploaded_file_data();
@@ -1471,7 +1477,8 @@ if ( ! $nafcorp_pro_is_active ) :
     }
 
     function nafcorp_kb_attach_file() {
-        nafcorp_kb_require_admin_and_nonce();
+        nafcorp_kb_require_cap();
+        check_ajax_referer( 'nafcorp_kb_nonce', 'nonce' );
 
         $provider    = nafcorp_kb_get_request_provider();
         $file_id_raw = isset( $_POST['file_id'] ) ? sanitize_text_field( wp_unslash( $_POST['file_id'] ) ) : '';
@@ -1537,7 +1544,8 @@ if ( ! $nafcorp_pro_is_active ) :
     }
 
     function nafcorp_kb_detach_file() {
-        nafcorp_kb_require_admin_and_nonce();
+        nafcorp_kb_require_cap();
+        check_ajax_referer( 'nafcorp_kb_nonce', 'nonce' );
 
         $provider    = nafcorp_kb_get_request_provider();
         $file_id_raw = isset( $_POST['file_id'] ) ? sanitize_text_field( wp_unslash( $_POST['file_id'] ) ) : '';
@@ -1584,7 +1592,8 @@ if ( ! $nafcorp_pro_is_active ) :
     }
 
     function nafcorp_kb_save_tool_toggles() {
-        nafcorp_kb_require_admin_and_nonce();
+        nafcorp_kb_require_cap();
+        check_ajax_referer( 'nafcorp_kb_nonce', 'nonce' );
 
         $provider = nafcorp_kb_get_request_provider();
         $file_search_raw = isset( $_POST['enable_file_search'] ) ? sanitize_text_field( wp_unslash( $_POST['enable_file_search'] ) ) : '0';
@@ -1613,7 +1622,8 @@ if ( ! $nafcorp_pro_is_active ) :
     }
 
     function nafcorp_kb_delete_file() {
-        nafcorp_kb_require_admin_and_nonce();
+        nafcorp_kb_require_cap();
+        check_ajax_referer( 'nafcorp_kb_nonce', 'nonce' );
 
         $provider    = nafcorp_kb_get_request_provider();
         $file_id_raw = isset( $_POST['file_id'] ) ? sanitize_text_field( wp_unslash( $_POST['file_id'] ) ) : '';

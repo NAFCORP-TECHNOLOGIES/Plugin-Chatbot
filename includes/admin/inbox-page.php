@@ -973,7 +973,7 @@ if ( ! function_exists( 'nafcorp_inbox_run_action' ) ) {
             if ( ! isset( $post[ $key ] ) || is_array( $post[ $key ] ) ) {
                 return '';
             }
-            $value = wp_unslash( $post[ $key ] );
+            $value = (string) $post[ $key ];
             return $multiline ? sanitize_textarea_field( $value ) : sanitize_text_field( $value );
         };
         switch ( $do ) {
@@ -1000,7 +1000,7 @@ if ( ! function_exists( 'nafcorp_inbox_run_action' ) ) {
             case 'delete_note':
                 return array( 'notice' => nafcorp_inbox_delete_note( absint( $post['note_id'] ?? 0 ) ) ? 'saved' : 'error' );
             case 'tags':
-                $ids = isset( $post['tag_ids'] ) && is_array( $post['tag_ids'] ) ? array_map( 'absint', wp_unslash( $post['tag_ids'] ) ) : array();
+                $ids = isset( $post['tag_ids'] ) && is_array( $post['tag_ids'] ) ? array_map( 'absint', $post['tag_ids'] ) : array();
                 $new = $text( 'new_tag' );
                 if ( '' !== $new ) {
                     $colors = array_keys( nafcorp_inbox_tag_colors() );
@@ -1019,6 +1019,28 @@ if ( ! function_exists( 'nafcorp_inbox_run_action' ) ) {
                 return array( 'notice' => $done ? 'deleted' : 'error' );
         }
         return array( 'notice' => 'error' );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_action_fields' ) ) {
+    /**
+     * The fields inbox actions read, cleaned at the read.
+     *
+     * @param array $source $_POST (the caller checked the nonce).
+     * @return array
+     */
+    function nafcorp_inbox_action_fields( $source ) {
+        return nafcorp_request_fields(
+            $source,
+            array(
+                'priority'    => 'key',
+                'body'        => 'textarea',
+                'assignee_id' => 'int',
+                'note_id'     => 'int',
+                'tag_ids'     => 'ids',
+                'new_tag'     => 'text',
+            )
+        );
     }
 }
 
@@ -1041,8 +1063,8 @@ if ( ! function_exists( 'nafcorp_inbox_handle_post' ) ) {
         check_admin_referer( 'nafcorp_inbox', 'nafcorp_inbox_nonce' );
         $do     = isset( $_POST['do'] ) ? sanitize_key( wp_unslash( $_POST['do'] ) ) : '';
         $id     = isset( $_POST['conversation_id'] ) ? absint( $_POST['conversation_id'] ) : 0;
-        $return = nafcorp_inbox_safe_return( isset( $_POST['return'] ) ? wp_unslash( $_POST['return'] ) : '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- esc_url_raw in nafcorp_inbox_safe_return.
-        $result = nafcorp_inbox_run_action( $do, $id, $_POST );
+        $return = nafcorp_inbox_safe_return( isset( $_POST['return'] ) ? esc_url_raw( wp_unslash( $_POST['return'] ) ) : '' );
+        $result = nafcorp_inbox_run_action( $do, $id, nafcorp_inbox_action_fields( $_POST ) );
         wp_safe_redirect( add_query_arg( 'nafcorp_notice', $result['notice'], $return ) );
         exit;
     }
@@ -1059,7 +1081,7 @@ if ( ! function_exists( 'nafcorp_inbox_ajax_reply' ) ) {
         }
         check_ajax_referer( 'nafcorp_inbox', 'nafcorp_inbox_nonce' );
         $id     = isset( $_POST['conversation_id'] ) ? absint( $_POST['conversation_id'] ) : 0;
-        $result = nafcorp_inbox_run_action( 'reply', $id, $_POST );
+        $result = nafcorp_inbox_run_action( 'reply', $id, nafcorp_inbox_action_fields( $_POST ) );
         if ( 'replied' !== $result['notice'] ) {
             wp_send_json_error( array( 'error' => $result['error'] ?? __( 'Not sent. Try again.', 'plug-chatbot' ) ), 400 );
         }
@@ -1335,7 +1357,7 @@ if ( ! function_exists( 'nafcorp_inbox_settings_run' ) ) {
             if ( ! isset( $post[ $key ] ) || is_array( $post[ $key ] ) ) {
                 return '';
             }
-            $value = wp_unslash( $post[ $key ] );
+            $value = (string) $post[ $key ];
             return $multiline ? sanitize_textarea_field( $value ) : sanitize_text_field( $value );
         };
         switch ( $do ) {
@@ -1362,7 +1384,20 @@ if ( ! function_exists( 'nafcorp_inbox_settings_handle_post' ) ) {
         }
         check_admin_referer( 'nafcorp_inbox_settings', 'nafcorp_inbox_settings_nonce' );
         $do     = isset( $_POST['do'] ) ? sanitize_key( wp_unslash( $_POST['do'] ) ) : '';
-        $result = nafcorp_inbox_settings_run( $do, $_POST );
+        $result = nafcorp_inbox_settings_run(
+            $do,
+            nafcorp_request_fields(
+                $_POST,
+                array(
+                    'title'    => 'text',
+                    'body'     => 'textarea',
+                    'name'     => 'text',
+                    'color'    => 'key',
+                    'reply_id' => 'int',
+                    'tag_id'   => 'int',
+                )
+            )
+        );
         if ( ! empty( $result['error'] ) ) {
             set_transient( 'nafcorp_inbox_err_' . get_current_user_id(), $result['error'], MINUTE_IN_SECONDS );
         }

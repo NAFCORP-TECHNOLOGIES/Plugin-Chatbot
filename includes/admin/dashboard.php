@@ -934,7 +934,7 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
             nafcorp_migrate_legacy_chat_logs();
         }
 
-        $p     = nafcorp_dash_period_from_request( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display filters.
+        $p     = nafcorp_dash_period_from_request( nafcorp_request_fields( $_GET, array( 'range' => 'key', 'from' => 'text', 'to' => 'text' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display filters.
         $d     = nafcorp_dash_data( $p );
         $prefs = nafcorp_dash_prefs();
         $label = $p['label'];
@@ -1545,14 +1545,15 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
 
 if ( ! function_exists( 'nafcorp_app_handle_dashboard_prefs' ) ) {
     function nafcorp_app_handle_dashboard_prefs() {
-        nafcorp_app_require_admin( 'nafcorp_app_dashboard_prefs' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_app_dashboard_prefs' );
 
         $prefs                  = get_option( 'nafcorp_dashboard_prefs', array() );
         $prefs                  = is_array( $prefs ) ? $prefs : array();
         $prefs['minutes_saved'] = isset( $_POST['minutes_saved'] ) ? max( 1, min( 120, absint( $_POST['minutes_saved'] ) ) ) : 5;
         update_option( 'nafcorp_dashboard_prefs', $prefs, false );
 
-        $period = nafcorp_dash_period_from_request( $_POST );
+        $period = nafcorp_dash_period_from_request( nafcorp_request_fields( $_POST, array( 'range' => 'key', 'from' => 'text', 'to' => 'text' ) ) );
         wp_safe_redirect( nafcorp_app_url( NAFCORP_APP_DASHBOARD, array_merge( nafcorp_dash_period_args( $period ), array( 'nafcorp_notice' => 'prefs_saved' ) ) ) );
         exit;
     }
@@ -1564,9 +1565,10 @@ if ( ! function_exists( 'nafcorp_app_handle_dashboard_csv' ) ) {
      * Download the Dashboard figures for the chosen period as CSV.
      */
     function nafcorp_app_handle_dashboard_csv() {
-        nafcorp_app_require_admin( 'nafcorp_app_dashboard_csv' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_app_dashboard_csv' );
 
-        $p = nafcorp_dash_period_from_request( $_GET );
+        $p = nafcorp_dash_period_from_request( nafcorp_request_fields( $_GET, array( 'range' => 'key', 'from' => 'text', 'to' => 'text' ) ) );
         $d = nafcorp_dash_data( $p );
 
         nocache_headers();

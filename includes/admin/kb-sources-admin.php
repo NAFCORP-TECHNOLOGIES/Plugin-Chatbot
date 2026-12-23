@@ -97,13 +97,17 @@ if ( ! function_exists( 'nafcorp_kbs_assets' ) ) {
                     'resync'   => __( 'Learn again', 'plug-chatbot' ),
                     'empty'    => __( 'No pages yet. Turn on "Learn from this site", pick what to learn and press Save and sync.', 'plug-chatbot' ),
                     'saved'    => __( 'Saved. Syncing…', 'plug-chatbot' ),
+                    /* translators: %s: number of pages left. */
                     'working'  => __( 'Syncing… %s left', 'plug-chatbot' ),
                     'done'     => __( 'All pages are up to date.', 'plug-chatbot' ),
                     'error'    => __( 'Something went wrong. Please try again.', 'plug-chatbot' ),
+                    /* translators: 1: learned, 2: waiting, 3: failed, 4: too short, 5: left out (numbers). */
                     'counts'   => __( '%1$s learned · %2$s waiting · %3$s failed · %4$s too short · %5$s left out', 'plug-chatbot' ),
                     'prev'     => __( 'Previous', 'plug-chatbot' ),
                     'next'     => __( 'Next', 'plug-chatbot' ),
+                    /* translators: 1: page number, 2: number of pages. */
                     'page'     => __( 'Page %1$s of %2$s', 'plug-chatbot' ),
+                    /* translators: %s: number of characters. */
                     'chars'    => __( '%s characters', 'plug-chatbot' ),
                     'w'        => array(
                         'scanning' => __( 'Reading pages…', 'plug-chatbot' ),
@@ -115,11 +119,15 @@ if ( ! function_exists( 'nafcorp_kbs_assets' ) ) {
                         'remove'   => __( 'Remove', 'plug-chatbot' ),
                         'pages'    => __( 'Choose pages', 'plug-chatbot' ),
                         'confirm'  => __( 'Remove this website? The chatbot forgets its pages.', 'plug-chatbot' ),
+                        /* translators: 1: learned, 2: found, 3: left out, 4: skipped (numbers). */
                         'summary'  => __( '%1$s learned · %2$s found · %3$s left out · %4$s skipped', 'plug-chatbot' ),
+                        /* translators: %s: date. */
                         'last'     => __( 'Last read %s', 'plug-chatbot' ),
+                        /* translators: %s: date. */
                         'next'     => __( 'Next read %s', 'plug-chatbot' ),
                         'empty'    => __( 'No websites yet.', 'plug-chatbot' ),
                         'added'    => __( 'Reading the website… This takes a minute. Keep this page open or come back later.', 'plug-chatbot' ),
+                        /* translators: %s: website address. */
                         'reviewT'  => __( 'Pages found on %s', 'plug-chatbot' ),
                         'reviewH'  => __( 'Tick the pages the chatbot should learn.', 'plug-chatbot' ),
                         'all'      => __( 'Select all', 'plug-chatbot' ),

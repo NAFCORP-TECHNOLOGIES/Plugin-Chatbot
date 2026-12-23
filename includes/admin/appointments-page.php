@@ -30,8 +30,11 @@ if ( ! function_exists( 'nafcorp_appt_page_tabs' ) ) {
 }
 
 if ( ! function_exists( 'nafcorp_appt_page_filters' ) ) {
+    /**
+     * List filters from already-clean fields (see nafcorp_appt_page_fields()).
+     */
     function nafcorp_appt_page_filters( $src ) {
-        $src  = wp_unslash( (array) $src );
+        $src  = (array) $src;
         $get  = static function ( $k ) use ( $src ) {
             return isset( $src[ $k ] ) && is_scalar( $src[ $k ] ) ? (string) $src[ $k ] : '';
         };
@@ -42,6 +45,19 @@ if ( ! function_exists( 'nafcorp_appt_page_filters' ) ) {
             'tab' => isset( nafcorp_appt_page_tabs()[ $tab ] ) ? $tab : 'upcoming',
             's'   => substr( sanitize_text_field( $get( 's' ) ), 0, 100 ),
             'bot' => isset( $bots[ $bot ] ) ? $bot : '',
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_appt_page_fields' ) ) {
+    /**
+     * The filter fields of the list and their types.
+     */
+    function nafcorp_appt_page_fields() {
+        return array(
+            'tab' => 'key',
+            's'   => 'text',
+            'bot' => 'key',
         );
     }
 }
@@ -219,10 +235,12 @@ if ( ! function_exists( 'nafcorp_app_render_appointments' ) ) {
         }
         $slug     = NAFCORP_APPT_PAGE;
         $now      = time();
-        $f        = nafcorp_appt_page_filters( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- filters for display.
-        $page     = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $open_id  = isset( $_GET['appointment'] ) ? absint( $_GET['appointment'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $adding   = isset( $_GET['new'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- filters for display only.
+        $get      = nafcorp_request_fields( $_GET, array_merge( nafcorp_appt_page_fields(), array( 'paged' => 'int', 'appointment' => 'int', 'new' => 'flag', 'move' => 'flag' ) ) );
+        $f        = nafcorp_appt_page_filters( $get );
+        $page     = max( 1, (int) ( $get['paged'] ?? 1 ) );
+        $open_id  = (int) ( $get['appointment'] ?? 0 );
+        $adding   = '1' === ( $get['new'] ?? '' );
         $table    = nafcorp_table( 'appointments' );
         $per_page = 30;
         $tabs     = nafcorp_appt_page_tabs();
@@ -385,7 +403,7 @@ if ( ! function_exists( 'nafcorp_app_render_appointments' ) ) {
                     if ( $adding ) {
                         nafcorp_appt_page_render_new( $f, $bots );
                     } elseif ( $open ) {
-                        nafcorp_appt_page_render_detail( $open, $args, $now );
+                        nafcorp_appt_page_render_detail( $open, $args, $now, '1' === ( $get['move'] ?? '' ) );
                     } else {
                         echo '<div class="nafcorp-ui-empty"><strong>' . esc_html__( 'Pick an appointment', 'plug-chatbot' ) . '</strong>' . esc_html__( 'Or add one with the Add appointment button.', 'plug-chatbot' ) . '</div>';
                     }
@@ -460,7 +478,7 @@ if ( ! function_exists( 'nafcorp_appt_page_hidden' ) ) {
 }
 
 if ( ! function_exists( 'nafcorp_appt_page_render_detail' ) ) {
-    function nafcorp_appt_page_render_detail( $r, $args, $now ) {
+    function nafcorp_appt_page_render_detail( $r, $args, $now, $move_open = false ) {
         $id       = (int) $r['id'];
         $a        = nafcorp_appt_page_settings( $r['template_id'] );
         $tz       = nafcorp_appt_tz( $a );
@@ -584,7 +602,7 @@ if ( ! function_exists( 'nafcorp_appt_page_render_detail' ) ) {
             <?php endif; ?>
 
             <?php if ( $open ) : ?>
-                <details class="nafcorp-ap-move" <?php echo isset( $_GET['move'] ) ? 'open' : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>>
+                <details class="nafcorp-ap-move" <?php echo $move_open ? 'open' : ''; ?>>
                     <summary class="nafcorp-ui-btn"><?php esc_html_e( 'Move to another time', 'plug-chatbot' ); ?></summary>
                     <form method="post" action="<?php echo esc_url( $post ); ?>" class="nafcorp-ap-form">
                         <?php nafcorp_appt_page_hidden( 'nafcorp_appt_move', $id, $back ); ?>
@@ -764,13 +782,8 @@ if ( ! function_exists( 'nafcorp_appt_page_assets' ) ) {
 
 if ( ! function_exists( 'nafcorp_appt_page_return' ) ) {
     function nafcorp_appt_page_return( $notice, $extra = array() ) {
-        $src = array();
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the caller checked the nonce.
-        foreach ( (array) $_POST as $k => $v ) {
-            if ( 0 === strpos( (string) $k, 'return_' ) && is_scalar( $v ) ) {
-                $src[ substr( (string) $k, 7 ) ] = $v;
-            }
-        }
+        $src  = nafcorp_request_return_args( $_POST, array_merge( nafcorp_appt_page_fields(), array( 'paged' => 'int', 'appointment' => 'int' ) ) );
         $args = nafcorp_appt_page_args( nafcorp_appt_page_filters( $src ) );
         if ( ! empty( $src['paged'] ) ) {
             $args['paged'] = absint( $src['paged'] );
@@ -778,7 +791,12 @@ if ( ! function_exists( 'nafcorp_appt_page_return' ) ) {
         if ( ! empty( $src['appointment'] ) ) {
             $args['appointment'] = absint( $src['appointment'] );
         }
-        $args                   = array_merge( $args, $extra );
+        $args = array_merge( $args, $extra );
+        foreach ( $args as $k => $v ) {
+            if ( null === $v ) {
+                unset( $args[ $k ] );
+            }
+        }
         $args['nafcorp_notice'] = $notice;
         wp_safe_redirect( nafcorp_app_url( NAFCORP_APPT_PAGE, $args ) );
         exit;
@@ -836,7 +854,8 @@ if ( ! function_exists( 'nafcorp_appt_page_post_id' ) ) {
 add_action(
     'admin_post_nafcorp_appt_status',
     static function () {
-        nafcorp_app_require_admin( 'nafcorp_appt_status' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_appt_status' );
         $id     = nafcorp_appt_page_post_id();
         $do     = isset( $_POST['do'] ) ? sanitize_key( wp_unslash( $_POST['do'] ) ) : '';
         $reason = isset( $_POST['reason'] ) ? sanitize_text_field( wp_unslash( $_POST['reason'] ) ) : '';
@@ -861,7 +880,8 @@ add_action(
 add_action(
     'admin_post_nafcorp_appt_move',
     static function () {
-        nafcorp_app_require_admin( 'nafcorp_appt_move' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_appt_move' );
         $id  = nafcorp_appt_page_post_id();
         $row = $id ? nafcorp_appt_get( $id ) : null;
         if ( ! $row ) {
@@ -885,7 +905,8 @@ add_action(
     'admin_post_nafcorp_appt_note',
     static function () {
         global $wpdb;
-        nafcorp_app_require_admin( 'nafcorp_appt_note' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_appt_note' );
         $id = nafcorp_appt_page_post_id();
         if ( ! $id ) {
             nafcorp_appt_page_return( 'error' );
@@ -901,7 +922,8 @@ add_action(
     'admin_post_nafcorp_appt_delete',
     static function () {
         global $wpdb;
-        nafcorp_app_require_admin( 'nafcorp_appt_delete' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_appt_delete' );
         $id = nafcorp_appt_page_post_id();
         if ( ! $id ) {
             nafcorp_appt_page_return( 'error' );
@@ -910,8 +932,7 @@ add_action(
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         $wpdb->delete( nafcorp_table( 'appointments' ), array( 'id' => $id ), array( '%d' ) );
         do_action( 'nafcorp_appointment_deleted', $id, $row );
-        unset( $_POST['return_appointment'] );
-        nafcorp_appt_page_return( 'appt_deleted' );
+        nafcorp_appt_page_return( 'appt_deleted', array( 'appointment' => null ) );
     }
 );
 
@@ -919,26 +940,30 @@ add_action(
     'admin_post_nafcorp_appt_add',
     static function () {
         global $wpdb;
-        nafcorp_app_require_admin( 'nafcorp_appt_add' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_appt_add' );
         $bots = nafcorp_appt_page_bots();
-        $post = wp_unslash( $_POST );
-        $get  = static function ( $k ) use ( $post ) {
-            return isset( $post[ $k ] ) && is_scalar( $post[ $k ] ) ? (string) $post[ $k ] : '';
-        };
-        $bot  = sanitize_key( $get( 'bot' ) );
-        $bot  = isset( $bots[ $bot ] ) ? $bot : ( function_exists( 'nafcorp_template_active_id' ) ? nafcorp_template_active_id() : '' );
-        $a    = nafcorp_appt_settings( $bot );
-        $in   = array(
-            'bot'       => $bot,
-            'service'   => sanitize_text_field( $get( 'service' ) ),
-            'minutes'   => absint( $get( 'minutes' ) ),
-            'date'      => sanitize_text_field( $get( 'date' ) ),
-            'time'      => sanitize_text_field( $get( 'time' ) ),
-            'name'      => sanitize_text_field( $get( 'name' ) ),
-            'email'     => sanitize_text_field( $get( 'email' ) ),
-            'phone'     => sanitize_text_field( $get( 'phone' ) ),
-            'team_note' => sanitize_textarea_field( $get( 'team_note' ) ),
+        $in   = array_merge(
+            array_fill_keys( array( 'bot', 'service', 'date', 'time', 'name', 'email', 'phone', 'team_note' ), '' ),
+            array( 'minutes' => 0 ),
+            nafcorp_request_fields(
+                $_POST,
+                array(
+                    'bot'       => 'key',
+                    'service'   => 'text',
+                    'minutes'   => 'int',
+                    'date'      => 'text',
+                    'time'      => 'text',
+                    'name'      => 'text',
+                    'email'     => 'text',
+                    'phone'     => 'text',
+                    'team_note' => 'textarea',
+                )
+            )
         );
+        $bot       = isset( $bots[ $in['bot'] ] ) ? $in['bot'] : ( function_exists( 'nafcorp_template_active_id' ) ? nafcorp_template_active_id() : '' );
+        $in['bot'] = $bot;
+        $a         = nafcorp_appt_settings( $bot );
         $problem = nafcorp_appt_page_check_input( $in );
         $result  = '' !== $problem ? new WP_Error( $problem, '' ) : nafcorp_appt_create(
             array(
@@ -964,9 +989,8 @@ add_action(
         }
         // Show it in Upcoming (or Past when it was added for an earlier day).
         $row = nafcorp_appt_get( (int) $result );
-        $tab = $row && $row['end_ts'] < time() ? 'past' : 'upcoming';
-        unset( $_POST['return_tab'] );
-        nafcorp_appt_page_return( 'appt_added', array( 'appointment' => (int) $result, 'tab' => $tab ) );
+        $tab = $row && $row['end_ts'] < time() ? 'past' : null;
+        nafcorp_appt_page_return( 'appt_added', array( 'appointment' => (int) $result, 'tab' => $tab, 'paged' => null ) );
     }
 );
 
@@ -1016,14 +1040,9 @@ add_action(
     'admin_post_nafcorp_appt_csv',
     static function () {
         global $wpdb;
-        nafcorp_app_require_admin( 'nafcorp_appt_csv' );
-        $src = array();
-        foreach ( (array) $_POST as $k => $v ) {
-            if ( 0 === strpos( (string) $k, 'return_' ) && is_scalar( $v ) ) {
-                $src[ substr( (string) $k, 7 ) ] = $v;
-            }
-        }
-        $f                          = nafcorp_appt_page_filters( $src );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_appt_csv' );
+        $f                          = nafcorp_appt_page_filters( nafcorp_request_return_args( $_POST, nafcorp_appt_page_fields() ) );
         list( $base, $base_values ) = nafcorp_appt_page_where( $f );
         list( $tw, $tv, $order )    = nafcorp_appt_page_tab_sql( $f['tab'], time() );
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare

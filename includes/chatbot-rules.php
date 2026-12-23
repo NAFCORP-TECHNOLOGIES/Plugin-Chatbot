@@ -164,6 +164,99 @@ if ( ! function_exists( 'nafcorp_cut' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_request_fields' ) ) {
+    /**
+     * Read only the listed fields of a request array ($_GET or $_POST) and
+     * sanitize each one as it is read. Fields that are missing, or that are
+     * an array when one value is expected, are left out.
+     *
+     * Types: text, textarea, key, int, email, url, date (Y-m-d), flag ('1'
+     * or ''), ids (array of positive whole numbers), keys (array of keys).
+     *
+     * @param array $source Request array, slashed as WordPress gives it.
+     * @param array $schema Field name => type.
+     * @return array Field name => clean value.
+     */
+    function nafcorp_request_fields( $source, $schema ) {
+        $out = array();
+        if ( ! is_array( $source ) ) {
+            return $out;
+        }
+        foreach ( (array) $schema as $key => $type ) {
+            if ( ! isset( $source[ $key ] ) ) {
+                continue;
+            }
+            $raw = wp_unslash( $source[ $key ] );
+            if ( 'ids' === $type || 'keys' === $type ) {
+                if ( ! is_array( $raw ) ) {
+                    continue;
+                }
+                $list = array();
+                foreach ( $raw as $item ) {
+                    if ( is_scalar( $item ) ) {
+                        $list[] = 'ids' === $type ? absint( $item ) : sanitize_key( (string) $item );
+                    }
+                }
+                $out[ $key ] = array_values( array_filter( $list ) );
+                continue;
+            }
+            if ( ! is_scalar( $raw ) ) {
+                continue;
+            }
+            $raw = (string) $raw;
+            switch ( $type ) {
+                case 'textarea':
+                    $out[ $key ] = sanitize_textarea_field( $raw );
+                    break;
+                case 'key':
+                    $out[ $key ] = sanitize_key( $raw );
+                    break;
+                case 'int':
+                    $out[ $key ] = absint( $raw );
+                    break;
+                case 'email':
+                    $out[ $key ] = sanitize_email( $raw );
+                    break;
+                case 'url':
+                    $out[ $key ] = esc_url_raw( $raw );
+                    break;
+                case 'date':
+                    $raw         = sanitize_text_field( $raw );
+                    $out[ $key ] = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $raw ) ? $raw : '';
+                    break;
+                case 'flag':
+                    $out[ $key ] = '1' === $raw ? '1' : '';
+                    break;
+                default:
+                    $out[ $key ] = sanitize_text_field( $raw );
+            }
+        }
+        return $out;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_request_return_args' ) ) {
+    /**
+     * The "return_<name>" fields a form sends to come back to the same list
+     * (tab, search, page…), read by name and cleaned.
+     *
+     * @param array $source $_POST.
+     * @param array $schema Name (without "return_") => type, as in nafcorp_request_fields().
+     * @return array Name => clean value.
+     */
+    function nafcorp_request_return_args( $source, $schema ) {
+        $prefixed = array();
+        foreach ( (array) $schema as $key => $type ) {
+            $prefixed[ 'return_' . $key ] = $type;
+        }
+        $out = array();
+        foreach ( nafcorp_request_fields( $source, $prefixed ) as $key => $value ) {
+            $out[ substr( $key, 7 ) ] = $value;
+        }
+        return $out;
+    }
+}
+
 if ( ! function_exists( 'nafcorp_clean_path' ) ) {
     /**
      * A site path such as /pricing: always starts with "/", no query, no

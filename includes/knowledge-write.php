@@ -92,7 +92,8 @@ if ( ! function_exists( 'nafcorp_kb_write_ai_ajax' ) ) {
      * Knowledge page: notes -> draft (nothing is saved yet).
      */
     function nafcorp_kb_write_ai_ajax() {
-        nafcorp_kb_require_admin_and_nonce();
+        nafcorp_kb_require_cap();
+        check_ajax_referer( 'nafcorp_kb_nonce', 'nonce' );
 
         $notes = isset( $_POST['notes'] ) ? sanitize_textarea_field( wp_unslash( $_POST['notes'] ) ) : '';
         $notes = trim( str_ireplace( array( '<notes>', '</notes>' ), '', $notes ) );
@@ -159,11 +160,12 @@ if ( ! function_exists( 'nafcorp_kb_save_text_ajax' ) ) {
      * Knowledge page: add a written page to the knowledge library.
      */
     function nafcorp_kb_save_text_ajax() {
-        nafcorp_kb_require_admin_and_nonce();
+        nafcorp_kb_require_cap();
+        check_ajax_referer( 'nafcorp_kb_nonce', 'nonce' );
 
         $file = nafcorp_kb_text_file(
-            isset( $_POST['title'] ) ? wp_unslash( $_POST['title'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized in nafcorp_kb_text_file().
-            isset( $_POST['text'] ) ? wp_unslash( $_POST['text'] ) : '' // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized in nafcorp_kb_text_file().
+            isset( $_POST['title'] ) ? sanitize_text_field( wp_unslash( $_POST['title'] ) ) : '',
+            isset( $_POST['text'] ) ? sanitize_textarea_field( wp_unslash( $_POST['text'] ) ) : ''
         );
         if ( is_wp_error( $file ) ) {
             wp_send_json_error( array( 'error' => $file->get_error_message() ) );

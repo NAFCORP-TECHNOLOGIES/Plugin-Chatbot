@@ -62,6 +62,16 @@ add_action( 'update_option_nafcorp_ai_intake_settings', 'nafcorp_clear_kb_connec
  * Shared KB helper — always available so pro can call them too.
  */
 if ( ! function_exists( 'nafcorp_kb_require_admin_and_nonce' ) ) {
+    /**
+     * Stop the request unless the user may manage Plug ChatBot.
+     * Callers check their nonce right after with check_ajax_referer().
+     */
+    function nafcorp_kb_require_cap() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_send_json_error( array( 'error' => 'Unauthorized' ), 403 );
+        }
+    }
+
     function nafcorp_kb_require_admin_and_nonce() {
         if ( ! current_user_can( 'manage_options' ) ) {
             wp_send_json_error( array( 'error' => 'Unauthorized' ), 403 );

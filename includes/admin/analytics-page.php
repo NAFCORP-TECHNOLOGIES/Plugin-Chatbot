@@ -197,8 +197,9 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
             return;
         }
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- display filters only.
-        $p     = nafcorp_an_period_from_request( $_GET );
-        $bot   = nafcorp_an_bot_from_request( $_GET );
+        $req   = nafcorp_request_fields( $_GET, array( 'range' => 'key', 'from' => 'text', 'to' => 'text', 'bot' => 'text' ) );
+        $p     = nafcorp_an_period_from_request( $req );
+        $bot   = nafcorp_an_bot_from_request( $req );
         $drill = isset( $_GET['drill'] ) ? sanitize_key( wp_unslash( $_GET['drill'] ) ) : '';
         $dv    = isset( $_GET['dv'] ) ? sanitize_text_field( wp_unslash( $_GET['dv'] ) ) : '';
         // phpcs:enable
@@ -827,8 +828,9 @@ if ( ! function_exists( 'nafcorp_app_handle_analytics_csv' ) ) {
             wp_die( esc_html__( 'You are not allowed to do this.', 'plug-chatbot' ), 403 );
         }
         check_admin_referer( 'nafcorp_app_analytics_csv' );
-        $p       = nafcorp_an_period_from_request( $_GET );
-        $bot     = nafcorp_an_bot_from_request( $_GET );
+        $req     = nafcorp_request_fields( $_GET, array( 'range' => 'key', 'from' => 'text', 'to' => 'text', 'bot' => 'text' ) );
+        $p       = nafcorp_an_period_from_request( $req );
+        $bot     = nafcorp_an_bot_from_request( $req );
         $dataset = isset( $_GET['dataset'] ) ? sanitize_key( wp_unslash( $_GET['dataset'] ) ) : 'summary';
         $dataset = array_key_exists( $dataset, nafcorp_an_csv_datasets() ) ? $dataset : 'summary';
         $rows    = nafcorp_an_csv_rows( $dataset, $p, $bot, nafcorp_an_data( $p, $bot ) );

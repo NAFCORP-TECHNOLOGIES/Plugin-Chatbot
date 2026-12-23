@@ -540,17 +540,21 @@ if ( ! function_exists( 'nafcorp_ticket_ajax_create' ) ) {
         if ( ! nafcorp_rate_counters_allow( array( array( 'ticket_ip|' . $ip, 5 ) ), HOUR_IN_SECONDS ) ) {
             wp_send_json_error( array( 'error' => __( 'Too many requests. Please try again later.', 'plug-chatbot' ) ), 429 );
         }
-        // phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- cleaned in nafcorp_ticket_clean_input().
-        $in = array(
-            'kind'      => isset( $_POST['kind'] ) ? sanitize_key( wp_unslash( $_POST['kind'] ) ) : 'message',
-            'name'      => isset( $_POST['name'] ) ? wp_unslash( $_POST['name'] ) : '',
-            'email'     => isset( $_POST['email'] ) ? wp_unslash( $_POST['email'] ) : '',
-            'phone'     => isset( $_POST['phone'] ) ? wp_unslash( $_POST['phone'] ) : '',
-            'message'   => isset( $_POST['message'] ) ? wp_unslash( $_POST['message'] ) : '',
-            'best_time' => isset( $_POST['best_time'] ) ? wp_unslash( $_POST['best_time'] ) : '',
-            'consent'   => isset( $_POST['consent'] ) ? sanitize_key( wp_unslash( $_POST['consent'] ) ) : '',
+        $in = array_merge(
+            array( 'kind' => 'message' ),
+            nafcorp_request_fields(
+                $_POST,
+                array(
+                    'kind'      => 'key',
+                    'name'      => 'text',
+                    'email'     => 'text',
+                    'phone'     => 'text',
+                    'message'   => 'textarea',
+                    'best_time' => 'text',
+                    'consent'   => 'key',
+                )
+            )
         );
-        // phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
         $clean = nafcorp_ticket_clean_input( $in );
         if ( is_wp_error( $clean ) ) {
             wp_send_json_error( array( 'error' => $clean->get_error_message(), 'field' => $clean->get_error_code() ), 400 );

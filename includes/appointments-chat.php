@@ -669,7 +669,7 @@ if ( ! function_exists( 'nafcorp_appt_ajax_confirm' ) ) {
             wp_send_json_error( array( 'error' => __( 'Too many requests. Please try again later.', 'plug-chatbot' ) ), 429 );
         }
         $token  = isset( $_POST['token'] ) ? sanitize_text_field( wp_unslash( $_POST['token'] ) ) : '';
-        $op     = isset( $_POST['op'] ) && 'dismiss' === $_POST['op'] ? 'dismiss' : 'confirm';
+        $op     = isset( $_POST['op'] ) && 'dismiss' === sanitize_key( wp_unslash( $_POST['op'] ) ) ? 'dismiss' : 'confirm';
         $result = nafcorp_appt_confirm( $token, $op );
         if ( is_wp_error( $result ) ) {
             wp_send_json_error( array( 'error' => $result->get_error_message(), 'code' => $result->get_error_code() ), 400 );

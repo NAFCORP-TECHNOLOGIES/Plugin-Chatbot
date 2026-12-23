@@ -212,7 +212,8 @@ add_action( 'admin_enqueue_scripts', 'nafcorp_improve_page_assets' );
 add_action(
     'admin_post_nafcorp_improve_answer',
     static function () {
-        nafcorp_app_require_admin( 'nafcorp_improve_answer' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_improve_answer' );
         $q   = isset( $_POST['question'] ) ? sanitize_text_field( wp_unslash( $_POST['question'] ) ) : '';
         $a   = isset( $_POST['answer'] ) ? sanitize_textarea_field( wp_unslash( $_POST['answer'] ) ) : '';
         $res = nafcorp_improve_save_answer( $q, $a );
@@ -229,7 +230,8 @@ add_action(
 add_action(
     'admin_post_nafcorp_improve_remove',
     static function () {
-        nafcorp_app_require_admin( 'nafcorp_improve_remove' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_improve_remove' );
         $ok = nafcorp_improve_remove_answer( isset( $_POST['item'] ) ? absint( $_POST['item'] ) : 0 );
         wp_safe_redirect( nafcorp_app_url( 'nafcorp-ai-intake-improve', array( 'nafcorp_notice' => $ok ? 'improve_removed' : 'error' ) ) );
         exit;

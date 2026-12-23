@@ -345,6 +345,7 @@ add_action( 'wp_ajax_nafcorp_playground_chat', 'nafcorp_playground_ajax_chat' );
 
 if ( ! function_exists( 'nafcorp_playground_ajax_tests' ) ) {
     function nafcorp_playground_ajax_tests() {
+        check_ajax_referer( 'nafcorp_playground', 'pg_nonce' );
         $template_id = nafcorp_playground_check();
         $op          = isset( $_POST['op'] ) ? sanitize_key( wp_unslash( $_POST['op'] ) ) : 'list';
         if ( 'add' === $op ) {

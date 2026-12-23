@@ -13,8 +13,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! function_exists( 'nafcorp_tickets_filters' ) ) {
+    /**
+     * List filters from already-clean fields (see nafcorp_tickets_request()).
+     */
     function nafcorp_tickets_filters( $src ) {
-        $src      = wp_unslash( (array) $src );
+        $src      = (array) $src;
         $get      = static function ( $k ) use ( $src ) {
             return isset( $src[ $k ] ) && is_scalar( $src[ $k ] ) ? (string) $src[ $k ] : '';
         };
@@ -25,6 +28,20 @@ if ( ! function_exists( 'nafcorp_tickets_filters' ) ) {
             's'        => substr( sanitize_text_field( $get( 's' ) ), 0, 100 ),
             'mine'     => '1' === $get( 'mine' ) ? '1' : '',
             'priority' => isset( nafcorp_inbox_priorities()[ $priority ] ) ? $priority : '',
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_tickets_fields' ) ) {
+    /**
+     * The filter fields of the Tickets list and their types.
+     */
+    function nafcorp_tickets_fields() {
+        return array(
+            'tab'      => 'key',
+            's'        => 'text',
+            'mine'     => 'flag',
+            'priority' => 'key',
         );
     }
 }
@@ -103,7 +120,7 @@ if ( ! function_exists( 'nafcorp_app_render_tickets' ) ) {
             return;
         }
         $slug     = 'nafcorp-ai-intake-tickets';
-        $f        = nafcorp_tickets_filters( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- filters for display.
+        $f        = nafcorp_tickets_filters( nafcorp_request_fields( $_GET, nafcorp_tickets_fields() ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- filters for display.
         $page     = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         $open_id  = isset( $_GET['ticket'] ) ? absint( $_GET['ticket'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         $table    = nafcorp_table( 'conversations' );
@@ -113,7 +130,8 @@ if ( ! function_exists( 'nafcorp_app_render_tickets' ) ) {
         list( $base, $base_values ) = nafcorp_tickets_where( $f, false );
         $counts = array();
         foreach ( array( 'open', 'replied', 'closed' ) as $tab ) {
-            $counts[ $tab ] = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE {$base} AND " . nafcorp_tickets_tab_sql( $tab ), array_merge( array( $table ), $base_values ) ) );
+            $tab_sql        = nafcorp_tickets_tab_sql( $tab );
+            $counts[ $tab ] = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE {$base} AND {$tab_sql}", array_merge( array( $table ), $base_values ) ) );
         }
         list( $where, $values ) = nafcorp_tickets_where( $f );
         $total   = $counts[ $f['tab'] ];
@@ -455,13 +473,8 @@ if ( ! function_exists( 'nafcorp_tickets_page_assets' ) ) {
 
 if ( ! function_exists( 'nafcorp_tickets_return' ) ) {
     function nafcorp_tickets_return( $notice, $keep_ticket = true ) {
-        $src = array();
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the caller checked the nonce.
-        foreach ( (array) $_POST as $k => $v ) {
-            if ( 0 === strpos( (string) $k, 'return_' ) && is_scalar( $v ) ) {
-                $src[ substr( (string) $k, 7 ) ] = $v;
-            }
-        }
+        $src  = nafcorp_request_return_args( $_POST, array_merge( nafcorp_tickets_fields(), array( 'paged' => 'int', 'ticket' => 'int' ) ) );
         $args = nafcorp_tickets_args( nafcorp_tickets_filters( $src ) );
         if ( ! empty( $src['paged'] ) ) {
             $args['paged'] = absint( $src['paged'] );
@@ -489,7 +502,8 @@ if ( ! function_exists( 'nafcorp_tickets_post_id' ) ) {
 add_action(
     'admin_post_nafcorp_ticket_reply',
     static function () {
-        nafcorp_app_require_admin( 'nafcorp_ticket_reply' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_ticket_reply' );
         $id   = nafcorp_tickets_post_id();
         $body = isset( $_POST['reply'] ) ? sanitize_textarea_field( wp_unslash( $_POST['reply'] ) ) : '';
         if ( ! $id ) {
@@ -510,7 +524,8 @@ add_action(
     'admin_post_nafcorp_ticket_resend',
     static function () {
         global $wpdb;
-        nafcorp_app_require_admin( 'nafcorp_ticket_resend' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_ticket_resend' );
         $id  = nafcorp_tickets_post_id();
         $mid = isset( $_POST['message_id'] ) ? absint( $_POST['message_id'] ) : 0;
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -525,7 +540,8 @@ add_action(
 add_action(
     'admin_post_nafcorp_ticket_update',
     static function () {
-        nafcorp_app_require_admin( 'nafcorp_ticket_update' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_ticket_update' );
         $id = nafcorp_tickets_post_id();
         if ( ! $id ) {
             nafcorp_tickets_return( 'error' );
@@ -540,7 +556,8 @@ add_action(
 add_action(
     'admin_post_nafcorp_ticket_status',
     static function () {
-        nafcorp_app_require_admin( 'nafcorp_ticket_status' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_ticket_status' );
         $id     = nafcorp_tickets_post_id();
         $status = isset( $_POST['status'] ) ? sanitize_key( wp_unslash( $_POST['status'] ) ) : '';
         nafcorp_tickets_return( $id && nafcorp_inbox_set_status( $id, $status ) ? 'ticket_saved' : 'error' );
@@ -551,7 +568,8 @@ add_action(
     'admin_post_nafcorp_ticket_delete',
     static function () {
         global $wpdb;
-        nafcorp_app_require_admin( 'nafcorp_ticket_delete' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_ticket_delete' );
         $id = nafcorp_tickets_post_id();
         if ( ! $id ) {
             nafcorp_tickets_return( 'error', false );

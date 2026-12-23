@@ -400,6 +400,18 @@ if ( ! function_exists( 'nafcorp_app_close_page' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_app_require_cap' ) ) {
+    /**
+     * Stop unless the current user may manage Plug ChatBot. Handlers call
+     * check_admin_referer() themselves right after this.
+     */
+    function nafcorp_app_require_cap() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( esc_html__( 'You are not allowed to do this.', 'plug-chatbot' ), '', array( 'response' => 403 ) );
+        }
+    }
+}
+
 if ( ! function_exists( 'nafcorp_app_require_admin' ) ) {
     /**
      * Stop unless the current user may manage Plug ChatBot and the nonce is valid.
@@ -466,7 +478,8 @@ if ( ! function_exists( 'nafcorp_app_handle_delete_conversation' ) ) {
     function nafcorp_app_handle_delete_conversation() {
         global $wpdb;
 
-        nafcorp_app_require_admin( 'nafcorp_app_delete_conversation' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_app_delete_conversation' );
 
         $id     = isset( $_POST['conversation_id'] ) ? absint( $_POST['conversation_id'] ) : 0;
         $notice = 'error';

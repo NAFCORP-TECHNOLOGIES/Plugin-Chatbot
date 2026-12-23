@@ -358,7 +358,8 @@ if ( ! function_exists( 'nafcorp_template_post_id' ) ) {
 
 if ( ! function_exists( 'nafcorp_app_handle_template_create' ) ) {
     function nafcorp_app_handle_template_create() {
-        nafcorp_app_require_admin( 'nafcorp_template_create' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_template_create' );
         $list   = nafcorp_templates();
         $active = array_filter(
             $list,
@@ -401,7 +402,8 @@ add_action( 'admin_post_nafcorp_template_create', 'nafcorp_app_handle_template_c
 
 if ( ! function_exists( 'nafcorp_app_handle_template_activate' ) ) {
     function nafcorp_app_handle_template_activate() {
-        nafcorp_app_require_admin( 'nafcorp_template_activate' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_template_activate' );
         nafcorp_template_redirect( nafcorp_template_activate( nafcorp_template_post_id() ) ? 'activated' : 'error' );
     }
 }
@@ -409,7 +411,8 @@ add_action( 'admin_post_nafcorp_template_activate', 'nafcorp_app_handle_template
 
 if ( ! function_exists( 'nafcorp_app_handle_template_rename' ) ) {
     function nafcorp_app_handle_template_rename() {
-        nafcorp_app_require_admin( 'nafcorp_template_rename' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_template_rename' );
         $id   = nafcorp_template_post_id();
         $name = isset( $_POST['name'] ) ? substr( sanitize_text_field( wp_unslash( $_POST['name'] ) ), 0, 80 ) : '';
         $list = nafcorp_templates();
@@ -426,7 +429,8 @@ add_action( 'admin_post_nafcorp_template_rename', 'nafcorp_app_handle_template_r
 
 if ( ! function_exists( 'nafcorp_app_handle_template_delete' ) ) {
     function nafcorp_app_handle_template_delete() {
-        nafcorp_app_require_admin( 'nafcorp_template_delete' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_template_delete' );
         $id = nafcorp_template_post_id();
         if ( $id === nafcorp_template_active_id() ) {
             nafcorp_template_redirect( 'active_delete' );
@@ -444,7 +448,8 @@ add_action( 'admin_post_nafcorp_template_delete', 'nafcorp_app_handle_template_d
 
 if ( ! function_exists( 'nafcorp_app_handle_template_restore' ) ) {
     function nafcorp_app_handle_template_restore() {
-        nafcorp_app_require_admin( 'nafcorp_template_restore' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_template_restore' );
         $id   = nafcorp_template_post_id();
         $list = nafcorp_templates();
         if ( ! isset( $list[ $id ] ) || empty( $list[ $id ]['deleted'] ) ) {
@@ -459,7 +464,8 @@ add_action( 'admin_post_nafcorp_template_restore', 'nafcorp_app_handle_template_
 
 if ( ! function_exists( 'nafcorp_app_handle_template_purge' ) ) {
     function nafcorp_app_handle_template_purge() {
-        nafcorp_app_require_admin( 'nafcorp_template_purge' );
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_template_purge' );
         $id   = nafcorp_template_post_id();
         $list = nafcorp_templates();
         if ( ! isset( $list[ $id ] ) || empty( $list[ $id ]['deleted'] ) ) {
