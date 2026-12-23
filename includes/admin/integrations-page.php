@@ -69,6 +69,9 @@ if ( ! function_exists( 'nafcorp_integrations_cards' ) ) {
                 'on'     => $live,
                 'state'  => $live ? array( 'is-good', __( 'On', 'plug-chatbot' ) ) : array( '', __( 'Off', 'plug-chatbot' ) ),
                 'foot'   => $live ? __( 'Turned on for the live chatbot', 'plug-chatbot' ) : __( 'Turned off', 'plug-chatbot' ),
+                'short'  => __( 'Live chat', 'plug-chatbot' ),
+                'time'   => __( 'About 1 minute to set up', 'plug-chatbot' ),
+                'group'  => 'talk',
                 'link'   => nafcorp_app_url( 'nafcorp-ai-intake-settings', array( 'step' => 'actions' ) ),
                 'action' => $live ? __( 'Manage', 'plug-chatbot' ) : __( 'Set up', 'plug-chatbot' ),
             ),
@@ -82,6 +85,9 @@ if ( ! function_exists( 'nafcorp_integrations_cards' ) ) {
                 'on'     => $wa_on && '' === $meta['wa']['problem'],
                 'state'  => $state( $wa_on, $meta['wa']['problem'] ),
                 'foot'   => $wa_on ? $meta['wa']['number'] : __( 'Not set up yet', 'plug-chatbot' ),
+                'short'  => __( 'WhatsApp', 'plug-chatbot' ),
+                'time'   => __( 'About 10 minutes to set up', 'plug-chatbot' ),
+                'group'  => 'talk',
                 'link'   => nafcorp_integrations_url( array( 'integration' => 'whatsapp' ) ),
                 'action' => $wa_on ? __( 'Manage', 'plug-chatbot' ) : __( 'Set up', 'plug-chatbot' ),
             ),
@@ -95,6 +101,9 @@ if ( ! function_exists( 'nafcorp_integrations_cards' ) ) {
                 'on'     => $fb_on && '' === $meta['fb']['problem'],
                 'state'  => $state( $fb_on, $meta['fb']['problem'] ),
                 'foot'   => $fb_on ? $fb_foot : __( 'Not set up yet', 'plug-chatbot' ),
+                'short'  => __( 'Messenger', 'plug-chatbot' ),
+                'time'   => __( 'About 10 minutes to set up', 'plug-chatbot' ),
+                'group'  => 'talk',
                 'link'   => nafcorp_integrations_url( array( 'integration' => 'messenger' ) ),
                 'action' => $fb_on ? __( 'Manage', 'plug-chatbot' ) : __( 'Set up', 'plug-chatbot' ),
             ),
@@ -109,6 +118,9 @@ if ( ! function_exists( 'nafcorp_integrations_cards' ) ) {
                 'state'  => $hs_state,
                 /* translators: %d: HubSpot account ID. */
                 'foot'   => $hs_on ? ( (int) $hs['portal_id'] > 0 ? sprintf( __( 'HubSpot account %d', 'plug-chatbot' ), (int) $hs['portal_id'] ) : __( 'Connected', 'plug-chatbot' ) ) : __( 'Not set up yet', 'plug-chatbot' ),
+                'short'  => __( 'HubSpot', 'plug-chatbot' ),
+                'time'   => __( 'About 2 minutes to set up', 'plug-chatbot' ),
+                'group'  => 'leads',
                 'link'   => nafcorp_integrations_url( array( 'integration' => 'hubspot' ) ),
                 'action' => $hs_on ? __( 'Manage', 'plug-chatbot' ) : __( 'Set up', 'plug-chatbot' ),
             ),
@@ -157,64 +169,138 @@ if ( ! function_exists( 'nafcorp_app_render_integrations' ) ) {
 if ( ! function_exists( 'nafcorp_integrations_overview' ) ) {
     function nafcorp_integrations_overview() {
         $cards = nafcorp_integrations_cards();
+        $total = count( $cards );
         $on    = count( array_filter( wp_list_pluck( $cards, 'on' ) ) );
+        $next  = '';
+        foreach ( $cards as $key => $card ) {
+            if ( ! $card['on'] ) {
+                $next = $key;
+                break;
+            }
+        }
+        // Progress ring: circumference of r=26 is about 163.4.
+        $ring = $total > 0 ? round( 163.4 * $on / $total, 1 ) : 0;
+        // Orbit positions (x, y) in a 300 x 170 box; the hub sits at 150, 85.
+        $spots  = array(
+            'live'      => array( 34, 34 ),
+            'whatsapp'  => array( 34, 136 ),
+            'messenger' => array( 266, 34 ),
+            'hubspot'   => array( 266, 136 ),
+        );
+        $groups = array(
+            'talk'  => array( __( 'Where customers talk to you', 'plug-chatbot' ), __( 'The chatbot answers first. Your team can take over any chat from Conversations.', 'plug-chatbot' ) ),
+            'leads' => array( __( 'Where your leads go', 'plug-chatbot' ), __( 'Leads and chats are copied to the tools your team already uses.', 'plug-chatbot' ) ),
+        );
         ?>
         <div class="nafcorp-in">
-            <section class="nafcorp-ui-card nafcorp-in-hero">
-                <div>
+            <section class="nafcorp-in-hero">
+                <div class="nafcorp-in-hero-main">
                     <p class="nafcorp-in-eyebrow"><?php esc_html_e( 'For every chatbot', 'plug-chatbot' ); ?></p>
                     <h2><?php esc_html_e( 'Connect once, use everywhere', 'plug-chatbot' ); ?></h2>
                     <p><?php esc_html_e( 'Set up live chat, WhatsApp, Messenger, Instagram and HubSpot one time. Every chatbot template on this site uses the same connections, so leads and conversations stay in one place.', 'plug-chatbot' ); ?></p>
-                    <p class="nafcorp-in-count">
-                        <strong><?php echo esc_html( number_format_i18n( $on ) ); ?></strong>
-                        <?php
-                        /* translators: %d: number of integrations. */
-                        echo esc_html( sprintf( __( 'of %d turned on', 'plug-chatbot' ), count( $cards ) ) );
-                        ?>
-                        <span class="nafcorp-in-dots" aria-hidden="true">
-                            <?php foreach ( $cards as $card ) : ?>
-                                <i class="<?php echo $card['on'] ? 'is-on' : ''; ?>"></i>
-                            <?php endforeach; ?>
-                        </span>
-                    </p>
+                    <div class="nafcorp-in-hero-row">
+                        <div class="nafcorp-in-progress">
+                            <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+                                <circle cx="32" cy="32" r="26" class="nafcorp-in-ring-bg"/>
+                                <circle cx="32" cy="32" r="26" class="nafcorp-in-ring" style="stroke-dasharray: <?php echo esc_attr( $ring ); ?> 163.4;"/>
+                            </svg>
+                            <span class="nafcorp-in-progress-num"><?php echo esc_html( number_format_i18n( $on ) . '/' . number_format_i18n( $total ) ); ?></span>
+                            <span class="nafcorp-in-progress-text">
+                                <strong><?php esc_html_e( 'Connected', 'plug-chatbot' ); ?></strong>
+                                <?php
+                                /* translators: 1: number turned on, 2: number of integrations. */
+                                echo esc_html( sprintf( __( '%1$d of %2$d turned on', 'plug-chatbot' ), $on, $total ) );
+                                ?>
+                            </span>
+                        </div>
+                        <?php if ( '' !== $next ) : ?>
+                            <a class="nafcorp-in-next" href="<?php echo esc_url( $cards[ $next ]['link'] ); ?>">
+                                <span><?php esc_html_e( 'Next step', 'plug-chatbot' ); ?></span>
+                                <?php
+                                /* translators: %s: integration name, e.g. WhatsApp. */
+                                echo esc_html( sprintf( __( 'Set up %s', 'plug-chatbot' ), $cards[ $next ]['title'] ) );
+                                ?>
+                                &rarr;
+                            </a>
+                        <?php else : ?>
+                            <p class="nafcorp-in-next is-done"><?php echo wp_kses( nafcorp_app_icon( 'checkCircle', 16 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Everything is connected', 'plug-chatbot' ); ?></p>
+                        <?php endif; ?>
+                    </div>
                 </div>
-                <div class="nafcorp-in-hub" aria-hidden="true">
-                    <div class="nafcorp-in-hub-col">
-                        <?php foreach ( array( 'live', 'whatsapp' ) as $key ) : ?>
-                            <span class="nafcorp-in-hub-node is-live<?php echo $cards[ $key ]['on'] ? ' is-on' : ''; ?>"><?php echo wp_kses( nafcorp_app_icon( $cards[ $key ]['icon'], 18 ), nafcorp_kses_ui_allowed() ); ?></span>
+                <div class="nafcorp-in-orbit" aria-hidden="true">
+                    <svg class="nafcorp-in-orbit-lines" width="300" height="170" viewBox="0 0 300 170" focusable="false">
+                        <circle cx="150" cy="85" r="58" class="nafcorp-in-orbit-ring"/>
+                        <?php foreach ( $spots as $key => $xy ) : ?>
+                            <line x1="150" y1="85" x2="<?php echo esc_attr( $xy[0] ); ?>" y2="<?php echo esc_attr( $xy[1] ); ?>" class="<?php echo $cards[ $key ]['on'] ? 'is-on' : ''; ?>"/>
                         <?php endforeach; ?>
-                    </div>
-                    <span class="nafcorp-in-hub-core"><?php echo wp_kses( nafcorp_app_icon( 'sparkles', 22 ), nafcorp_kses_ui_allowed() ); ?></span>
-                    <div class="nafcorp-in-hub-col">
-                        <?php foreach ( array( 'messenger', 'hubspot' ) as $key ) : ?>
-                            <span class="nafcorp-in-hub-node is-crm<?php echo $cards[ $key ]['on'] ? ' is-on' : ''; ?>"><?php echo wp_kses( nafcorp_app_icon( $cards[ $key ]['icon'], 18 ), nafcorp_kses_ui_allowed() ); ?></span>
-                        <?php endforeach; ?>
-                    </div>
+                    </svg>
+                    <span class="nafcorp-in-orbit-core"><?php echo wp_kses( nafcorp_app_icon( 'sparkles', 24 ), nafcorp_kses_ui_allowed() ); ?></span>
+                    <?php foreach ( $spots as $key => $xy ) : ?>
+                        <span class="nafcorp-in-orbit-node <?php echo esc_attr( $cards[ $key ]['tone'] ); ?><?php echo $cards[ $key ]['on'] ? ' is-on' : ''; ?>" style="left: <?php echo esc_attr( $xy[0] - 21 ); ?>px; top: <?php echo esc_attr( $xy[1] - 21 ); ?>px;">
+                            <?php echo wp_kses( nafcorp_app_icon( $cards[ $key ]['icon'], 18 ), nafcorp_kses_ui_allowed() ); ?>
+                            <em><?php echo esc_html( $cards[ $key ]['short'] ); ?></em>
+                        </span>
+                    <?php endforeach; ?>
                 </div>
             </section>
 
-            <div class="nafcorp-in-grid">
-                <?php foreach ( $cards as $key => $card ) : ?>
-                    <section class="nafcorp-ui-card nafcorp-in-card" id="nafcorp-in-<?php echo esc_attr( $key ); ?>">
-                        <div class="nafcorp-in-card-top">
-                            <span class="nafcorp-in-icon <?php echo esc_attr( $card['tone'] ); ?>"><?php echo wp_kses( nafcorp_app_icon( $card['icon'], 22 ), nafcorp_kses_ui_allowed() ); ?></span>
-                            <span class="nafcorp-ui-pill <?php echo esc_attr( $card['state'][0] ); ?>"><?php echo esc_html( $card['state'][1] ); ?></span>
-                        </div>
-                        <p class="nafcorp-in-eyebrow"><?php echo esc_html( $card['kind'] ); ?></p>
-                        <h2><?php echo esc_html( $card['title'] ); ?></h2>
-                        <p class="nafcorp-in-text"><?php echo esc_html( $card['text'] ); ?></p>
-                        <ul class="nafcorp-in-chips">
-                            <?php foreach ( $card['chips'] as $chip ) : ?>
-                                <li><?php echo esc_html( $chip ); ?></li>
-                            <?php endforeach; ?>
-                        </ul>
-                        <div class="nafcorp-in-foot">
-                            <span><?php echo esc_html( $card['foot'] ); ?></span>
-                            <a href="<?php echo esc_url( $card['link'] ); ?>"><?php echo esc_html( $card['action'] ); ?> &rarr;</a>
-                        </div>
-                    </section>
-                <?php endforeach; ?>
-            </div>
+            <?php foreach ( $groups as $group => $head ) : ?>
+                <?php
+                $in_group = array_filter(
+                    $cards,
+                    static function ( $card ) use ( $group ) {
+                        return $group === $card['group'];
+                    }
+                );
+                if ( ! $in_group ) {
+                    continue;
+                }
+                ?>
+                <section class="nafcorp-in-group">
+                    <header class="nafcorp-in-group-head">
+                        <h2><?php echo esc_html( $head[0] ); ?></h2>
+                        <p><?php echo esc_html( $head[1] ); ?></p>
+                    </header>
+                    <div class="nafcorp-in-grid<?php echo 1 === count( $in_group ) ? ' is-single' : ''; ?>">
+                        <?php foreach ( $in_group as $key => $card ) : ?>
+                            <article class="nafcorp-ui-card nafcorp-in-card <?php echo esc_attr( $card['tone'] ); ?><?php echo $card['on'] ? ' is-on' : ''; ?>" id="nafcorp-in-<?php echo esc_attr( $key ); ?>">
+                                <div class="nafcorp-in-card-body">
+                                    <div class="nafcorp-in-card-top">
+                                        <span class="nafcorp-in-icon is-solid <?php echo esc_attr( $card['tone'] ); ?>"><?php echo wp_kses( nafcorp_app_icon( $card['icon'], 22 ), nafcorp_kses_ui_allowed() ); ?></span>
+                                        <span class="nafcorp-in-state <?php echo esc_attr( $card['state'][0] ); ?>"><i></i><?php echo esc_html( $card['state'][1] ); ?></span>
+                                    </div>
+                                    <p class="nafcorp-in-eyebrow"><?php echo esc_html( $card['kind'] ); ?></p>
+                                    <h3><?php echo esc_html( $card['title'] ); ?></h3>
+                                    <p class="nafcorp-in-text"><?php echo esc_html( $card['text'] ); ?></p>
+                                </div>
+                                <ul class="nafcorp-in-chips">
+                                    <?php foreach ( $card['chips'] as $chip ) : ?>
+                                        <li><?php echo wp_kses( nafcorp_app_icon( 'checkCircle', 13 ), nafcorp_kses_ui_allowed() ); ?><?php echo esc_html( $chip ); ?></li>
+                                    <?php endforeach; ?>
+                                </ul>
+                                <div class="nafcorp-in-foot">
+                                    <span class="nafcorp-in-foot-meta">
+                                        <?php if ( $card['on'] || 'is-bad' === $card['state'][0] ) : ?>
+                                            <?php echo esc_html( $card['foot'] ); ?>
+                                        <?php else : ?>
+                                            <?php echo wp_kses( nafcorp_app_icon( 'clock', 14 ), nafcorp_kses_ui_allowed() ); ?><?php echo esc_html( $card['time'] ); ?>
+                                        <?php endif; ?>
+                                    </span>
+                                    <a class="nafcorp-ui-btn<?php echo $card['on'] ? '' : ' nafcorp-ui-btn-primary'; ?>" href="<?php echo esc_url( $card['link'] ); ?>">
+                                        <?php echo esc_html( $card['action'] ); ?> &rarr;
+                                        <span class="screen-reader-text"><?php echo esc_html( $card['title'] ); ?></span>
+                                    </a>
+                                </div>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+            <?php endforeach; ?>
+
+            <p class="nafcorp-in-trust">
+                <?php echo wp_kses( nafcorp_app_icon( 'lock', 16 ), nafcorp_kses_ui_allowed() ); ?>
+                <span><?php esc_html_e( 'Keys are saved on this site only. You can disconnect any time and the key is deleted.', 'plug-chatbot' ); ?></span>
+            </p>
         </div>
         <?php
     }

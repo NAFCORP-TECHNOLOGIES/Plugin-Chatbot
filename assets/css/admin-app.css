@@ -8088,41 +8088,10 @@ body:has(.nafcorp-ib) #wpcontent {
 /* ------------------------------------------------------------------ Integrations */
 .nafcorp-in { display: grid; gap: 18px; max-width: 1280px; }
 .nafcorp-in-eyebrow { margin: 0 0 6px; color: var(--nafcorp-ui-red); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-.nafcorp-in-hero { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 26px 28px; }
-.nafcorp-in-hero h2 { margin: 0 0 8px; font-size: 22px; line-height: 1.25; }
-.nafcorp-in-hero p { max-width: 620px; margin: 0; color: var(--nafcorp-ui-muted); font-size: 14px; line-height: 1.6; }
-.nafcorp-in-hero .nafcorp-in-eyebrow { color: var(--nafcorp-ui-red); font-size: 11px; }
-.nafcorp-in-hero .nafcorp-in-count { display: flex; align-items: baseline; gap: 8px; margin-top: 16px; color: var(--nafcorp-ui-muted); font-size: 13px; }
-.nafcorp-in-count strong { color: var(--nafcorp-ui-ink); font-size: 26px; line-height: 1; }
-.nafcorp-in-dots { display: inline-flex; gap: 6px; margin-left: 8px; align-self: center; }
-.nafcorp-in-dots i { width: 26px; height: 5px; border-radius: 3px; background: var(--nafcorp-ui-line); }
-.nafcorp-in-dots i.is-on { background: var(--nafcorp-ui-green); }
-.nafcorp-in-hub { display: flex; align-items: center; gap: 34px; padding: 0 20px; }
-.nafcorp-in-hub span { position: relative; display: inline-flex; align-items: center; justify-content: center; border-radius: 14px; background: #fff; box-shadow: 0 4px 14px rgba(23, 23, 26, .08); }
-.nafcorp-in-hub-node { width: 44px; height: 44px; color: var(--nafcorp-ui-muted); border: 1px solid var(--nafcorp-ui-line); }
-.nafcorp-in-hub-node.is-on { color: var(--nafcorp-ui-ink); border-color: #bfe5cf; }
-.nafcorp-in-hub-node.is-on::after { content: ""; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border: 2px solid #fff; border-radius: 50%; background: var(--nafcorp-ui-green); }
-.nafcorp-in-hub-core { width: 62px; height: 62px; color: #fff; background: var(--nafcorp-ui-red) !important; }
-.nafcorp-in-hub-node.is-live::before,
-.nafcorp-in-hub-node.is-crm::before { content: ""; position: absolute; top: 50%; width: 34px; border-top: 2px dashed var(--nafcorp-ui-line); }
-.nafcorp-in-hub-node.is-live::before { left: 100%; }
-.nafcorp-in-hub-node.is-crm::before { right: 100%; }
-.nafcorp-in-hub-node.is-on::before { border-top-style: solid; border-color: var(--nafcorp-ui-green); }
 
-.nafcorp-in-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
-.nafcorp-in-card { display: flex; flex-direction: column; padding: 20px; }
-.nafcorp-in-card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
 .nafcorp-in-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 46px; height: 46px; border-radius: 12px; background: var(--nafcorp-ui-red-soft); color: var(--nafcorp-ui-red); }
 .nafcorp-in-icon.is-blue { background: #e8f0fe; color: #2563eb; }
 .nafcorp-in-icon.is-orange { background: #fff1ea; color: #e8590c; }
-.nafcorp-in-card .nafcorp-in-eyebrow { color: var(--nafcorp-ui-muted); }
-.nafcorp-in-card h2 { margin: 0 0 6px; font-size: 17px; }
-.nafcorp-in-text { margin: 0 0 14px; color: var(--nafcorp-ui-muted); font-size: 13px; line-height: 1.55; }
-.nafcorp-in-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; padding: 0; list-style: none; }
-.nafcorp-in-chips li { margin: 0; padding: 3px 10px; border: 1px solid var(--nafcorp-ui-line); border-radius: 999px; color: var(--nafcorp-ui-ink); font-size: 12px; }
-.nafcorp-in-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--nafcorp-ui-line); color: var(--nafcorp-ui-muted); font-size: 12px; }
-.nafcorp-in-foot a { color: var(--nafcorp-ui-red); font-size: 13px; font-weight: 700; text-decoration: none; }
-.nafcorp-in-foot a:hover { text-decoration: underline; }
 
 .nafcorp-in-back { color: var(--nafcorp-ui-muted); font-weight: 600; text-decoration: none; }
 .nafcorp-in > p { margin: 0; }
@@ -8158,8 +8127,6 @@ body:has(.nafcorp-ib) #wpcontent {
 .nafcorp-in-table .nafcorp-in-error { max-width: 360px; margin-top: 4px; color: var(--nafcorp-ui-red); }
 
 @media (max-width: 782px) {
-	.nafcorp-in-hero { flex-direction: column; align-items: flex-start; }
-	.nafcorp-in-hub { padding: 0; }
 	.nafcorp-in-figures { grid-template-columns: 1fr; }
 	.nafcorp-in-key-row { flex-direction: column; }
 }
@@ -8169,7 +8136,6 @@ body:has(.nafcorp-ib) #wpcontent {
 /* WhatsApp, Messenger & Instagram */
 .nafcorp-in-icon.is-green { background: #e7f8ee; color: #15803d; }
 .nafcorp-in-icon.is-purple { background: #f1ebff; color: #7c3aed; }
-.nafcorp-in-hub-col { display: flex; flex-direction: column; gap: 12px; }
 .nafcorp-in-need { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--nafcorp-ui-soft, #f7f7f8); color: var(--nafcorp-ui-ink); font-size: 13px; line-height: 1.55; }
 .nafcorp-in-form { display: grid; gap: 12px; max-width: 640px; }
 .nafcorp-in-field { display: grid; gap: 4px; }
@@ -8181,3 +8147,96 @@ body:has(.nafcorp-ib) #wpcontent {
 .nafcorp-in-copy input { width: 100%; background: #fafafa; font-family: Consolas, Monaco, monospace; font-size: 12px; }
 .nafcorp-in-copy label:not(:first-child) { margin-top: 6px; }
 .nafcorp-in-warn { margin: 0 0 12px; padding: 10px 12px; border: 1px solid #f3d38a; border-radius: 10px; background: #fff8e6; color: #7a5200; font-size: 13px; }
+/* Integrations overview (2026-12 redesign) */
+.nafcorp-in-hero { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 30px 32px; overflow: hidden; border-radius: 20px; background: radial-gradient(120% 140% at 100% 0%, rgba(217, 47, 36, .38) 0%, rgba(217, 47, 36, 0) 55%), linear-gradient(135deg, #1b1a1f 0%, #26242b 100%); color: #fff; box-shadow: 0 12px 32px rgba(23, 23, 26, .16); }
+.nafcorp-in-hero::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px); background-size: 18px 18px; pointer-events: none; }
+.nafcorp-in-hero > * { position: relative; }
+.nafcorp-in-hero-main { flex: 1 1 420px; min-width: 0; }
+.nafcorp-in-hero .nafcorp-in-eyebrow { color: #ff8a80; }
+.nafcorp-in-hero h2 { margin: 0 0 8px; color: #fff; font-size: 26px; line-height: 1.2; letter-spacing: -.01em; }
+.nafcorp-in-hero-main > p:not(.nafcorp-in-eyebrow) { max-width: 600px; margin: 0; color: rgba(255, 255, 255, .72); font-size: 14px; line-height: 1.6; }
+.nafcorp-in-hero-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 22px; }
+.nafcorp-in-progress { position: relative; display: flex; align-items: center; gap: 12px; }
+.nafcorp-in-progress svg { transform: rotate(-90deg); }
+.nafcorp-in-ring-bg, .nafcorp-in-ring { fill: none; stroke-width: 6; }
+.nafcorp-in-ring-bg { stroke: rgba(255, 255, 255, .14); }
+.nafcorp-in-ring { stroke: #34d399; stroke-linecap: round; transition: stroke-dasharray .6s ease; }
+.nafcorp-in-progress-num { position: absolute; left: 0; width: 64px; color: #fff; font-size: 15px; font-weight: 700; text-align: center; }
+.nafcorp-in-progress-text { display: grid; color: rgba(255, 255, 255, .65); font-size: 12px; line-height: 1.4; }
+.nafcorp-in-progress-text strong { color: #fff; font-size: 14px; }
+.nafcorp-in-next { display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 10px 16px; border-radius: 12px; background: #fff; color: var(--nafcorp-ui-ink); font-size: 13px; font-weight: 700; text-decoration: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); transition: transform .15s ease, box-shadow .15s ease; }
+.nafcorp-in-next span { padding: 2px 8px; border-radius: 999px; background: var(--nafcorp-ui-red-soft); color: var(--nafcorp-ui-red); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+a.nafcorp-in-next:hover, a.nafcorp-in-next:focus { color: var(--nafcorp-ui-ink); transform: translateY(-1px); box-shadow: 0 10px 24px rgba(0, 0, 0, .24); }
+.nafcorp-in-next.is-done { background: rgba(52, 211, 153, .14); color: #a7f3d0; box-shadow: none; }
+
+.nafcorp-in-orbit { position: relative; flex: 0 0 300px; width: 300px; height: 170px; margin-bottom: 14px; }
+.nafcorp-in-orbit-lines { position: absolute; inset: 0; overflow: visible; }
+.nafcorp-in-orbit-ring { fill: none; stroke: rgba(255, 255, 255, .1); stroke-dasharray: 2 6; }
+.nafcorp-in-orbit-lines line { stroke: rgba(255, 255, 255, .18); stroke-width: 1.5; stroke-dasharray: 4 5; }
+.nafcorp-in-orbit-lines line.is-on { stroke: #34d399; stroke-width: 2; animation: nafcorp-in-flow 1.4s linear infinite; }
+@keyframes nafcorp-in-flow { to { stroke-dashoffset: -18; } }
+.nafcorp-in-orbit-core { position: absolute; left: 117px; top: 52px; display: flex; align-items: center; justify-content: center; width: 66px; height: 66px; border-radius: 20px; background: linear-gradient(135deg, #ef4a3e, #b8241b); color: #fff; box-shadow: 0 0 0 8px rgba(217, 47, 36, .16), 0 12px 28px rgba(217, 47, 36, .45); }
+.nafcorp-in-orbit-node { position: absolute; display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 13px; background: #2c2a31; color: rgba(255, 255, 255, .55); }
+.nafcorp-in-orbit-node em { position: absolute; top: 100%; left: 50%; margin-top: 6px; transform: translateX(-50%); color: rgba(255, 255, 255, .55); font-size: 11px; font-style: normal; white-space: nowrap; }
+.nafcorp-in-orbit-node.is-on { border-color: transparent; background: var(--nafcorp-in-tone, #2563eb); color: #fff; box-shadow: 0 6px 16px rgba(0, 0, 0, .3); }
+.nafcorp-in-orbit-node.is-on em { color: #fff; }
+.nafcorp-in-orbit-node.is-on::after { content: ""; position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; border: 2px solid #232127; border-radius: 50%; background: #34d399; }
+
+/* Brand tones for cards, icons and orbit nodes. */
+.nafcorp-in .is-blue { --nafcorp-in-tone: #2563eb; --nafcorp-in-tone-2: #60a5fa; }
+.nafcorp-in .is-green { --nafcorp-in-tone: #16a34a; --nafcorp-in-tone-2: #4ade80; }
+.nafcorp-in .is-purple { --nafcorp-in-tone: #8b3dff; --nafcorp-in-tone-2: #f0457a; }
+.nafcorp-in .is-orange { --nafcorp-in-tone: #ea580c; --nafcorp-in-tone-2: #fb923c; }
+.nafcorp-in-icon.is-solid { color: #fff; background: linear-gradient(135deg, var(--nafcorp-in-tone), var(--nafcorp-in-tone-2)); box-shadow: 0 8px 18px color-mix(in srgb, var(--nafcorp-in-tone) 30%, transparent); }
+
+.nafcorp-in-group { display: grid; gap: 12px; margin-top: 8px; }
+.nafcorp-in-group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.nafcorp-in-group-head h2 { margin: 0; font-size: 16px; }
+.nafcorp-in-group-head p { margin: 0; color: var(--nafcorp-ui-muted); font-size: 13px; }
+
+.nafcorp-in-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.nafcorp-in-card { position: relative; display: flex; flex-direction: column; padding: 22px; overflow: hidden; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.nafcorp-in-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--nafcorp-in-tone), var(--nafcorp-in-tone-2)); opacity: .9; }
+.nafcorp-in-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--nafcorp-in-tone) 30%, var(--nafcorp-ui-line)); box-shadow: 0 14px 30px rgba(23, 23, 26, .08); }
+.nafcorp-in-card.is-on { background: linear-gradient(180deg, color-mix(in srgb, var(--nafcorp-in-tone) 5%, #fff) 0%, #fff 45%); }
+.nafcorp-in-card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
+.nafcorp-in-card .nafcorp-in-eyebrow { color: var(--nafcorp-in-tone); }
+.nafcorp-in-card h3 { margin: 0 0 6px; font-size: 18px; line-height: 1.3; }
+.nafcorp-in-text { margin: 0 0 16px; color: var(--nafcorp-ui-muted); font-size: 13px; line-height: 1.6; }
+.nafcorp-in-state { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #f3f2f1; color: var(--nafcorp-ui-muted); font-size: 12px; font-weight: 600; }
+.nafcorp-in-state i { width: 7px; height: 7px; border-radius: 50%; background: #b9b6b4; }
+.nafcorp-in-state.is-good { background: #e7f8ee; color: #15803d; }
+.nafcorp-in-state.is-good i { background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, .2); }
+.nafcorp-in-state.is-bad { background: #fdecea; color: var(--nafcorp-ui-red); }
+.nafcorp-in-state.is-bad i { background: var(--nafcorp-ui-red); }
+.nafcorp-in-chips { display: grid; gap: 7px; margin: 0 0 18px; padding: 0; list-style: none; }
+.nafcorp-in-chips li { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--nafcorp-ui-ink); font-size: 13px; }
+.nafcorp-in-chips svg { flex: 0 0 auto; color: var(--nafcorp-in-tone); }
+.nafcorp-in-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--nafcorp-ui-line); }
+.nafcorp-in-foot-meta { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; color: var(--nafcorp-ui-muted); font-size: 12px; line-height: 1.4; }
+.nafcorp-in-foot .nafcorp-ui-btn { flex: 0 0 auto; text-decoration: none; }
+
+/* One card in a group: lay it out wide. */
+.nafcorp-in-grid.is-single { grid-template-columns: 1fr; }
+.nafcorp-in-grid.is-single .nafcorp-in-card { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0 32px; }
+.nafcorp-in-grid.is-single .nafcorp-in-chips { align-self: center; margin: 0; }
+.nafcorp-in-grid.is-single .nafcorp-in-state { position: absolute; top: 22px; right: 22px; }
+.nafcorp-in-grid.is-single .nafcorp-in-foot { grid-column: 1 / -1; margin-top: 18px; }
+
+.nafcorp-in-trust { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; color: var(--nafcorp-ui-muted); font-size: 12px; }
+.nafcorp-in-trust svg { color: var(--nafcorp-ui-green); }
+
+@media (max-width: 960px) {
+	.nafcorp-in-orbit { display: none; }
+	.nafcorp-in-grid.is-single .nafcorp-in-card { display: flex; }
+	.nafcorp-in-grid.is-single .nafcorp-in-chips { margin: 0 0 18px; }
+}
+@media (max-width: 782px) {
+	.nafcorp-in-hero { padding: 24px 20px; }
+	.nafcorp-in-hero h2 { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.nafcorp-in-orbit-lines line.is-on { animation: none; }
+	.nafcorp-in-card, .nafcorp-in-next, .nafcorp-in-ring { transition: none; }
+	.nafcorp-in-card:hover, a.nafcorp-in-next:hover { transform: none; }
+}
