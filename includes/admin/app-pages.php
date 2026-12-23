@@ -67,6 +67,10 @@ if ( ! function_exists( 'nafcorp_app_pages' ) ) {
                 'title'  => __( 'Improve answers', 'plug-chatbot' ),
                 'render' => 'nafcorp_app_render_improve',
             ),
+            'nafcorp-ai-intake-integrations'  => array(
+                'title'  => __( 'Integrations', 'plug-chatbot' ),
+                'render' => 'nafcorp_app_render_integrations',
+            ),
             // Knowledge lives in the AI Builder Knowledge step (same as the
             // app). The old address still works and opens that step.
             'nafcorp-ai-intake-knowledge'     => array(
@@ -167,7 +171,7 @@ if ( ! function_exists( 'nafcorp_app_admin_assets' ) ) {
         wp_enqueue_style( 'nafcorp-admin-app', NAFCORP_AI_INTAKE_URL . 'assets/css/admin-app.css', array(), $ver );
 
         // "Are you sure?" for delete buttons on pages without their own script.
-        if ( in_array( nafcorp_app_current_page(), array( 'nafcorp-ai-intake-templates', 'nafcorp-ai-intake-site-settings' ), true ) ) {
+        if ( in_array( nafcorp_app_current_page(), array( 'nafcorp-ai-intake-templates', 'nafcorp-ai-intake-site-settings', 'nafcorp-ai-intake-integrations' ), true ) ) {
             wp_register_script( 'nafcorp-admin-confirm', false, array(), NAFCORP_AI_INTAKE_VERSION, true );
             wp_enqueue_script( 'nafcorp-admin-confirm' );
             wp_add_inline_script( 'nafcorp-admin-confirm', 'document.querySelectorAll("form[data-confirm]").forEach(function(f){f.addEventListener("submit",function(e){if(!window.confirm(f.getAttribute("data-confirm"))){e.preventDefault();}});});' );
@@ -534,6 +538,7 @@ require_once __DIR__ . '/leads-page.php';
 require_once __DIR__ . '/tickets-page.php';
 require_once __DIR__ . '/appointments-page.php';
 require_once __DIR__ . '/improve-page.php';
+require_once __DIR__ . '/integrations-page.php';
 require_once __DIR__ . '/playground-page.php';
 
 /* ------------------------------------------------------------------ leads */

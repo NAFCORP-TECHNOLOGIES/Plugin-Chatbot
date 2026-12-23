@@ -81,7 +81,7 @@ if ( ! function_exists( 'nafcorp_ai_intake_activate' ) ) {
 }
 
 if ( ! defined( 'NAFCORP_DB_VERSION' ) ) {
-    define( 'NAFCORP_DB_VERSION', 14 );
+    define( 'NAFCORP_DB_VERSION', 15 );
 }
 
 if ( ! function_exists( 'nafcorp_create_tables' ) ) {
@@ -231,6 +231,7 @@ if ( ! function_exists( 'nafcorp_add_privacy_policy_content' ) ) {
         $content .= '<p>' . esc_html__( 'Business files are sent only to the AI service selected on the Knowledge Base page. Each provider stores and prepares those files inside the connected account. Extra content safety and voice replies are sent to OpenAI only when OpenAI is selected and those features are enabled.', 'plug-chatbot' ) . '</p>';
         $content .= '<p>' . esc_html__( 'If local chat logging is enabled, the plugin stores visitor email addresses, chat transcripts, and IP addresses in the WordPress database until removed by an administrator or by a privacy erasure request.', 'plug-chatbot' ) . '</p>';
         $content .= '<p>' . esc_html__( 'The plugin also stores a short-lived browser cookie to maintain chatbot state for logged-out visitors. Responses API requests use provider-side conversation storage when enabled by the API request.', 'plug-chatbot' ) . '</p>';
+        $content .= '<p>' . esc_html__( 'If the site owner connects HubSpot, the name, email address and phone number visitors give in the chat, and (if turned on) the chat itself and a short summary of it, are sent to the site owner\'s HubSpot account as a contact and a note. HubSpot\'s privacy policy applies: https://legal.hubspot.com/privacy-policy', 'plug-chatbot' ) . '</p>';
 
         wp_add_privacy_policy_content(
             esc_html__( 'Plug ChatBot', 'plug-chatbot' ),

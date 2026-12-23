@@ -54,6 +54,7 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
         $kb_sources    = nafcorp_table( 'kb_sources' );
         $kb_items      = nafcorp_table( 'kb_items' );
         $appointments  = nafcorp_table( 'appointments' );
+        $hubspot       = nafcorp_table( 'hubspot_sync' );
 
         return array(
             "CREATE TABLE {$conversations} (
@@ -289,6 +290,19 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 KEY visitor_key (visitor_key),
                 KEY email (email),
                 KEY created_at (created_at)
+            ) {$charset};",
+            "CREATE TABLE {$hubspot} (
+                lead_id bigint(20) unsigned NOT NULL,
+                contact_id varchar(32) NOT NULL DEFAULT '',
+                note_id varchar(32) NOT NULL DEFAULT '',
+                status varchar(10) NOT NULL DEFAULT 'queued',
+                attempts tinyint(3) unsigned NOT NULL DEFAULT 0,
+                error varchar(191) NOT NULL DEFAULT '',
+                summary text NULL,
+                next_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                synced_at datetime NULL,
+                PRIMARY KEY  (lead_id),
+                KEY status_next (status, next_at)
             ) {$charset};",
         );
     }
@@ -1084,6 +1098,9 @@ if ( ! function_exists( 'nafcorp_privacy_export_conversations' ) ) {
                         array( 'name' => __( 'Captured', 'plug-chatbot' ), 'value' => $lead['created_at'] . ' UTC' ),
                     ),
                 );
+                // Integrations add what they keep about the lead (HubSpot: summary).
+                $last                    = count( $items ) - 1;
+                $items[ $last ]['data'] = (array) apply_filters( 'nafcorp_privacy_lead_data', $items[ $last ]['data'], $lead );
             }
         }
 
@@ -1117,15 +1134,22 @@ if ( ! function_exists( 'nafcorp_privacy_erase_conversations' ) ) {
         }
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $lead_ids = array_map( 'absint', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE email = %s LIMIT 500', nafcorp_table( 'leads' ), $email ) ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         $leads_deleted = $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE email = %s', nafcorp_table( 'leads' ), $email ) );
+        $messages      = array();
         if ( $leads_deleted ) {
             $removed = true;
+            do_action( 'nafcorp_leads_deleted', $lead_ids );
+            if ( function_exists( 'nafcorp_hubspot_connected' ) && nafcorp_hubspot_connected() ) {
+                $messages[] = __( 'Plug ChatBot sends leads to your HubSpot account. Delete this person in HubSpot too.', 'plug-chatbot' );
+            }
         }
 
         return array(
             'items_removed'  => $removed,
             'items_retained' => false,
-            'messages'       => array(),
+            'messages'       => $messages,
             'done'           => count( $ids ) < 50 || ! $removed,
         );
     }

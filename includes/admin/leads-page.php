@@ -628,6 +628,10 @@ if ( ! function_exists( 'nafcorp_leads_render_details' ) ) {
             __( 'Page', 'plug-chatbot' )      => '' !== $lead['source_url'] ? '<span title="' . esc_attr( $lead['source_url'] ) . '">' . esc_html( nafcorp_app_path( $lead['source_url'] ) ) . '</span>' : '—',
             __( 'Captured', 'plug-chatbot' )  => esc_html( nafcorp_app_when( $lead['created_at'] ) ),
         );
+        $hubspot_fact = function_exists( 'nafcorp_hubspot_lead_fact' ) ? nafcorp_hubspot_lead_fact( $lead['id'] ) : '';
+        if ( '' !== $hubspot_fact ) {
+            $facts_list[ __( 'HubSpot', 'plug-chatbot' ) ] = $hubspot_fact;
+        }
         ?>
         <div class="nafcorp-ld-backdrop" data-leads-close="<?php echo esc_url( $close_url ); ?>"></div>
         <aside class="nafcorp-ld-drawer" role="dialog" aria-modal="true" aria-labelledby="nafcorp-ld-title" data-leads-drawer>

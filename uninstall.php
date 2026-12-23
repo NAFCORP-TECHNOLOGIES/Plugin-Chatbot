@@ -30,6 +30,7 @@ if ( ! function_exists( 'nafcorp_uninstall_site' ) ) {
             'nafcorp_test_questions',
             'nafcorp_platform',
             'nafcorp_kb_site',
+            'nafcorp_hubspot',
         );
 
         foreach ( $options as $option ) {
@@ -37,7 +38,7 @@ if ( ! function_exists( 'nafcorp_uninstall_site' ) ) {
         }
 
         // Plugin tables.
-        foreach ( array( 'chat_logs', 'conversations', 'messages', 'leads', 'daily_stats', 'visitor_memory', 'visitor_facts', 'notes', 'tags', 'conversation_tags', 'saved_replies', 'kb_sources', 'kb_items', 'appointments' ) as $name ) {
+        foreach ( array( 'chat_logs', 'conversations', 'messages', 'leads', 'daily_stats', 'visitor_memory', 'visitor_facts', 'notes', 'tags', 'conversation_tags', 'saved_replies', 'kb_sources', 'kb_items', 'appointments', 'hubspot_sync' ) as $name ) {
             $table = preg_replace( '/[^A-Za-z0-9_]/', '', (string) $wpdb->prefix . 'nafcorp_' . $name );
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.SchemaChange
             $wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table ) );
@@ -60,6 +61,7 @@ if ( ! function_exists( 'nafcorp_uninstall_site' ) ) {
         wp_unschedule_hook( 'nafcorp_memory_facts' );
         wp_unschedule_hook( 'nafcorp_kb_sync' );
         wp_unschedule_hook( 'nafcorp_kb_refresh' );
+        wp_unschedule_hook( 'nafcorp_hubspot_sync' );
 
         // Uploaded audio files and their folder.
         $upload_dir = wp_upload_dir( null, false );

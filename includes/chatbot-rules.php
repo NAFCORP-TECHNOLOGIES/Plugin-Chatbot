@@ -982,6 +982,9 @@ if ( ! function_exists( 'nafcorp_update_lead_score' ) ) {
         if ( $lead_id <= 0 ) {
             return;
         }
+        // Every place that saves or changes a lead calls this function, so
+        // integrations (HubSpot) hear about the change here.
+        do_action( 'nafcorp_lead_changed', $lead_id );
         $settings = get_option( 'nafcorp_ai_intake_settings', array() );
         if ( ! nafcorp_setting( $settings, 'lead_score_enabled' ) ) {
             return;

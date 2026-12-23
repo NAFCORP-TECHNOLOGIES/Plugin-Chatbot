@@ -37,6 +37,7 @@ Current capabilities include:
 * Learn from your own pages and posts, and from other websites or sitemaps you add
 * Visitor ratings, suggested next questions, light or dark chat window, 14 visitor languages and answers shown while they are written
 * Optional PluginChatBot AI, to use the chatbot without an OpenAI key
+* Integrations page: send leads to your own HubSpot account as contacts, with the chat as a note
 
 == External services ==
 
@@ -107,13 +108,32 @@ Service information:
 
 Only when you add a website or sitemap in the AI Builder Knowledge step, when you click Refresh, or on the refresh schedule you chose for it (daily, weekly or monthly), your server requests that site's robots.txt, sitemap and pages, using the WordPress HTTP API. No data about your visitors is sent in these requests. Remove the website to stop them.
 
+= HubSpot (optional) =
+
+Only when you connect HubSpot on the Plug ChatBot > Integrations page with your own HubSpot key, your site sends data straight to HubSpot's API (https://api.hubapi.com) with the WordPress HTTP API. Nothing goes through PluginChatBot or NAFCORP.
+
+HubSpot receives:
+
+* When you connect: a check that the key can read contacts, and a request for your HubSpot account ID
+* About a minute after a lead is saved or changed (and again when its chat ends): the lead's name, email address and phone number, to create or update a HubSpot contact
+* When "Add the chat as a note" is on (the default): a note on that contact with the page the chat started on, the start time, the lead score, what the visitor asked about, the budget, timeline and need, and the chat messages
+* When "Add an AI summary to the note" is on (off by default): a short summary of the ended chat, written by your own AI service (see OpenAI or xAI above)
+* When you click "Send all leads now": the same data for your newest 1,000 leads
+
+Disconnect HubSpot on the same page to stop this; the key is then deleted. Contacts and notes already in HubSpot stay there and must be deleted in HubSpot.
+
+* Service: https://www.hubspot.com/
+* API documentation: https://developers.hubspot.com/docs/api-reference/overview
+* Terms of service: https://legal.hubspot.com/terms-of-service
+* Privacy policy: https://legal.hubspot.com/privacy-policy
+
 = Email =
 
 When a visitor ends a chat, the transcript is emailed with your site's own email system (`wp_mail`) to the team addresses you set on the Email & logs page. If the visitor gave an email address, they get a copy too. Resetting a chat never sends email. Visitor copies are limited to 3 per visitor IP and 50 per site each day.
 
 = Data stored in WordPress =
 
-When "Save conversations and leads" is on (the default for new installs), the plugin stores each chat message, the page the chat started on, the visitor's browser language, the visitor's country when your host or CDN already provides it (such as Cloudflare's CF-IPCountry header; no lookup service is used), any name, email address and phone number the visitor shares, and any chat rating or answer feedback the visitor gives, in this site's own database. When appointments are on, each booking stores the visitor's name, email address, phone number, note, the service and the time; bookings are included in the WordPress personal data export and erase tools. Nothing is sent to Plug ChatBot or NAFCORP. Older chat transcripts saved by earlier versions may also include the visitor's IP address. Daily counts (chat button shown, chat opened, conversations, leads) are kept without any personal details, for up to two years. A short-lived, HTTP-only browser cookie and WordPress transients maintain chatbot state for logged-out visitors, and the widget remembers in the browser session that it was already counted. The plugin does not start PHP sessions on frontend page loads. Saved conversations are deleted automatically after the number of days set on the Email & logs page (180 by default). Leads stay until you delete them or erase them with the WordPress personal data tools (Tools > Erase Personal Data), which also remove the visitor's conversations.
+When "Save conversations and leads" is on (the default for new installs), the plugin stores each chat message, the page the chat started on, the visitor's browser language, the visitor's country when your host or CDN already provides it (such as Cloudflare's CF-IPCountry header; no lookup service is used), any name, email address and phone number the visitor shares, and any chat rating or answer feedback the visitor gives, in this site's own database. When appointments are on, each booking stores the visitor's name, email address, phone number, note, the service and the time; bookings are included in the WordPress personal data export and erase tools. When HubSpot is connected, the plugin keeps the HubSpot key (encrypted), and for each lead the HubSpot contact and note IDs, when it was sent, and the AI summary if that is on; these are included in the personal data export and removed by the eraser (the eraser reminds you to delete the person in HubSpot too). Nothing is sent to Plug ChatBot or NAFCORP. Older chat transcripts saved by earlier versions may also include the visitor's IP address. Daily counts (chat button shown, chat opened, conversations, leads) are kept without any personal details, for up to two years. A short-lived, HTTP-only browser cookie and WordPress transients maintain chatbot state for logged-out visitors, and the widget remembers in the browser session that it was already counted. The plugin does not start PHP sessions on frontend page loads. Saved conversations are deleted automatically after the number of days set on the Email & logs page (180 by default). Leads stay until you delete them or erase them with the WordPress personal data tools (Tools > Erase Personal Data), which also remove the visitor's conversations.
 
 == Features ==
 
@@ -185,7 +205,7 @@ No. A visitor name and valid email address are sufficient when visitor follow-up
 
 = Does this plugin send data to external services? =
 
-Yes. Messages and configured instructions are sent to the active AI provider. Business files are sent to the provider selected on the Business Knowledge page. Optional OpenAI voice and content-safety requests run only when OpenAI is active.
+Yes. Messages and configured instructions are sent to the active AI provider. Business files are sent to the provider selected on the Business Knowledge page. Optional OpenAI voice and content-safety requests run only when OpenAI is active. Leads go to HubSpot only if you connect HubSpot on the Integrations page.
 
 = Can I store conversations in WordPress? =
 
@@ -234,6 +254,8 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 * New Appointments (off by default, AI Builder step Behaviour): set services and their length, opening hours, time between bookings, how early and how far ahead visitors can book, and whether you approve each booking. Visitors see free days and times in the chat, tap a time, check the details and confirm; they can see, move or cancel their own bookings. A visitor can have up to 2 upcoming bookings.
 * New Appointments page: Upcoming, Waiting for OK, Past and Cancelled tabs, search, accept or decline, move to another time (with free times shown), mark completed or missed, cancel with a reason, a private note, add a booking by hand, and CSV export. The menu shows how many bookings wait for your OK.
 * New Analytics page: conversations, unique visitors, messages, leads, lead conversion, resolved by AI, helpful replies, handoffs, team reply time and time saved for today, yesterday, 7 to 365 days or your own dates, each compared with the period before. Adds a trend chart, the conversion funnel, results by chatbot and by page, top and unanswered questions, handoff reasons, team performance, visitor ratings (AI vs team, by team member) and tags, with short findings, a list of the chats behind each number and CSV export. Figures are worked out in your WordPress database; nothing is sent anywhere.
+* New Integrations page: see and set up live chat with your team and HubSpot in one place, for every chatbot template.
+* New HubSpot integration (off until you connect it with your own HubSpot key): leads become HubSpot contacts (updated, not copied, when the email is already there), with the chat, page, lead score and details as a note that is updated when the chat ends, and an optional AI summary. Sent in the background about a minute after each change; failed leads are retried and shown with the reason. "Send all leads now" sends your newest 1,000 leads. The Leads page shows each lead's HubSpot state with a link to the contact.
 * New Leads page: search, filter by status, mark Qualified or Not qualified, and download a CSV.
 * Chats saved by earlier versions are copied into the new pages automatically.
 * The privacy exporter and eraser, retention clean-up and uninstall cover the new tables.

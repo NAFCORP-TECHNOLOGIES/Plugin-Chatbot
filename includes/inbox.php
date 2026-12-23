@@ -318,7 +318,7 @@ if ( ! function_exists( 'nafcorp_inbox_set_status' ) ) {
             return false;
         }
         if ( 'closed' === $status ) {
-            return nafcorp_inbox_update(
+            $done = nafcorp_inbox_update(
                 $id,
                 array(
                     'status'        => 'closed',
@@ -328,6 +328,10 @@ if ( ! function_exists( 'nafcorp_inbox_set_status' ) ) {
                     'ai_enabled'    => 1,
                 )
             );
+            if ( $done ) {
+                do_action( 'nafcorp_conversation_closed', (int) $id );
+            }
+            return $done;
         }
         return nafcorp_inbox_update( $id, array( 'status' => 'open', 'closed_at' => null ) );
     }
