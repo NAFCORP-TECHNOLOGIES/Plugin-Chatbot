@@ -7012,6 +7012,32 @@ body:has(.nafcorp-ib) #wpcontent {
 	cursor: pointer;
 }
 
+.nafcorp-pg-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	padding: 8px 16px 0;
+	border-top: 1px dashed var(--nafcorp-ui-line, #e5e5ea);
+	font-size: 12px;
+	color: var(--nafcorp-ui-muted, #6b6b76);
+}
+
+.nafcorp-pg-actions button {
+	padding: 4px 10px;
+	border: 1px dashed var(--nafcorp-pg-accent);
+	border-radius: 999px;
+	background: transparent;
+	color: var(--nafcorp-ui-ink);
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.nafcorp-pg-actions button:hover,
+.nafcorp-pg-actions button:focus-visible {
+	border-style: solid;
+}
+
 .nafcorp-pg-input {
 	display: flex;
 	gap: 8px;

@@ -30,6 +30,21 @@ if ( ! function_exists( 'nafcorp_inbox_views' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_inbox_channels' ) ) {
+    /**
+     * Channels a conversation can come from, for the filter.
+     *
+     * @return array<string,string>
+     */
+    function nafcorp_inbox_channels() {
+        $channels = array( 'website' => __( 'Website', 'plug-chatbot' ) );
+        if ( function_exists( 'nafcorp_meta_channels' ) ) {
+            $channels += nafcorp_meta_channels();
+        }
+        return $channels;
+    }
+}
+
 if ( ! function_exists( 'nafcorp_inbox_where' ) ) {
     /**
      * WHERE clause for a view and filters.
@@ -67,6 +82,10 @@ if ( ! function_exists( 'nafcorp_inbox_where' ) ) {
         if ( ! empty( $filters['priority'] ) && isset( nafcorp_inbox_priorities()[ $filters['priority'] ] ) ) {
             $where[]  = 'priority = %s';
             $values[] = $filters['priority'];
+        }
+        if ( ! empty( $filters['channel'] ) && isset( nafcorp_inbox_channels()[ $filters['channel'] ] ) ) {
+            $where[]  = 'channel = %s';
+            $values[] = $filters['channel'];
         }
         if ( ! empty( $filters['agent'] ) ) {
             $where[]  = 'assignee_id = %d';
@@ -294,6 +313,7 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
             'priority' => isset( $_GET['priority'] ) ? sanitize_key( wp_unslash( $_GET['priority'] ) ) : '',
             'tag'      => isset( $_GET['tag'] ) ? absint( $_GET['tag'] ) : 0,
             'agent'    => isset( $_GET['agent'] ) ? absint( $_GET['agent'] ) : 0,
+            'channel'  => isset( $_GET['channel'] ) ? sanitize_key( wp_unslash( $_GET['channel'] ) ) : '',
         );
         $page    = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
         $current = isset( $_GET['conversation'] ) ? absint( $_GET['conversation'] ) : 0;
@@ -349,13 +369,14 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
             'priority' => $filters['priority'],
             'tag'      => $filters['tag'],
             'agent'    => $filters['agent'],
+            'channel'  => $filters['channel'],
         );
         $return    = nafcorp_inbox_url( array_merge( $base_args, array( 'paged' => $page > 1 ? $page : 0, 'conversation' => $current ) ) );
         $counts    = array(
             'waiting' => nafcorp_inbox_count( 'waiting' ),
             'mine'    => nafcorp_inbox_count( 'mine' ),
         );
-        $filtered  = $filters['priority'] || $filters['tag'] || $filters['agent'];
+        $filtered  = $filters['priority'] || $filters['tag'] || $filters['agent'] || $filters['channel'];
         $members   = nafcorp_inbox_team_members();
 
         // Tags on the listed conversations, in one query.
@@ -423,12 +444,19 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                     <details class="nafcorp-ib-filter"<?php echo $filtered ? ' open' : ''; ?>>
                         <summary title="<?php esc_attr_e( 'Filter', 'plug-chatbot' ); ?>">
                             <?php echo wp_kses( nafcorp_app_icon( 'filter', 14 ), nafcorp_kses_ui_allowed() ); ?>
-                            <span class="screen-reader-text"><?php esc_html_e( 'Filter by priority, tag or agent', 'plug-chatbot' ); ?></span>
+                            <span class="screen-reader-text"><?php esc_html_e( 'Filter by channel, priority, tag or agent', 'plug-chatbot' ); ?></span>
                             <?php if ( $filtered ) : ?>
                                 <i class="nafcorp-ib-dot" aria-hidden="true"></i>
                             <?php endif; ?>
                         </summary>
                         <div class="nafcorp-ib-filter-body">
+                            <label for="nafcorp-conv-channel"><?php esc_html_e( 'Channel', 'plug-chatbot' ); ?></label>
+                            <select id="nafcorp-conv-channel" name="channel" data-autosubmit>
+                                <option value=""><?php esc_html_e( 'All channels', 'plug-chatbot' ); ?></option>
+                                <?php foreach ( nafcorp_inbox_channels() as $key => $label ) : ?>
+                                    <option value="<?php echo esc_attr( $key ); ?>" <?php selected( $filters['channel'], $key ); ?>><?php echo esc_html( $label ); ?></option>
+                                <?php endforeach; ?>
+                            </select>
                             <label for="nafcorp-conv-priority"><?php esc_html_e( 'Priority', 'plug-chatbot' ); ?></label>
                             <select id="nafcorp-conv-priority" name="priority" data-autosubmit>
                                 <option value=""><?php esc_html_e( 'Any priority', 'plug-chatbot' ); ?></option>

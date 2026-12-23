@@ -92,6 +92,8 @@ if ( ! function_exists( 'nafcorp_template_keys' ) ) {
             'csat_question',
             'csat_on_end',
             'csat_on_team_close',
+            'csat_on_channels',
+            'csat_on_email',
             'reply_feedback',
             'follow_ups',
             'streaming',

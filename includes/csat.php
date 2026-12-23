@@ -77,13 +77,20 @@ if ( ! function_exists( 'nafcorp_csat_asked_on' ) ) {
      * Whether the rating card is shown at this point.
      *
      * @param array  $settings Live settings.
-     * @param string $place    end (visitor ends the chat) | team_close.
+     * @param string $place    end (visitor ends the chat) | team_close |
+     *                         channels (WhatsApp, Messenger, Instagram) | email (ticket replies).
      */
     function nafcorp_csat_asked_on( $settings, $place ) {
         if ( ! nafcorp_setting( $settings, 'csat_enabled' ) ) {
             return false;
         }
-        return (bool) nafcorp_setting( $settings, 'team_close' === $place ? 'csat_on_team_close' : 'csat_on_end' );
+        $keys = array(
+            'end'        => 'csat_on_end',
+            'team_close' => 'csat_on_team_close',
+            'channels'   => 'csat_on_channels',
+            'email'      => 'csat_on_email',
+        );
+        return (bool) nafcorp_setting( $settings, $keys[ $place ] ?? 'csat_on_end' );
     }
 }
 

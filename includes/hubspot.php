@@ -838,6 +838,52 @@ if ( ! function_exists( 'nafcorp_hubspot_failed' ) ) {
 
 /* ------------------------------------------------------------------ for the Leads page */
 
+if ( ! function_exists( 'nafcorp_hubspot_states' ) ) {
+    /**
+     * HubSpot state for a page of leads, in one query.
+     *
+     * @param int[] $lead_ids Lead IDs on the page (at most 100 are read).
+     * @return array<int,array{contact_id:string,status:string,error:string,synced_at:?string}>
+     */
+    function nafcorp_hubspot_states( $lead_ids ) {
+        global $wpdb;
+        $ids = array_slice( array_values( array_unique( array_filter( array_map( 'absint', (array) $lead_ids ) ) ) ), 0, 100 );
+        if ( ! $ids || ! nafcorp_hubspot_connected() ) {
+            return array();
+        }
+        $marks = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $marks is only %d placeholders.
+        $rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT lead_id, contact_id, status, error, synced_at FROM %i WHERE lead_id IN ({$marks})", array_merge( array( nafcorp_table( 'hubspot_sync' ) ), $ids ) ), ARRAY_A );
+        $out  = array();
+        foreach ( $rows as $row ) {
+            $out[ (int) $row['lead_id'] ] = $row;
+        }
+        return $out;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_hubspot_state_pill' ) ) {
+    /**
+     * A small pill for one lead's HubSpot state, for the leads list.
+     *
+     * @param array|null $row Row from nafcorp_hubspot_states(), or null.
+     * @return string
+     */
+    function nafcorp_hubspot_state_pill( $row ) {
+        if ( ! $row ) {
+            return '<span class="nafcorp-ld-muted">' . esc_html__( 'Not sent', 'plug-chatbot' ) . '</span>';
+        }
+        if ( 'failed' === $row['status'] ) {
+            return '<span class="nafcorp-ui-pill is-bad" title="' . esc_attr( (string) $row['error'] ) . '">' . esc_html__( 'Failed', 'plug-chatbot' ) . '</span>';
+        }
+        if ( 'queued' === $row['status'] ) {
+            return '<span class="nafcorp-ui-pill is-free">' . esc_html__( 'Sending soon', 'plug-chatbot' ) . '</span>';
+        }
+        $title = ! empty( $row['synced_at'] ) && function_exists( 'nafcorp_app_when' ) ? nafcorp_app_when( $row['synced_at'] ) : '';
+        return '<span class="nafcorp-ui-pill is-good" title="' . esc_attr( $title ) . '">' . esc_html__( 'In HubSpot', 'plug-chatbot' ) . '</span>';
+    }
+}
+
 if ( ! function_exists( 'nafcorp_hubspot_lead_fact' ) ) {
     /**
      * The lead's HubSpot state as small markup, or '' when HubSpot is not
@@ -864,6 +910,9 @@ if ( ! function_exists( 'nafcorp_hubspot_lead_fact' ) ) {
         }
         $url  = nafcorp_hubspot_contact_url( $row['contact_id'] );
         $html = '<span class="nafcorp-ui-pill is-good">' . esc_html__( 'Sent', 'plug-chatbot' ) . '</span>';
+        if ( ! empty( $row['synced_at'] ) && function_exists( 'nafcorp_app_when' ) ) {
+            $html .= ' <span class="nafcorp-ld-muted">' . esc_html( nafcorp_app_when( $row['synced_at'] ) ) . '</span>';
+        }
         if ( '' !== $url ) {
             $html .= ' <a href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Open in HubSpot', 'plug-chatbot' ) . '</a>';
         }

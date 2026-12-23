@@ -1033,6 +1033,11 @@ if ( ! function_exists( 'nafcorp_meta_handle' ) ) {
         try {
             $team = function_exists( 'nafcorp_inbox_team_has_chat' ) ? nafcorp_inbox_team_has_chat() : 0;
 
+            if ( 'other' !== $row['kind'] && $team <= 0 && function_exists( 'nafcorp_csat_channel_reply' ) && nafcorp_csat_channel_reply( $channel, (string) $row['contact'], $text ) ) {
+                // The customer answered the rating question.
+                return '';
+            }
+
             if ( 'other' === $row['kind'] ) {
                 // Photos, voice notes, stickers, files: saved as a line; the
                 // AI reads text only.

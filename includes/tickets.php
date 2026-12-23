@@ -504,6 +504,9 @@ if ( ! function_exists( 'nafcorp_ticket_email_reply' ) ) {
         $lines[] = '';
         /* translators: %s: website address. */
         $lines[] = sprintf( __( 'Back to the website: %s', 'plug-chatbot' ), home_url( '/' ) );
+        if ( function_exists( 'nafcorp_csat_email_lines' ) ) {
+            $lines = array_merge( $lines, nafcorp_csat_email_lines( $c ) );
+        }
         /* translators: %s: business name. */
         $ok     = wp_mail( $to, sprintf( __( 'Reply from %s', 'plug-chatbot' ), $business ), implode( "\n", $lines ), nafcorp_ticket_headers() );
         $status = $ok ? 'emailed' : 'email_failed';

@@ -509,6 +509,10 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
                     <?php endif; ?>
                 </div>
             <?php else : ?>
+                <?php
+                $hs_on     = function_exists( 'nafcorp_hubspot_connected' ) && nafcorp_hubspot_connected();
+                $hs_states = $hs_on ? nafcorp_hubspot_states( wp_list_pluck( $leads, 'id' ) ) : array();
+                ?>
                 <div class="nafcorp-ui-table-scroll">
                     <table class="nafcorp-ui-table nafcorp-ld-table">
                         <thead><tr>
@@ -523,6 +527,9 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
                             <?php nafcorp_leads_sort_link( $f, 'captured', __( 'Captured', 'plug-chatbot' ) ); ?>
                             <?php nafcorp_leads_sort_link( $f, 'status', __( 'Status', 'plug-chatbot' ) ); ?>
                             <th scope="col"><?php esc_html_e( 'Profile', 'plug-chatbot' ); ?></th>
+                            <?php if ( $hs_on ) : ?>
+                                <th scope="col"><?php esc_html_e( 'HubSpot', 'plug-chatbot' ); ?></th>
+                            <?php endif; ?>
                         </tr></thead>
                         <tbody>
                             <?php foreach ( $leads as $lead ) : ?>
@@ -558,6 +565,9 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
                                         <span class="nafcorp-ld-profile is-<?php echo esc_attr( 3 === $filled ? 'full' : ( $filled >= 2 ? 'part' : 'low' ) ); ?>"><i style="width:<?php echo esc_attr( (int) round( $filled / 3 * 100 ) ); ?>%"></i></span>
                                         <span class="nafcorp-ld-muted"><?php echo esc_html( $filled . '/3' ); ?></span>
                                     </td>
+                                    <?php if ( $hs_on ) : ?>
+                                        <td class="nafcorp-ui-nowrap"><?php echo wp_kses( nafcorp_hubspot_state_pill( $hs_states[ (int) $lead['id'] ] ?? null ), nafcorp_kses_ui_allowed() ); ?></td>
+                                    <?php endif; ?>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>

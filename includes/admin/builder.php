@@ -553,6 +553,8 @@ if ( ! function_exists( 'nafcorp_builder_step_look' ) ) {
             <?php
             nafcorp_builder_switch( 'csat_on_end', (bool) nafcorp_setting( $s, 'csat_on_end' ), __( 'When the visitor ends the chat', 'plug-chatbot' ) );
             nafcorp_builder_switch( 'csat_on_team_close', (bool) nafcorp_setting( $s, 'csat_on_team_close' ), __( 'When your team closes a live chat', 'plug-chatbot' ) );
+            nafcorp_builder_switch( 'csat_on_channels', (bool) nafcorp_setting( $s, 'csat_on_channels' ), __( 'On WhatsApp, Messenger and Instagram', 'plug-chatbot' ), __( 'When your team closes the chat, the customer gets “Reply 1, 2 or 3”.', 'plug-chatbot' ) );
+            nafcorp_builder_switch( 'csat_on_email', (bool) nafcorp_setting( $s, 'csat_on_email' ), __( 'In ticket reply emails', 'plug-chatbot' ), __( 'Your reply email ends with Bad, Okay and Good links.', 'plug-chatbot' ) );
             ?>
         </div>
         <?php
@@ -1359,6 +1361,8 @@ if ( ! function_exists( 'nafcorp_builder_field_names' ) ) {
             'business_special',
             'conversation_starters',
             'csat_enabled',
+            'csat_on_channels',
+            'csat_on_email',
             'csat_on_end',
             'csat_on_team_close',
             'csat_question',
@@ -1503,6 +1507,8 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $settings['csat_question']      = nafcorp_cut( trim( $text( 'csat_question', '' ) ), 120 );
         $settings['csat_on_end']        = $on( 'csat_on_end' );
         $settings['csat_on_team_close'] = $on( 'csat_on_team_close' );
+        $settings['csat_on_channels']   = $on( 'csat_on_channels' );
+        $settings['csat_on_email']      = $on( 'csat_on_email' );
         $settings['reply_feedback']     = $on( 'reply_feedback' );
         $settings['follow_ups']         = $on( 'follow_ups' );
         $settings['streaming']          = $on( 'streaming' );

@@ -116,6 +116,45 @@ if ( ! function_exists( 'nafcorp_playground_checklist' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_playground_action_prompts' ) ) {
+    /**
+     * Sample messages for the actions switched on in this template, so they
+     * can be tried in one click.
+     *
+     * @param string $template_id Template.
+     * @param array  $settings    Its settings.
+     * @return array<int,array{title:string,prompt:string}>
+     */
+    function nafcorp_playground_action_prompts( $template_id, $settings ) {
+        $out = array();
+        if ( function_exists( 'nafcorp_appt_settings' ) && nafcorp_appt_ready( nafcorp_appt_settings( $template_id ) ) ) {
+            $out[] = array(
+                'title'  => __( 'Book an appointment', 'plug-chatbot' ),
+                'prompt' => __( 'Do you have any free appointment times tomorrow?', 'plug-chatbot' ),
+            );
+        }
+        if ( nafcorp_setting( $settings, 'person_enabled' ) ) {
+            $out[] = array(
+                'title'  => __( 'Talk to a person', 'plug-chatbot' ),
+                'prompt' => __( 'Can I talk to a real person, please?', 'plug-chatbot' ),
+            );
+        }
+        if ( nafcorp_setting( $settings, 'offline_messages_enabled' ) ) {
+            $out[] = array(
+                'title'  => __( 'Request a call', 'plug-chatbot' ),
+                'prompt' => __( 'Can someone call me back today?', 'plug-chatbot' ),
+            );
+        }
+        if ( nafcorp_setting( $settings, 'store_enabled' ) && class_exists( 'WooCommerce' ) ) {
+            $out[] = array(
+                'title'  => __( 'Find a product', 'plug-chatbot' ),
+                'prompt' => __( 'What are your best selling products?', 'plug-chatbot' ),
+            );
+        }
+        return $out;
+    }
+}
+
 if ( ! function_exists( 'nafcorp_app_render_playground' ) ) {
     function nafcorp_app_render_playground() {
         if ( ! current_user_can( 'manage_options' ) ) {
@@ -157,6 +196,7 @@ if ( ! function_exists( 'nafcorp_app_render_playground' ) ) {
         $editor     = nafcorp_app_url( 'nafcorp-ai-intake-settings', $id !== $active ? array( 'nafcorp_template' => $id ) : array() );
         $is_live    = $id === $active;
         $questions  = nafcorp_test_questions( $id );
+        $actions    = nafcorp_playground_action_prompts( $id, $s );
         ?>
         <div class="nafcorp-pg" style="<?php echo $color ? esc_attr( '--nafcorp-pg-accent:' . $color . ';--nafcorp-pg-on-accent:' . $on_color ) : ''; ?>">
             <div class="nafcorp-pg-toolbar">
@@ -217,6 +257,14 @@ if ( ! function_exists( 'nafcorp_app_render_playground' ) ) {
                                 <button type="button" data-pg-starter><?php echo esc_html( $starter ); ?></button>
                             <?php endforeach; ?>
                         </div>
+                        <?php if ( $actions ) : ?>
+                            <div class="nafcorp-pg-actions" role="group" aria-label="<?php esc_attr_e( 'Test an action', 'plug-chatbot' ); ?>">
+                                <span><?php esc_html_e( 'Test an action:', 'plug-chatbot' ); ?></span>
+                                <?php foreach ( $actions as $action ) : ?>
+                                    <button type="button" data-pg-fill="<?php echo esc_attr( $action['prompt'] ); ?>" title="<?php echo esc_attr( $action['prompt'] ); ?>"><?php echo esc_html( $action['title'] ); ?></button>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
                         <form class="nafcorp-pg-input" data-pg-form>
                             <label class="screen-reader-text" for="nafcorp-pg-message"><?php esc_html_e( 'Message', 'plug-chatbot' ); ?></label>
                             <input type="text" id="nafcorp-pg-message" maxlength="5000" autocomplete="off" placeholder="<?php esc_attr_e( 'Ask what a visitor would ask…', 'plug-chatbot' ); ?>">

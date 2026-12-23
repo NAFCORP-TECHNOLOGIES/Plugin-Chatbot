@@ -238,6 +238,12 @@
             send(b.textContent);
         }
     });
+    root.querySelectorAll('[data-pg-fill]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            input.value = btn.getAttribute('data-pg-fill');
+            input.focus();
+        });
+    });
     root.querySelector('[data-pg-reset]').addEventListener('click', function () {
         if (!busy) {
             reset();

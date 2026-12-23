@@ -231,6 +231,9 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 
 = 2.2.0 =
 
+* Ratings in more places (off until you turn them on in AI Builder, step Look): on WhatsApp, Messenger and Instagram the customer gets "Reply 1, 2 or 3" when your team closes the chat, and their reply is saved as the rating; ticket reply emails can end with Bad, Okay and Good links that open a short page on your site where the visitor confirms the rating. Nothing extra is sent to an outside service.
+* Conversations can be filtered by channel (Website, WhatsApp, Messenger, Instagram). The Leads list shows a HubSpot column (In HubSpot, Sending soon, Failed or Not sent) when HubSpot is connected.
+* Playground: "Test an action" buttons fill in a sample message for each action switched on (book an appointment, talk to a person, request a call, find a product).
 * New Recently deleted page: conversations, tickets and leads you delete are kept for 30 days with everything they had (messages, private notes, tags). Restore one, or delete it for good. Every delete shows an Undo link. Leads can now be deleted from the lead details or several at once.
 * New Plug ChatBot menu: Dashboard, Conversations, Leads, Templates, AI Builder, Knowledge, Settings and Email & logs, in the standard WordPress admin style.
 * New Templates page: save several chatbots (name, model, instructions, look, lead capture), edit one without changing your live chatbot, set any of them as active, rename, and delete with 30 days to restore. API keys, knowledge, limits and email settings are shared by all templates.

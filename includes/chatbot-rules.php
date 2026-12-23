@@ -56,6 +56,8 @@ if ( ! function_exists( 'nafcorp_builder_defaults' ) ) {
             'csat_question'        => '',
             'csat_on_end'          => true,
             'csat_on_team_close'   => true,
+            'csat_on_channels'     => false,
+            'csat_on_email'        => false,
             'reply_feedback'       => true,
             'follow_ups'           => true,
             'streaming'            => true,
