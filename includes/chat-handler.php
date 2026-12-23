@@ -42,6 +42,21 @@ if ( ! defined( 'ABSPATH' ) ) {
         $voice      = isset( $settings['voice'] ) ? sanitize_key( (string) $settings['voice'] ) : 'alloy';
         $enable_tts = 'openai' === $provider && ! empty( $settings['enable_tts'] );
 
+        // A team member has this chat: save the message for them, no AI reply.
+        // Checked before the name and email questions, so a message to the
+        // team is never taken as the visitor's name or email.
+        $team_conversation = function_exists( 'nafcorp_inbox_team_has_chat' ) ? nafcorp_inbox_team_has_chat() : 0;
+        if ( $team_conversation > 0 ) {
+            if ( '' === trim( $user_message ) ) {
+                wp_send_json_error( array( 'error' => __( 'Message is required.', 'plug-chatbot' ) ), 400 );
+                return;
+            }
+            nafcorp_chat_history_add( 'user', $user_message );
+            nafcorp_inbox_visitor_waiting( $team_conversation );
+            wp_send_json_success( array( 'reply' => '', 'flow' => 'team', 'team' => true ) );
+            return;
+        }
+
         // ==================================================
         // VISITOR CAPTURE (CHAT MODE)
         // ==================================================
@@ -238,15 +253,6 @@ if ( ! defined( 'ABSPATH' ) ) {
         // Empty messages never reach the paid API.
         if ( '' === trim( $user_message ) ) {
             wp_send_json_error( array( 'error' => __( 'Message is required.', 'plug-chatbot' ) ), 400 );
-            return;
-        }
-
-        // A team member has this chat: save the message for them, no AI reply.
-        $team_conversation = function_exists( 'nafcorp_inbox_team_has_chat' ) ? nafcorp_inbox_team_has_chat() : 0;
-        if ( $team_conversation > 0 ) {
-            nafcorp_chat_history_add( 'user', $user_message );
-            nafcorp_inbox_visitor_waiting( $team_conversation );
-            wp_send_json_success( array( 'reply' => '', 'flow' => 'team', 'team' => true ) );
             return;
         }
 

@@ -260,7 +260,7 @@ if ( ! function_exists( 'nafcorp_meta_error_text' ) ) {
         $code  = (int) ( $error['code'] ?? 0 );
         $sub   = (int) ( $error['error_subcode'] ?? 0 );
         if ( 131047 === $code || ( 10 === $code && 2018278 === $sub ) || 2534022 === $sub ) {
-            return __( 'More than 24 hours passed since the customer\'s last message, so Meta does not allow a normal reply. It is sent when they message you again.', 'plug-chatbot' );
+            return __( 'More than 24 hours passed since the customer\'s last message, so Meta does not allow a normal reply. You can reply again after they send you a new message.', 'plug-chatbot' );
         }
         if ( 190 === $code ) {
             return __( 'Meta did not accept the access token. It was deleted, changed or expired.', 'plug-chatbot' );
@@ -477,6 +477,18 @@ add_action(
                     // signature made with the business's App secret.
                     'permission_callback' => '__return_true',
                 ),
+            )
+        );
+        register_rest_route(
+            'plug-chatbot/v1',
+            '/meta/run',
+            array(
+                'methods'             => 'POST',
+                'callback'            => 'nafcorp_meta_run_request',
+                // Only this site calls it, with a key made from its own salts.
+                'permission_callback' => static function ( $request ) {
+                    return hash_equals( nafcorp_meta_run_key(), (string) $request->get_param( 'key' ) );
+                },
             )
         );
     }
@@ -696,15 +708,52 @@ if ( ! function_exists( 'nafcorp_meta_webhook_receive' ) ) {
         }
 
         if ( $added > 0 ) {
-            nafcorp_meta_schedule( 1 );
-            // Reply after Meta has its answer, when the server allows it;
-            // otherwise WP-Cron does it in a moment.
+            // WP-Cron is the back-up if the quick start below does not run.
+            nafcorp_meta_schedule( 30 );
+            // Reply after Meta has its answer: on the same request when the
+            // server allows it, else in a background request to this site.
             if ( function_exists( 'fastcgi_finish_request' ) ) {
                 add_action( 'shutdown', 'nafcorp_meta_run_after_response', 1 );
-            } elseif ( function_exists( 'spawn_cron' ) ) {
-                add_action( 'shutdown', 'spawn_cron', 1 );
+            } else {
+                nafcorp_meta_kick();
             }
         }
+        return new WP_REST_Response( array( 'ok' => true ), 200 );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_meta_run_key' ) ) {
+    /**
+     * Key for the site's own "answer now" request.
+     *
+     * @return string
+     */
+    function nafcorp_meta_run_key() {
+        return wp_hash( 'nafcorp_meta_run' );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_meta_kick' ) ) {
+    /**
+     * Start answering in a background request to this site (does not wait).
+     */
+    function nafcorp_meta_kick() {
+        wp_remote_post(
+            rest_url( 'plug-chatbot/v1/meta/run' ),
+            array(
+                'timeout'   => 0.01,
+                'blocking'  => false,
+                'body'      => array( 'key' => nafcorp_meta_run_key() ),
+                'sslverify' => apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core filter, used the same way by spawn_cron().
+            )
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_meta_run_request' ) ) {
+    function nafcorp_meta_run_request() {
+        ignore_user_abort( true );
+        nafcorp_meta_run();
         return new WP_REST_Response( array( 'ok' => true ), 200 );
     }
 }
@@ -721,7 +770,7 @@ if ( ! function_exists( 'nafcorp_meta_run_after_response' ) ) {
 if ( ! function_exists( 'nafcorp_meta_schedule' ) ) {
     function nafcorp_meta_schedule( $delay = 5 ) {
         if ( ! wp_next_scheduled( 'nafcorp_meta_process' ) ) {
-            wp_schedule_single_event( time() + max( 1, (int) $delay ), 'nafcorp_meta_process' );
+            wp_schedule_single_event( time() + max( 0, (int) $delay ), 'nafcorp_meta_process' );
         }
     }
 }
@@ -743,7 +792,8 @@ if ( ! function_exists( 'nafcorp_meta_run' ) ) {
 
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         $rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE status = %s ORDER BY id ASC LIMIT 10', $table, 'queued' ), ARRAY_A );
-        foreach ( $rows as $row ) {
+        while ( $rows ) {
+            $row = array_shift( $rows );
             if ( microtime( true ) - $started > 40 ) {
                 break;
             }
@@ -761,6 +811,10 @@ if ( ! function_exists( 'nafcorp_meta_run' ) ) {
                 array( '%s', '%s', '%s', '%d', '%s' ),
                 array( '%d' )
             );
+            // Messages that came in while answering are answered in this run too.
+            if ( ! $rows ) {
+                $rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE status = %s ORDER BY id ASC LIMIT 10', $table, 'queued' ), ARRAY_A );
+            }
         }
 
         $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE created_at < %s LIMIT 500', $table, gmdate( 'Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS ) ) );
@@ -770,6 +824,7 @@ if ( ! function_exists( 'nafcorp_meta_run' ) ) {
         delete_transient( 'nafcorp_meta_running' );
         if ( $more > 0 ) {
             nafcorp_meta_schedule( 2 );
+            nafcorp_meta_kick();
         }
     }
 }
