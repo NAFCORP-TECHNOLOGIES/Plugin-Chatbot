@@ -1131,6 +1131,122 @@ if ( ! function_exists( 'nafcorp_privacy_erase_conversations' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_privacy_export_appointments' ) ) {
+    /**
+     * Personal data exporter for appointments (found by email).
+     *
+     * @param string $email_address Email.
+     * @param int    $page          Page, from 1.
+     * @return array
+     */
+    function nafcorp_privacy_export_appointments( $email_address, $page = 1 ) {
+        global $wpdb;
+
+        $per_page = 100;
+        $page     = max( 1, (int) $page );
+        $email    = sanitize_email( (string) $email_address );
+        $items    = array();
+        if ( '' === $email ) {
+            return array( 'data' => array(), 'done' => true );
+        }
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                'SELECT * FROM %i WHERE email = %s ORDER BY id ASC LIMIT %d OFFSET %d',
+                nafcorp_table( 'appointments' ),
+                $email,
+                $per_page,
+                ( $page - 1 ) * $per_page
+            ),
+            ARRAY_A
+        );
+
+        foreach ( (array) $rows as $row ) {
+            $items[] = array(
+                'group_id'    => 'plug-chatbot-appointments',
+                'group_label' => __( 'Plug ChatBot appointments', 'plug-chatbot' ),
+                'item_id'     => 'plug-chatbot-appointment-' . (int) $row['id'],
+                'data'        => array(
+                    array( 'name' => __( 'Booking number', 'plug-chatbot' ), 'value' => $row['ref'] ),
+                    array( 'name' => __( 'Service', 'plug-chatbot' ), 'value' => $row['service'] ),
+                    array( 'name' => __( 'Starts', 'plug-chatbot' ), 'value' => $row['starts_at'] . ' UTC' ),
+                    array( 'name' => __( 'Ends', 'plug-chatbot' ), 'value' => $row['ends_at'] . ' UTC' ),
+                    array( 'name' => __( 'Status', 'plug-chatbot' ), 'value' => $row['status'] ),
+                    array( 'name' => __( 'Name', 'plug-chatbot' ), 'value' => $row['name'] ),
+                    array( 'name' => __( 'Email', 'plug-chatbot' ), 'value' => $row['email'] ),
+                    array( 'name' => __( 'Phone', 'plug-chatbot' ), 'value' => $row['phone'] ),
+                    array( 'name' => __( 'Note', 'plug-chatbot' ), 'value' => (string) $row['notes'] ),
+                    array( 'name' => __( 'Booked', 'plug-chatbot' ), 'value' => $row['created_at'] . ' UTC' ),
+                ),
+            );
+        }
+
+        return array(
+            'data' => $items,
+            'done' => count( (array) $rows ) < $per_page,
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_privacy_erase_appointments' ) ) {
+    /**
+     * Personal data eraser for appointments: deletes them, 100 at a time.
+     *
+     * @param string $email_address Email.
+     * @param int    $page          Page (unused: rows are deleted as it goes).
+     * @return array
+     */
+    function nafcorp_privacy_erase_appointments( $email_address, $page = 1 ) {
+        global $wpdb;
+
+        $email = sanitize_email( (string) $email_address );
+        $ids   = array();
+        if ( '' !== $email ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            $ids = array_map( 'absint', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE email = %s ORDER BY id ASC LIMIT 100', nafcorp_table( 'appointments' ), $email ) ) );
+        }
+
+        $removed = false;
+        foreach ( $ids as $id ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            if ( $wpdb->delete( nafcorp_table( 'appointments' ), array( 'id' => $id ), array( '%d' ) ) ) {
+                $removed = true;
+                do_action( 'nafcorp_appointment_deleted', $id, null );
+            }
+        }
+
+        return array(
+            'items_removed'  => $removed,
+            'items_retained' => false,
+            'messages'       => array(),
+            'done'           => count( $ids ) < 100 || ! $removed,
+        );
+    }
+}
+
+add_filter(
+    'wp_privacy_personal_data_exporters',
+    static function ( $exporters ) {
+        $exporters['plug-chatbot-appointments'] = array(
+            'exporter_friendly_name' => __( 'Plug ChatBot appointments', 'plug-chatbot' ),
+            'callback'               => 'nafcorp_privacy_export_appointments',
+        );
+        return $exporters;
+    }
+);
+
+add_filter(
+    'wp_privacy_personal_data_erasers',
+    static function ( $erasers ) {
+        $erasers['plug-chatbot-appointments'] = array(
+            'eraser_friendly_name' => __( 'Plug ChatBot appointments', 'plug-chatbot' ),
+            'callback'             => 'nafcorp_privacy_erase_appointments',
+        );
+        return $erasers;
+    }
+);
+
 add_filter(
     'wp_privacy_personal_data_exporters',
     static function ( $exporters ) {
