@@ -940,7 +940,7 @@ if ( ! function_exists( 'nafcorp_builder_appointments_card' ) ) {
             /* translators: %d: number of days. */
             'days_ahead'       => array( 'ahead', __( 'Book up to', 'plug-chatbot' ), __( '%d days ahead', 'plug-chatbot' ) ),
             /* translators: %d: number of hours. */
-            'remind_hours'     => array( 'remind', __( 'Reminder email', 'plug-chatbot' ), __( '%d hours before', 'plug-chatbot' ) ),
+            'remind_hours'     => array( 'remind', __( 'Reminder email (when visitor emails are on)', 'plug-chatbot' ), __( '%d hours before', 'plug-chatbot' ) ),
         );
 
         nafcorp_builder_card_open( 'calendar', __( 'Appointments', 'plug-chatbot' ), __( 'Visitors book a free day and time in the chat. Bookings show on the Appointments page.', 'plug-chatbot' ), 'green' );
@@ -1046,7 +1046,9 @@ if ( ! function_exists( 'nafcorp_builder_appointments_card' ) ) {
             </p>
             <?php
             nafcorp_builder_switch( 'appointments[ask_phone]', $a['ask_phone'], __( 'Ask for a phone number', 'plug-chatbot' ), __( 'Name and email are always asked.', 'plug-chatbot' ) );
-            nafcorp_builder_switch( 'appointments[visitor_changes]', $a['visitor_changes'], __( 'Visitors can change or cancel', 'plug-chatbot' ), __( 'In the chat and with the link in their email, until the "book at least" time before the appointment.', 'plug-chatbot' ) );
+            nafcorp_builder_switch( 'appointments[visitor_changes]', $a['visitor_changes'], __( 'Visitors can change or cancel', 'plug-chatbot' ), __( 'In the chat, and with the link in their email when visitor emails are on, until the "book at least" time before the appointment.', 'plug-chatbot' ) );
+            nafcorp_builder_switch( 'appointments[email_visitor]', $a['email_visitor'], __( 'Email the visitor', 'plug-chatbot' ), __( 'When a booking is received, accepted, declined, changed or cancelled, and a reminder before the time. Each email has Add to calendar and a change or cancel link.', 'plug-chatbot' ) );
+            nafcorp_builder_switch( 'appointments[email_team]', $a['email_team'], __( 'Email the team', 'plug-chatbot' ), __( 'When a visitor books, changes or cancels. Sent to the team email addresses in Settings, Email & logs.', 'plug-chatbot' ) );
             ?>
         </div>
         <?php
@@ -1581,6 +1583,8 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         }
         $appt['closed_dates']     = $area( 'appointments_closed' );
         $appt['visitor_changes']  = ! empty( $appt['visitor_changes'] );
+        $appt['email_visitor']    = ! empty( $appt['email_visitor'] );
+        $appt['email_team']       = ! empty( $appt['email_team'] );
         $old_appt                 = (array) nafcorp_setting( $settings, 'appointments' );
         $appt['staff']            = $old_appt['staff'] ?? array();
         $settings['appointments'] = nafcorp_appt_normalize( $appt, $settings );

@@ -92,6 +92,8 @@ if ( ! function_exists( 'nafcorp_appt_defaults' ) ) {
             'ask_phone'        => false,
             'remind_hours'     => 24,
             'visitor_changes'  => true,
+            'email_visitor'    => false,
+            'email_team'       => false,
             'staff'            => array(),
         );
     }
@@ -256,6 +258,8 @@ if ( ! function_exists( 'nafcorp_appt_normalize' ) ) {
             'ask_phone'        => ! empty( $raw['ask_phone'] ),
             'remind_hours'     => nafcorp_appt_pick( $raw['remind_hours'] ?? null, 'remind', $d['remind_hours'] ),
             'visitor_changes'  => array_key_exists( 'visitor_changes', $raw ) ? ! empty( $raw['visitor_changes'] ) : true,
+            'email_visitor'    => ! empty( $raw['email_visitor'] ),
+            'email_team'       => ! empty( $raw['email_team'] ),
             'staff'            => array(),
         );
 

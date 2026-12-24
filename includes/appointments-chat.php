@@ -509,7 +509,7 @@ if ( ! function_exists( 'nafcorp_appt_run_tool' ) ) {
             }
             return $ai
                 ? array( 'appointments' => $ai, 'note' => 'The appointments are shown as cards.' )
-                : array( 'appointments' => array(), 'note' => 'No upcoming appointments were made in this browser. If they booked elsewhere, they can use the link in their email.' );
+                : array( 'appointments' => array(), 'note' => ( ! empty( $a['email_visitor'] ) && ! empty( $a['visitor_changes'] ) ) ? 'No upcoming appointments were made in this browser. If they booked elsewhere, they can use the change or cancel link in their booking email.' : 'No upcoming appointments were made in this browser. If they booked elsewhere, ask them to contact the business.' );
         }
 
         if ( 'cancel_my_appointment' === $name || 'reschedule_my_appointment' === $name ) {
@@ -614,8 +614,11 @@ if ( ! function_exists( 'nafcorp_appt_confirm' ) ) {
             $message = 'confirmed' === $row['status']
                 /* translators: 1: day and time, 2: reference. */
                 ? sprintf( __( 'You are booked for %1$s. Your reference is %2$s.', 'plug-chatbot' ), nafcorp_appt_when_label( $row['start_ts'], $a ), $row['ref'] )
-                /* translators: 1: day and time, 2: reference. */
-                : sprintf( __( 'Your request for %1$s is sent. The business will confirm it by email. Your reference is %2$s.', 'plug-chatbot' ), nafcorp_appt_when_label( $row['start_ts'], $a ), $row['ref'] );
+                : ( ! empty( $a['email_visitor'] )
+                    /* translators: 1: day and time, 2: reference. */
+                    ? sprintf( __( 'Your request for %1$s is sent. The business will confirm it by email. Your reference is %2$s.', 'plug-chatbot' ), nafcorp_appt_when_label( $row['start_ts'], $a ), $row['ref'] )
+                    /* translators: 1: day and time, 2: reference. */
+                    : sprintf( __( 'Your request for %1$s is sent. The business will confirm it. Your reference is %2$s.', 'plug-chatbot' ), nafcorp_appt_when_label( $row['start_ts'], $a ), $row['ref'] ) );
         } else {
             $row = nafcorp_appt_get( (int) ( $data['id'] ?? 0 ) );
             if ( ! $row || ! hash_equals( (string) $row['visitor_key'], nafcorp_appt_visitor_key() ) ) {
@@ -644,7 +647,7 @@ if ( ! function_exists( 'nafcorp_appt_confirm' ) ) {
             }
             $row = nafcorp_appt_get( (int) $row['id'] );
             if ( 'pending' === $row['status'] ) {
-                $message .= ' ' . __( 'The business will confirm the new time by email.', 'plug-chatbot' );
+                $message .= ' ' . ( ! empty( $a['email_visitor'] ) ? __( 'The business will confirm the new time by email.', 'plug-chatbot' ) : __( 'The business will confirm the new time.', 'plug-chatbot' ) );
             }
         }
 

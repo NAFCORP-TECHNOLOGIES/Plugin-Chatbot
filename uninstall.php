@@ -64,6 +64,7 @@ if ( ! function_exists( 'nafcorp_uninstall_site' ) ) {
         wp_unschedule_hook( 'nafcorp_kb_refresh' );
         wp_unschedule_hook( 'nafcorp_hubspot_sync' );
         wp_unschedule_hook( 'nafcorp_meta_process' );
+        wp_unschedule_hook( 'nafcorp_appt_reminders' );
 
         // Uploaded audio files and their folder.
         $upload_dir = wp_upload_dir( null, false );
