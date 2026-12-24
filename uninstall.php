@@ -40,7 +40,7 @@ if ( ! function_exists( 'nafcorp_uninstall_site' ) ) {
         }
 
         // Plugin tables.
-        foreach ( array( 'chat_logs', 'conversations', 'messages', 'leads', 'daily_stats', 'visitor_memory', 'visitor_facts', 'notes', 'tags', 'conversation_tags', 'saved_replies', 'kb_sources', 'kb_items', 'appointments', 'hubspot_sync', 'channel_queue', 'channel_out', 'trash' ) as $name ) {
+        foreach ( array( 'chat_logs', 'conversations', 'messages', 'leads', 'daily_stats', 'visitor_memory', 'visitor_facts', 'notes', 'tags', 'conversation_tags', 'saved_replies', 'kb_sources', 'kb_items', 'appointments', 'hubspot_sync', 'channel_queue', 'channel_out', 'trash', 'stock_alerts' ) as $name ) {
             $table = preg_replace( '/[^A-Za-z0-9_]/', '', (string) $wpdb->prefix . 'nafcorp_' . $name );
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.SchemaChange
             $wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table ) );
@@ -76,6 +76,7 @@ if ( ! function_exists( 'nafcorp_uninstall_site' ) ) {
         wp_unschedule_hook( 'nafcorp_meta_process' );
         wp_unschedule_hook( 'nafcorp_appt_reminders' );
         wp_unschedule_hook( 'nafcorp_notify_weekly' );
+        wp_unschedule_hook( 'nafcorp_stock_check' );
         wp_unschedule_hook( 'nafcorp_routing_sweep' );
 
         // Ticket routing: out-of-office dates of team members.

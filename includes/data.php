@@ -58,6 +58,7 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
         $channel_queue = nafcorp_table( 'channel_queue' );
         $channel_out   = nafcorp_table( 'channel_out' );
         $trash         = nafcorp_table( 'trash' );
+        $stock_alerts  = nafcorp_table( 'stock_alerts' );
 
         return array(
             "CREATE TABLE {$conversations} (
@@ -361,6 +362,24 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 KEY deleted_at (deleted_at),
                 KEY email (email)
             ) {$charset};",
+            "CREATE TABLE {$stock_alerts} (
+                id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                product_id bigint(20) unsigned NOT NULL DEFAULT 0,
+                email varchar(190) NOT NULL DEFAULT '',
+                status varchar(10) NOT NULL DEFAULT 'pending',
+                token_hash char(64) NOT NULL DEFAULT '',
+                confirm_sent_at datetime NULL,
+                confirmed_at datetime NULL,
+                notified_at datetime NULL,
+                last_checked_at datetime NULL,
+                created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                updated_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                PRIMARY KEY  (id),
+                UNIQUE KEY product_email (product_id, email),
+                KEY status_product (status, product_id),
+                KEY email (email),
+                KEY created_at (created_at)
+            ) {$charset};",
         );
     }
 }
@@ -395,7 +414,7 @@ if ( ! function_exists( 'nafcorp_now' ) ) {
 
 if ( ! function_exists( 'nafcorp_stat_metrics' ) ) {
     function nafcorp_stat_metrics() {
-        return array( 'widget_load', 'widget_open', 'conversation', 'lead', 'message_visitor', 'message_ai', 'returning_visitor', 'new_visitor', 'products_shown', 'product_cards', 'product_open', 'add_to_cart', 'offer_shown', 'offer_copy', 'order_answered', 'order_tracking' );
+        return array( 'widget_load', 'widget_open', 'conversation', 'lead', 'message_visitor', 'message_ai', 'returning_visitor', 'new_visitor', 'products_shown', 'product_cards', 'product_open', 'add_to_cart', 'offer_shown', 'offer_copy', 'order_answered', 'order_tracking', 'stock_request', 'stock_sent' );
     }
 }
 

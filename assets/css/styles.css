@@ -1582,6 +1582,51 @@ body.nafcorp-chat-fullscreen .nafcorp-footer-controls {
     color: #b32d2e;
 }
 
+/* Back in stock: Notify me form in a product card */
+#nafcorp-chat-widget .nafcorp-stock-form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+#nafcorp-chat-widget .nafcorp-stock-form label {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#nafcorp-chat-widget .nafcorp-stock-form input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: 8px;
+    background-color: var(--nafcorp-bg-elevated);
+    color: var(--nafcorp-text-primary);
+    font-size: 13px;
+}
+
+#nafcorp-chat-widget .nafcorp-stock-note {
+    margin: 0;
+    color: var(--nafcorp-text-secondary);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+#nafcorp-chat-widget .nafcorp-stock-note.is-done {
+    color: var(--nafcorp-text-primary);
+}
+
+#nafcorp-chat-widget.light-mode .nafcorp-stock-form input {
+    background-color: #fff;
+    border-color: rgba(0, 0, 0, 0.2);
+    color: #1d2327;
+}
+
+#nafcorp-chat-widget.light-mode .nafcorp-stock-note.is-done {
+    color: #1d2327;
+}
+
 /* Order help: order card and code box */
 #nafcorp-chat-widget .nafcorp-order-card,
 #nafcorp-chat-widget .nafcorp-order-code {

@@ -8430,3 +8430,8 @@ a .nafcorp-ch-chip { text-decoration: none; }
 @media (max-width: 960px) {
 	.nafcorp-ui-shop-grid { grid-template-columns: 1fr; }
 }
+
+/* AI Builder Store: back in stock requests */
+.nafcorp-ui-stock-table { margin-top: 12px; }
+.nafcorp-ui-link-danger { color: var(--nafcorp-ui-red); text-decoration: none; font-weight: 600; }
+.nafcorp-ui-link-danger:hover, .nafcorp-ui-link-danger:focus { text-decoration: underline; }

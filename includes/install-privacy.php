@@ -81,7 +81,7 @@ if ( ! function_exists( 'nafcorp_ai_intake_activate' ) ) {
 }
 
 if ( ! defined( 'NAFCORP_DB_VERSION' ) ) {
-    define( 'NAFCORP_DB_VERSION', 21 );
+    define( 'NAFCORP_DB_VERSION', 22 );
 }
 
 if ( ! function_exists( 'nafcorp_create_tables' ) ) {
@@ -212,6 +212,7 @@ if ( ! function_exists( 'nafcorp_ai_intake_deactivate' ) ) {
         wp_unschedule_hook( 'nafcorp_appt_reminders' );
         wp_unschedule_hook( 'nafcorp_notify_weekly' );
         wp_unschedule_hook( 'nafcorp_routing_sweep' );
+        wp_unschedule_hook( 'nafcorp_stock_check' );
 
         $upload_dir = wp_upload_dir();
         $audio_dir  = $upload_dir['basedir'] . '/nafcorp-ai/';

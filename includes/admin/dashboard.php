@@ -975,7 +975,7 @@ if ( ! function_exists( 'nafcorp_dash_shop' ) ) {
         $n    = static function ( $key ) use ( $stats ) {
             return (int) ( $stats[ $key ] ?? 0 );
         };
-        $keys = array( 'products_shown', 'product_cards', 'product_open', 'add_to_cart', 'offer_shown', 'offer_copy', 'order_answered', 'order_tracking' );
+        $keys = array( 'products_shown', 'product_cards', 'product_open', 'add_to_cart', 'offer_shown', 'offer_copy', 'order_answered', 'order_tracking', 'stock_request', 'stock_sent' );
         $sum  = 0;
         foreach ( $keys as $key ) {
             $sum += $n( $key );
@@ -996,6 +996,8 @@ if ( ! function_exists( 'nafcorp_dash_shop' ) ) {
                 array( __( 'Offer codes copied', 'plug-chatbot' ), $n( 'offer_copy' ) ),
                 array( __( 'Orders looked up', 'plug-chatbot' ), $n( 'order_answered' ) ),
                 array( __( 'Track order pressed', 'plug-chatbot' ), $n( 'order_tracking' ) ),
+                array( __( 'Notify me requests', 'plug-chatbot' ), $n( 'stock_request' ) ),
+                array( __( 'Back-in-stock emails sent', 'plug-chatbot' ), $n( 'stock_sent' ) ),
             ),
         );
     }

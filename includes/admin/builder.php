@@ -300,6 +300,7 @@ if ( ! function_exists( 'nafcorp_app_render_builder' ) ) {
         nafcorp_app_open_page(
             'nafcorp-ai-intake-settings',
             array(
+                'stock_removed' => array( 'success', __( 'Request removed.', 'plug-chatbot' ) ),
                 'saved' => array( 'success', '' !== $editing ? __( 'Template saved. It is not live until you set it as active.', 'plug-chatbot' ) : __( 'Saved. Your live chatbot is updated.', 'plug-chatbot' ) ),
             )
         );
@@ -680,6 +681,10 @@ if ( ! function_exists( 'nafcorp_builder_step_store' ) ) {
         nafcorp_builder_card_open( 'package', __( 'Order help', 'plug-chatbot' ), __( 'Customers can ask where their order is and see its status, items, total and tracking link in the chat.', 'plug-chatbot' ), 'blue' );
         nafcorp_builder_switch( 'store_orders', $store['orders'], __( 'Help customers with their orders', 'plug-chatbot' ), __( 'Logged-in customers see their own orders. Anyone else gives the order number and email, and types the 6-digit code we email to that address. The address, phone number and payment details are never shown, and the AI never sees the code. Website chat only.', 'plug-chatbot' ) );
         nafcorp_builder_card_close();
+
+        if ( function_exists( 'nafcorp_stock_admin_card' ) ) {
+            nafcorp_stock_admin_card( $store );
+        }
 
         nafcorp_builder_card_open( 'sparkles', __( 'Store offers', 'plug-chatbot' ), __( 'Up to 5 discount codes the chatbot may share. It never makes up a code.', 'plug-chatbot' ), 'green' );
         ?>
@@ -1431,6 +1436,7 @@ if ( ! function_exists( 'nafcorp_builder_field_names' ) ) {
             'store_add_to_cart',
             'store_enabled',
             'store_orders',
+            'store_stock_alerts',
             'store_show_out_of_stock',
             'streaming',
             'system_prompt',
@@ -1647,6 +1653,7 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         // Store.
         $settings['store_enabled']           = $on( 'store_enabled' );
         $settings['store_orders']            = $on( 'store_orders' );
+        $settings['store_stock_alerts']      = $on( 'store_stock_alerts' );
         $settings['store_add_to_cart']       = $on( 'store_add_to_cart' );
         $settings['store_show_out_of_stock'] = $on( 'store_show_out_of_stock' );
         $offers                              = array();

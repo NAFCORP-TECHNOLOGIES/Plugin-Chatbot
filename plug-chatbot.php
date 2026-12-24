@@ -46,6 +46,7 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/lead-details.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/visitor-memory.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/store.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/store-orders.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/stock-alerts.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/knowledge-write.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/platform.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/inbox.php';

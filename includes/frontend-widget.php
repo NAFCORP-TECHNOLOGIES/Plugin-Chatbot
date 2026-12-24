@@ -397,6 +397,10 @@ if ( ! function_exists( 'nafcorp_widget_strings' ) ) {
             /* translators: %s: how many more items. */
             'order_more'            => __( '+ %s more', 'plug-chatbot' ),
             'order_total'           => __( 'Total', 'plug-chatbot' ),
+            'notify_me'             => __( 'Notify me', 'plug-chatbot' ),
+            'notify_label'          => __( 'Email me when it is back', 'plug-chatbot' ),
+            'notify_placeholder'    => __( 'name@example.com', 'plug-chatbot' ),
+            'notify_bad_email'      => __( 'Please enter a valid email address.', 'plug-chatbot' ),
             'track_order'           => __( 'Track order', 'plug-chatbot' ),
             'view_order'            => __( 'View order', 'plug-chatbot' ),
             'order_code_label'      => __( 'Enter the 6-digit code from the email', 'plug-chatbot' ),

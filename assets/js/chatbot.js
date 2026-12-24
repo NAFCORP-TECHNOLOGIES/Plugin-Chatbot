@@ -824,8 +824,55 @@ jQuery(document).ready(function($) {
         if (url) actions.append(storeLink(storeString('view', 'View'), url, false, 'product_open'));
         const cart = storeHttps(item.addToCartUrl);
         if (cart) actions.append(storeLink(storeString('add_to_cart', 'Add to cart'), cart, true, 'add_to_cart'));
+        if (!item.inStock && item.notifyMe && item.id) {
+            const notify = $('<button type="button" class="nafcorp-store-btn is-primary"></button>').text(storeString('notify_me', 'Notify me'));
+            notify.on('click', function() {
+                actions.hide();
+                card.append(stockForm(item, function() { actions.show(); }));
+            });
+            actions.append(notify);
+        }
         card.append(actions);
         return card;
+    }
+
+    // Back in stock: the shopper leaves an email; the site checks the product.
+    function stockForm(item, onCancel) {
+        const form = $('<form class="nafcorp-stock-form" novalidate></form>');
+        const id = 'nafcorp-stock-' + String(item.id).replace(/\D/g, '') + '-' + Date.now();
+        form.append($('<label></label>').attr('for', id).text(storeString('notify_label', 'Email me when it is back')));
+        const input = $('<input type="email" autocomplete="email" maxlength="190">').attr('id', id)
+            .attr('placeholder', storeString('notify_placeholder', 'name@example.com'));
+        const send = $('<button type="submit" class="nafcorp-store-btn is-primary"></button>').text(storeString('notify_me', 'Notify me'));
+        const cancel = $('<button type="button" class="nafcorp-store-btn"></button>').text(storeString('appt_cancel', 'Cancel'));
+        const note = $('<p class="nafcorp-stock-note" role="status"></p>');
+        form.append(input, $('<div class="nafcorp-store-actions"></div>').append(send, cancel), note);
+        cancel.on('click', function() { form.remove(); if (onCancel) onCancel(); });
+        form.on('submit', function(e) {
+            e.preventDefault();
+            const email = String(input.val() || '').trim();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                note.text(storeString('notify_bad_email', 'Please enter a valid email address.'));
+                input.trigger('focus');
+                return;
+            }
+            send.prop('disabled', true);
+            postChatAjax({ action: 'nafcorp_stock_alert', product: String(item.id), email: email })
+                .done(function(res) {
+                    if (!res || !res.success) {
+                        send.prop('disabled', false);
+                        note.text((res && res.data && res.data.error) || storeString('appt_failed', 'Something went wrong. Please try again in the chat.'));
+                        return;
+                    }
+                    form.empty().append($('<p class="nafcorp-stock-note is-done" role="status"></p>').text(res.data.message || ''));
+                })
+                .fail(function(xhr) {
+                    send.prop('disabled', false);
+                    note.text((xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.error) || storeString('appt_failed', 'Something went wrong. Please try again in the chat.'));
+                });
+        });
+        setTimeout(function() { input.trigger('focus'); }, 0);
+        return form;
     }
 
     function orderCard(o) {

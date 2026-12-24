@@ -46,6 +46,7 @@ if ( ! function_exists( 'nafcorp_store_settings' ) ) {
             'show_out_of_stock' => ! empty( $settings['store_show_out_of_stock'] ),
             'offers'            => nafcorp_store_normalize_offers( $settings['store_offers'] ?? array() ),
             'orders'            => ! empty( $settings['store_orders'] ) && nafcorp_store_active(),
+            'stock_alerts'      => ! empty( $settings['store_stock_alerts'] ),
         );
     }
 }
@@ -350,6 +351,7 @@ if ( ! function_exists( 'nafcorp_store_card' ) ) {
             'currency'    => get_woocommerce_currency(),
             'inStock'     => $in_stock,
             'addToCartUrl' => esc_url_raw( $cart ),
+            'notifyMe'    => ! $in_stock && ! empty( $store['stock_alerts'] ) && nafcorp_store_active(),
             'summary'     => nafcorp_cut( $summary, 160 ),
         );
     }
