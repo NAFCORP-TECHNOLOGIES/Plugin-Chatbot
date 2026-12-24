@@ -39,6 +39,7 @@ if ( ! defined( 'NAFCORP_CHATBOT_FILE' ) ) {
 }
 
 // Conversations, messages, leads and daily counters stored in WordPress.
+require_once plugin_dir_path( __FILE__ ) . 'includes/team-role.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/data.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/chatbot-rules.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/lead-details.php';

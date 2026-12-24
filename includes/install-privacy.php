@@ -81,7 +81,7 @@ if ( ! function_exists( 'nafcorp_ai_intake_activate' ) ) {
 }
 
 if ( ! defined( 'NAFCORP_DB_VERSION' ) ) {
-    define( 'NAFCORP_DB_VERSION', 17 );
+    define( 'NAFCORP_DB_VERSION', 18 );
 }
 
 if ( ! function_exists( 'nafcorp_create_tables' ) ) {
@@ -136,6 +136,11 @@ if ( ! function_exists( 'nafcorp_create_tables' ) ) {
             $c = nafcorp_table( 'conversations' );
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
             $wpdb->query( $wpdb->prepare( 'UPDATE %i c SET c.handoff_at = COALESCE(c.waiting_since, (SELECT MIN(m.created_at) FROM %i m WHERE m.conversation_id = c.id AND m.sender = %s)) WHERE c.handoff_at IS NULL AND (c.handled_by <> %s OR c.agent_message_count > 0)', $c, nafcorp_table( 'messages' ), 'agent', 'ai' ) );
+        }
+
+        // v18: the Chat agent role (team members who answer chats).
+        if ( function_exists( 'nafcorp_team_install_role' ) ) {
+            nafcorp_team_install_role();
         }
 
         update_option( 'nafcorp_db_version', NAFCORP_DB_VERSION, false );

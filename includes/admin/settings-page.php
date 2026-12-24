@@ -647,6 +647,36 @@ if ( ! function_exists( 'nafcorp_admin_render_chat_logs' ) ) {
                     <div class="nafcorp-card-actions"><button type="submit" class="button button-primary nafcorp-primary-button"><?php esc_html_e( 'Save email settings', 'plug-chatbot' ); ?></button></div>
                 </article>
             </form>
+            <?php if ( function_exists( 'nafcorp_team_agent_count' ) ) : ?>
+                <?php $agent_count = nafcorp_team_agent_count(); ?>
+                <article class="nafcorp-settings-card is-wide nafcorp-team-card">
+                    <div class="nafcorp-card-heading">
+                        <span class="nafcorp-card-icon"><span class="dashicons dashicons-groups" aria-hidden="true"></span></span>
+                        <div><h2><?php esc_html_e( 'Team members', 'plug-chatbot' ); ?></h2><p><?php esc_html_e( 'Give a team member the Chat agent role so they can answer chats, tickets and appointments. They do not see Settings, the AI Builder, Analytics, Leads or the rest of the site.', 'plug-chatbot' ); ?></p></div>
+                    </div>
+                    <p class="nafcorp-team-count">
+                        <?php
+                        echo esc_html(
+                            $agent_count > 0
+                                /* translators: %s: number of team members. */
+                                ? sprintf( _n( '%s team member has the Chat agent role.', '%s team members have the Chat agent role.', $agent_count, 'plug-chatbot' ), number_format_i18n( $agent_count ) )
+                                : __( 'No team members have the Chat agent role yet.', 'plug-chatbot' )
+                        );
+                        ?>
+                    </p>
+                    <?php if ( current_user_can( 'create_users' ) || current_user_can( 'list_users' ) ) : ?>
+                        <div class="nafcorp-card-actions">
+                            <?php if ( current_user_can( 'create_users' ) ) : ?>
+                                <a class="button button-primary nafcorp-primary-button" href="<?php echo esc_url( admin_url( 'user-new.php' ) ); ?>"><?php esc_html_e( 'Add a team member', 'plug-chatbot' ); ?></a>
+                            <?php endif; ?>
+                            <?php if ( current_user_can( 'list_users' ) ) : ?>
+                                <a class="button" href="<?php echo esc_url( admin_url( 'users.php?role=' . NAFCORP_AGENT_ROLE ) ); ?>"><?php esc_html_e( 'See team members', 'plug-chatbot' ); ?></a>
+                            <?php endif; ?>
+                        </div>
+                        <p class="nafcorp-notify-intro"><?php esc_html_e( 'On the new user screen, pick Chat agent as the role.', 'plug-chatbot' ); ?></p>
+                    <?php endif; ?>
+                </article>
+            <?php endif; ?>
         <?php else : ?>
             <form class="nafcorp-history-control" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
                 <input type="hidden" name="action" value="nafcorp_save_settings">

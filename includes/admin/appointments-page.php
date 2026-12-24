@@ -280,7 +280,9 @@ if ( ! function_exists( 'nafcorp_app_render_appointments' ) ) {
                         <strong><?php esc_html_e( 'Online booking is off', 'plug-chatbot' ); ?></strong>
                         <p><?php esc_html_e( 'Turn it on so visitors can book a free day and time in the chat. You can still add appointments here yourself.', 'plug-chatbot' ); ?></p>
                     </div>
+                    <?php if ( nafcorp_is_chat_manager() ) : ?>
                     <a class="nafcorp-ui-btn nafcorp-ui-btn-primary" href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-settings', array( 'step' => 'behaviour' ) ) ); ?>"><?php esc_html_e( 'Set up booking', 'plug-chatbot' ); ?></a>
+                    <?php endif; ?>
                 </div>
             <?php elseif ( nafcorp_appt_problems( $live ) ) : ?>
                 <div class="nafcorp-ap-off is-warn">
@@ -288,7 +290,9 @@ if ( ! function_exists( 'nafcorp_app_render_appointments' ) ) {
                         <strong><?php esc_html_e( 'Visitors cannot book yet', 'plug-chatbot' ); ?></strong>
                         <p><?php echo esc_html( implode( ' ', nafcorp_appt_problems( $live ) ) ); ?></p>
                     </div>
+                    <?php if ( nafcorp_is_chat_manager() ) : ?>
                     <a class="nafcorp-ui-btn" href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-settings', array( 'step' => 'behaviour' ) ) ); ?>"><?php esc_html_e( 'Fix booking settings', 'plug-chatbot' ); ?></a>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
 
@@ -330,6 +334,7 @@ if ( ! function_exists( 'nafcorp_app_render_appointments' ) ) {
                         <?php endif; ?>
                         <noscript><button type="submit" class="nafcorp-ui-btn"><?php esc_html_e( 'Filter', 'plug-chatbot' ); ?></button></noscript>
                     </form>
+                    <?php if ( nafcorp_is_chat_manager() ) : ?>
                     <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
                         <input type="hidden" name="action" value="nafcorp_appt_csv">
                         <?php foreach ( nafcorp_appt_page_args( $f ) as $k => $v ) : ?>
@@ -338,6 +343,7 @@ if ( ! function_exists( 'nafcorp_app_render_appointments' ) ) {
                         <?php wp_nonce_field( 'nafcorp_appt_csv' ); ?>
                         <button type="submit" class="nafcorp-ui-btn" <?php disabled( 0, $total ); ?>><?php echo wp_kses( nafcorp_app_icon( 'download', 14 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Download CSV', 'plug-chatbot' ); ?></button>
                     </form>
+                    <?php endif; ?>
                     <a class="nafcorp-ui-btn nafcorp-ui-btn-primary" href="<?php echo esc_url( nafcorp_app_url( $slug, array_merge( nafcorp_appt_page_args( $f ), array( 'new' => 1 ) ) ) ); ?>">+ <?php esc_html_e( 'Add appointment', 'plug-chatbot' ); ?></a>
                 </div>
             </div>
@@ -506,10 +512,12 @@ if ( ! function_exists( 'nafcorp_appt_page_render_detail' ) ) {
                 </p>
             </div>
             <div class="nafcorp-tk-head-actions">
+                <?php if ( nafcorp_is_chat_manager() ) : ?>
                 <form method="post" action="<?php echo esc_url( $post ); ?>" data-confirm="<?php /* translators: %s: customer name. */ echo esc_attr( sprintf( __( 'Delete the appointment with %s? This cannot be undone. Nothing is sent to the customer.', 'plug-chatbot' ), $name ) ); ?>">
                     <?php nafcorp_appt_page_hidden( 'nafcorp_appt_delete', $id, $args ); ?>
                     <button type="submit" class="nafcorp-ui-btn nafcorp-ld-danger" aria-label="<?php esc_attr_e( 'Delete appointment', 'plug-chatbot' ); ?>"><?php echo wp_kses( nafcorp_app_icon( 'trash', 14 ), nafcorp_kses_ui_allowed() ); ?></button>
                 </form>
+                <?php endif; ?>
             </div>
         </header>
 
@@ -854,7 +862,7 @@ if ( ! function_exists( 'nafcorp_appt_page_post_id' ) ) {
 add_action(
     'admin_post_nafcorp_appt_status',
     static function () {
-        nafcorp_app_require_cap();
+        nafcorp_app_require_cap( true );
         check_admin_referer( 'nafcorp_appt_status' );
         $id     = nafcorp_appt_page_post_id();
         $do     = isset( $_POST['do'] ) ? sanitize_key( wp_unslash( $_POST['do'] ) ) : '';
@@ -880,7 +888,7 @@ add_action(
 add_action(
     'admin_post_nafcorp_appt_move',
     static function () {
-        nafcorp_app_require_cap();
+        nafcorp_app_require_cap( true );
         check_admin_referer( 'nafcorp_appt_move' );
         $id  = nafcorp_appt_page_post_id();
         $row = $id ? nafcorp_appt_get( $id ) : null;
@@ -905,7 +913,7 @@ add_action(
     'admin_post_nafcorp_appt_note',
     static function () {
         global $wpdb;
-        nafcorp_app_require_cap();
+        nafcorp_app_require_cap( true );
         check_admin_referer( 'nafcorp_appt_note' );
         $id = nafcorp_appt_page_post_id();
         if ( ! $id ) {
@@ -940,7 +948,7 @@ add_action(
     'admin_post_nafcorp_appt_add',
     static function () {
         global $wpdb;
-        nafcorp_app_require_cap();
+        nafcorp_app_require_cap( true );
         check_admin_referer( 'nafcorp_appt_add' );
         $bots = nafcorp_appt_page_bots();
         $in   = array_merge(

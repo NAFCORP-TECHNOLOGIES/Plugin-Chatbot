@@ -53,7 +53,7 @@ if ( ! function_exists( 'nafcorp_inbox_capability' ) ) {
      * Who may use the inbox.
      */
     function nafcorp_inbox_capability() {
-        return (string) apply_filters( 'nafcorp_inbox_capability', 'manage_options' );
+        return (string) apply_filters( 'nafcorp_inbox_capability', defined( 'NAFCORP_AGENT_CAP' ) ? NAFCORP_AGENT_CAP : 'manage_options' );
     }
 }
 
@@ -66,10 +66,10 @@ if ( ! function_exists( 'nafcorp_inbox_team_members' ) ) {
     function nafcorp_inbox_team_members() {
         $users = get_users(
             array(
-                'capability' => nafcorp_inbox_capability(),
-                'number'     => 100,
-                'orderby'    => 'display_name',
-                'fields'     => array( 'ID', 'display_name' ),
+                'capability__in' => array_unique( array( nafcorp_inbox_capability(), 'manage_options' ) ),
+                'number'         => 100,
+                'orderby'        => 'display_name',
+                'fields'         => array( 'ID', 'display_name' ),
             )
         );
         $out   = array();

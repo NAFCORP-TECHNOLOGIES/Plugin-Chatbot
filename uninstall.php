@@ -58,6 +58,15 @@ if ( ! function_exists( 'nafcorp_uninstall_site' ) ) {
         );
 
         wp_clear_scheduled_hook( 'nafcorp_cleanup_audio_files' );
+
+        // The Chat agent role and the right it gave administrators. Agents
+        // keep their user account with no role; an administrator can give
+        // them another one under Users.
+        remove_role( 'nafcorp_chat_agent' );
+        $admin_role = get_role( 'administrator' );
+        if ( $admin_role ) {
+            $admin_role->remove_cap( 'nafcorp_answer_chats' );
+        }
         wp_unschedule_hook( 'nafcorp_lead_details' );
         wp_unschedule_hook( 'nafcorp_memory_facts' );
         wp_unschedule_hook( 'nafcorp_kb_sync' );

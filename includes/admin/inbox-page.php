@@ -624,12 +624,14 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                             <?php nafcorp_inbox_action_form( $is_open ? 'close' : 'reopen', $conv_id, $return ); ?>
                                 <button type="submit" class="nafcorp-ib-btn"><?php echo $is_open ? esc_html__( 'Close', 'plug-chatbot' ) : esc_html__( 'Reopen', 'plug-chatbot' ); ?></button>
                             </form>
+                            <?php if ( nafcorp_is_chat_manager() ) : ?>
                             <?php nafcorp_inbox_action_form( 'delete', $conv_id, nafcorp_inbox_url( $base_args ), 'nafcorp-ui-inline-form', __( 'Delete this conversation? It moves to Recently deleted, where you can restore it for 30 days.', 'plug-chatbot' ) ); ?>
                                 <button type="submit" class="nafcorp-ib-icon-btn is-danger" title="<?php esc_attr_e( 'Delete', 'plug-chatbot' ); ?>">
                                     <?php echo wp_kses( nafcorp_app_icon( 'trash', 15 ), nafcorp_kses_ui_allowed() ); ?>
                                     <span class="screen-reader-text"><?php esc_html_e( 'Delete', 'plug-chatbot' ); ?></span>
                                 </button>
                             </form>
+                            <?php endif; ?>
                         </div>
                     </div>
 
@@ -658,7 +660,9 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                                         <input type="text" id="nafcorp-new-tag" name="new_tag" maxlength="40" placeholder="<?php esc_attr_e( 'New tag, for example Refund', 'plug-chatbot' ); ?>">
                                         <button type="submit" class="nafcorp-ib-btn"><?php echo $tags ? esc_html__( 'Save', 'plug-chatbot' ) : esc_html__( 'Add', 'plug-chatbot' ); ?></button>
                                     </div>
+                                    <?php if ( nafcorp_is_chat_manager() ) : ?>
                                     <a class="nafcorp-ib-small-link" href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-site-settings', array( 'tab' => 'tags' ) ) ); ?>"><?php esc_html_e( 'Manage tags', 'plug-chatbot' ); ?></a>
+                                    <?php endif; ?>
                                 </form>
                             </div>
                         </details>
@@ -684,14 +688,16 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                                     <button type="button" class="nafcorp-ib-btn is-quiet" aria-expanded="false" aria-controls="nafcorp-saved-list" data-saved-toggle><?php echo wp_kses( nafcorp_app_icon( 'zap', 13 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Saved replies', 'plug-chatbot' ); ?></button>
                                     <div class="nafcorp-ui-saved-menu" id="nafcorp-saved-list" hidden>
                                         <?php if ( ! $replies ) : ?>
-                                            <p class="nafcorp-ui-help"><?php esc_html_e( 'No saved replies yet.', 'plug-chatbot' ); ?> <a href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-site-settings', array( 'tab' => 'replies' ) ) ); ?>"><?php esc_html_e( 'Add one', 'plug-chatbot' ); ?></a></p>
+                                            <p class="nafcorp-ui-help"><?php esc_html_e( 'No saved replies yet.', 'plug-chatbot' ); ?><?php if ( nafcorp_is_chat_manager() ) : ?> <a href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-site-settings', array( 'tab' => 'replies' ) ) ); ?>"><?php esc_html_e( 'Add one', 'plug-chatbot' ); ?></a><?php endif; ?></p>
                                         <?php else : ?>
                                             <ul role="listbox" aria-label="<?php esc_attr_e( 'Saved replies', 'plug-chatbot' ); ?>">
                                                 <?php foreach ( $replies as $reply ) : ?>
                                                     <li><button type="button" role="option" data-reply-body="<?php echo esc_attr( $reply['body'] ); ?>"><strong><?php echo esc_html( $reply['title'] ); ?></strong><span><?php echo esc_html( wp_html_excerpt( $reply['body'], 90, '…' ) ); ?></span></button></li>
                                                 <?php endforeach; ?>
                                             </ul>
+                                            <?php if ( nafcorp_is_chat_manager() ) : ?>
                                             <p class="nafcorp-ui-saved-manage"><a href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-site-settings', array( 'tab' => 'replies' ) ) ); ?>"><?php esc_html_e( 'Manage saved replies', 'plug-chatbot' ); ?></a></p>
+                                            <?php endif; ?>
                                         <?php endif; ?>
                                     </div>
                                 </div>
@@ -891,7 +897,9 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
                             <?php endif; ?>
                         <?php endforeach; ?>
                     </div>
+                    <?php if ( nafcorp_is_chat_manager() ) : ?>
                     <a class="nafcorp-ib-small-link" href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-leads', array( 's' => $lead['email'] ) ) ); ?>"><?php esc_html_e( 'Open in Leads', 'plug-chatbot' ); ?> &rarr;</a>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
 
@@ -1069,7 +1077,10 @@ if ( ! function_exists( 'nafcorp_inbox_run_action' ) ) {
                 }
                 return array( 'notice' => nafcorp_inbox_set_conversation_tags( $conversation_id, $ids ) ? 'saved' : 'error' );
             case 'delete':
-                // Kept in Recently deleted for 30 days.
+                // Kept in Recently deleted for 30 days. Not for Chat agents.
+                if ( ! nafcorp_is_chat_manager() ) {
+                    return array( 'notice' => 'error' );
+                }
                 $trash = nafcorp_trash_conversation( $conversation_id, 'conversation' );
                 return array( 'notice' => $trash ? 'deleted' : 'error', 'trash' => $trash );
         }
@@ -1441,7 +1452,8 @@ if ( ! function_exists( 'nafcorp_inbox_settings_run' ) ) {
 
 if ( ! function_exists( 'nafcorp_inbox_settings_handle_post' ) ) {
     function nafcorp_inbox_settings_handle_post() {
-        if ( ! current_user_can( nafcorp_inbox_capability() ) ) {
+        // Saved replies and tags are managed in Settings: not for Chat agents.
+        if ( ! nafcorp_is_chat_manager() ) {
             wp_die( esc_html__( 'You are not allowed to do this.', 'plug-chatbot' ), '', array( 'response' => 403 ) );
         }
         check_admin_referer( 'nafcorp_inbox_settings', 'nafcorp_inbox_settings_nonce' );

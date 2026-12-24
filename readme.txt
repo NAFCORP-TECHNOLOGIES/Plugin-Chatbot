@@ -165,6 +165,7 @@ When "Save conversations and leads" is on (the default for new installs), the pl
 * Preview the real Plug ChatBot widget style, AI name, welcome message, brand colour, voice status, and widget position before saving
 * Review human-readable completed conversations
 * Configure one or more team email recipients
+* Give team members the Chat agent role so they can answer chats, tickets and appointments without managing the site or the chatbot's settings
 * Preserve existing settings during the 2.1.0 upgrade
 * Use capability checks and nonces for administrator settings and AJAX actions
 
@@ -227,6 +228,10 @@ No. A visitor name and valid email address are sufficient when visitor follow-up
 
 Yes. Messages and configured instructions are sent to the active AI provider. Business files are sent to the provider selected on the Business Knowledge page. Optional OpenAI voice and content-safety requests run only when OpenAI is active. Leads go to HubSpot only if you connect HubSpot on the Integrations page. Messages go to and come from Meta only if you connect WhatsApp, Messenger or Instagram there.
 
+= Can team members answer chats without full access? =
+
+Yes. The plugin adds a Chat agent role. Add a user under Users > Add New with that role (or see Email & logs, Email Copies, Team members). Chat agents see only Conversations, Tickets and Appointments, where they can reply, add notes and tags, assign and close chats, and handle tickets and bookings. Deleting, CSV downloads, saved reply and tag management, Settings, the AI Builder, Analytics, Leads and the rest of the site stay with administrators. Uninstalling the plugin removes the role; those users keep their account with no role until you give them another one.
+
 = Can I store conversations in WordPress? =
 
 Yes. New installs save conversations and leads in WordPress so the Dashboard, Conversations and Leads pages work. You can turn this off on the Email & logs page.
@@ -235,6 +240,7 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 
 = 2.2.0 =
 
+* Team member role: a Chat agent role for team members who answer chats, tickets and appointments without administrator access. Chat agents open Conversations after logging in and do not see deleting, exports, Settings, the AI Builder, Analytics or Leads.
 * Team notifications (off until you turn them on in Email & logs, Email Copies): emails for new leads, visitors asking for a person, chats assigned to you and Bad ratings, and a weekly summary. The Conversations menu shows how many chats are waiting, the page title shows the count, and each team member can turn on desktop alerts on the Conversations page.
 * Appointment emails (off until you turn them on in AI Builder, Appointments): the visitor gets an email when a booking is received, accepted, declined, changed or cancelled, and a reminder before the time, each with Add to calendar and a change or cancel link; the team gets an email when a visitor books, changes or cancels. The chatbot no longer mentions an email link when these emails are off.
 * Ratings in more places (off until you turn them on in AI Builder, step Look): on WhatsApp, Messenger and Instagram the customer gets "Reply 1, 2 or 3" when your team closes the chat, and their reply is saved as the rating; ticket reply emails can end with Bad, Okay and Good links that open a short page on your site where the visitor confirms the rating. Nothing extra is sent to an outside service.

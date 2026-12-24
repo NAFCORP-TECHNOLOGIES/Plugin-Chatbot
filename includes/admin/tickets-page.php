@@ -330,10 +330,12 @@ if ( ! function_exists( 'nafcorp_tickets_render_detail' ) ) {
                     <input type="hidden" name="status" value="<?php echo 'closed' === $t['status'] ? 'open' : 'closed'; ?>">
                     <button type="submit" class="nafcorp-ui-btn"><?php echo 'closed' === $t['status'] ? esc_html__( 'Reopen', 'plug-chatbot' ) : esc_html__( 'Close', 'plug-chatbot' ); ?></button>
                 </form>
+                <?php if ( nafcorp_is_chat_manager() ) : ?>
                 <form method="post" action="<?php echo esc_url( $post ); ?>" data-confirm="<?php /* translators: %s: visitor name. */ echo esc_attr( sprintf( __( 'Delete the ticket from %s? It moves to Recently deleted, where you can restore it for 30 days. The lead stays in Leads.', 'plug-chatbot' ), $name ) ); ?>">
                     <?php nafcorp_tickets_hidden( 'nafcorp_ticket_delete', $id, $args ); ?>
                     <button type="submit" class="nafcorp-ui-btn nafcorp-ld-danger" aria-label="<?php esc_attr_e( 'Delete ticket', 'plug-chatbot' ); ?>"><?php echo wp_kses( nafcorp_app_icon( 'trash', 14 ), nafcorp_kses_ui_allowed() ); ?></button>
                 </form>
+                <?php endif; ?>
             </div>
         </header>
 
@@ -503,7 +505,7 @@ if ( ! function_exists( 'nafcorp_tickets_post_id' ) ) {
 add_action(
     'admin_post_nafcorp_ticket_reply',
     static function () {
-        nafcorp_app_require_cap();
+        nafcorp_app_require_cap( true );
         check_admin_referer( 'nafcorp_ticket_reply' );
         $id   = nafcorp_tickets_post_id();
         $body = isset( $_POST['reply'] ) ? sanitize_textarea_field( wp_unslash( $_POST['reply'] ) ) : '';
@@ -525,7 +527,7 @@ add_action(
     'admin_post_nafcorp_ticket_resend',
     static function () {
         global $wpdb;
-        nafcorp_app_require_cap();
+        nafcorp_app_require_cap( true );
         check_admin_referer( 'nafcorp_ticket_resend' );
         $id  = nafcorp_tickets_post_id();
         $mid = isset( $_POST['message_id'] ) ? absint( $_POST['message_id'] ) : 0;
@@ -541,7 +543,7 @@ add_action(
 add_action(
     'admin_post_nafcorp_ticket_update',
     static function () {
-        nafcorp_app_require_cap();
+        nafcorp_app_require_cap( true );
         check_admin_referer( 'nafcorp_ticket_update' );
         $id = nafcorp_tickets_post_id();
         if ( ! $id ) {
@@ -557,7 +559,7 @@ add_action(
 add_action(
     'admin_post_nafcorp_ticket_status',
     static function () {
-        nafcorp_app_require_cap();
+        nafcorp_app_require_cap( true );
         check_admin_referer( 'nafcorp_ticket_status' );
         $id     = nafcorp_tickets_post_id();
         $status = isset( $_POST['status'] ) ? sanitize_key( wp_unslash( $_POST['status'] ) ) : '';

@@ -37,16 +37,19 @@ if ( ! function_exists( 'nafcorp_app_pages' ) ) {
                 'title'  => __( 'Conversations', 'plug-chatbot' ),
                 'render' => 'nafcorp_app_render_conversations',
                 'badge'  => 'nafcorp_inbox_waiting_count',
+                'agent'  => true,
             ),
             'nafcorp-ai-intake-tickets'       => array(
                 'title'  => __( 'Tickets', 'plug-chatbot' ),
                 'render' => 'nafcorp_app_render_tickets',
                 'badge'  => 'nafcorp_tickets_waiting_count',
+                'agent'  => true,
             ),
             'nafcorp-ai-intake-appointments'  => array(
                 'title'  => __( 'Appointments', 'plug-chatbot' ),
                 'render' => 'nafcorp_app_render_appointments',
                 'badge'  => 'nafcorp_appt_waiting_count',
+                'agent'  => true,
             ),
             'nafcorp-ai-intake-leads'         => array(
                 'title'  => __( 'Leads', 'plug-chatbot' ),
@@ -97,12 +100,19 @@ if ( ! function_exists( 'nafcorp_app_pages' ) ) {
 
 if ( ! function_exists( 'nafcorp_app_register_menu' ) ) {
     function nafcorp_app_register_menu() {
+        // Chat agents (team members) see only the pages they work on, and
+        // the menu opens Conversations for them instead of the Dashboard.
+        $agent_cap = function_exists( 'nafcorp_inbox_capability' ) ? nafcorp_inbox_capability() : 'manage_options';
+        $parent    = NAFCORP_APP_DASHBOARD;
+        if ( ! current_user_can( 'manage_options' ) && current_user_can( $agent_cap ) ) {
+            $parent = 'nafcorp-ai-intake-conversations';
+        }
         add_menu_page(
             __( 'Plug ChatBot', 'plug-chatbot' ),
             __( 'Plug ChatBot', 'plug-chatbot' ),
-            'manage_options',
-            NAFCORP_APP_DASHBOARD,
-            'nafcorp_app_render_dashboard',
+            NAFCORP_APP_DASHBOARD === $parent ? 'manage_options' : $agent_cap,
+            $parent,
+            NAFCORP_APP_DASHBOARD === $parent ? 'nafcorp_app_render_dashboard' : 'nafcorp_app_render_conversations',
             NAFCORP_AI_INTAKE_URL . 'assets/images/admin-menu-icon.png',
             58
         );
@@ -114,7 +124,7 @@ if ( ! function_exists( 'nafcorp_app_register_menu' ) ) {
                 if ( $count > 0 ) {
                     $menu_title .= ' <span class="awaiting-mod count-' . (int) $count . '"><span class="pending-count">' . esc_html( $count > 99 ? '99+' : (string) $count ) . '</span></span>';
                 }
-                add_submenu_page( NAFCORP_APP_DASHBOARD, $page['title'], $menu_title, 'manage_options', $slug, $page['render'] );
+                add_submenu_page( $parent, $page['title'], $menu_title, empty( $page['agent'] ) ? 'manage_options' : $agent_cap, $slug, $page['render'] );
             }
         }
 
@@ -165,7 +175,7 @@ if ( ! function_exists( 'nafcorp_app_admin_assets' ) ) {
         // Menu icon at 20px on every admin screen (WordPress shows image icons full size).
         wp_register_style( 'nafcorp-admin-menu', false, array(), NAFCORP_AI_INTAKE_VERSION );
         wp_enqueue_style( 'nafcorp-admin-menu' );
-        wp_add_inline_style( 'nafcorp-admin-menu', '#adminmenu .toplevel_page_' . NAFCORP_APP_DASHBOARD . ' .wp-menu-image img{width:20px;height:20px;padding:7px 0 0;object-fit:contain;opacity:.85}#adminmenu .toplevel_page_' . NAFCORP_APP_DASHBOARD . '.wp-has-current-submenu .wp-menu-image img,#adminmenu .toplevel_page_' . NAFCORP_APP_DASHBOARD . ':hover .wp-menu-image img{opacity:1}' );
+        wp_add_inline_style( 'nafcorp-admin-menu', str_replace( '%s', current_user_can( 'manage_options' ) ? NAFCORP_APP_DASHBOARD : 'nafcorp-ai-intake-conversations', '#adminmenu .toplevel_page_%s .wp-menu-image img{width:20px;height:20px;padding:7px 0 0;object-fit:contain;opacity:.85}#adminmenu .toplevel_page_%s.wp-has-current-submenu .wp-menu-image img,#adminmenu .toplevel_page_%s:hover .wp-menu-image img{opacity:1}' ) );
 
         if ( '' === nafcorp_app_current_page() ) {
             return;
@@ -473,7 +483,9 @@ if ( ! function_exists( 'nafcorp_app_open_page' ) ) {
                 <div class="notice notice-warning">
                     <p>
                         <?php esc_html_e( 'Saving conversations is turned off, so new chats and leads are not kept and these pages only show daily counts.', 'plug-chatbot' ); ?>
+                        <?php if ( nafcorp_is_chat_manager() ) : ?>
                         <a href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-chatlogs' ) ); ?>"><?php esc_html_e( 'Turn it on', 'plug-chatbot' ); ?></a>
+                        <?php endif; ?>
                     </p>
                 </div>
             <?php endif; ?>
@@ -489,11 +501,15 @@ if ( ! function_exists( 'nafcorp_app_close_page' ) ) {
 
 if ( ! function_exists( 'nafcorp_app_require_cap' ) ) {
     /**
-     * Stop unless the current user may manage Plug ChatBot. Handlers call
-     * check_admin_referer() themselves right after this.
+     * Stop unless the current user may manage Plug ChatBot, or with $agent
+     * also a Chat agent (answering chats, tickets and appointments).
+     * Handlers call check_admin_referer() themselves right after this.
+     *
+     * @param bool $agent Chat agents are allowed too.
      */
-    function nafcorp_app_require_cap() {
-        if ( ! current_user_can( 'manage_options' ) ) {
+    function nafcorp_app_require_cap( $agent = false ) {
+        $cap = $agent && function_exists( 'nafcorp_inbox_capability' ) ? nafcorp_inbox_capability() : 'manage_options';
+        if ( ! current_user_can( $cap ) ) {
             wp_die( esc_html__( 'You are not allowed to do this.', 'plug-chatbot' ), '', array( 'response' => 403 ) );
         }
     }
