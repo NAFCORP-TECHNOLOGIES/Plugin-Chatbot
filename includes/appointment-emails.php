@@ -394,6 +394,11 @@ if ( ! function_exists( 'nafcorp_appt_email_visitor' ) ) {
             $ics     = nafcorp_appt_ics( $row );
             $lines[] = '';
             $lines[] = __( 'If you added it to your calendar, open the attached file to remove it.', 'plug-chatbot' );
+        } elseif ( $was_booked && $live && 'changed' === $kind ) {
+            // Moved and waiting for approval again: the same event at the new time, not yet confirmed.
+            $ics     = nafcorp_appt_ics( $row );
+            $lines[] = '';
+            $lines[] = __( 'If you added it to your calendar, open the attached file to update the time.', 'plug-chatbot' );
         }
         if ( $live && ! empty( $a['visitor_changes'] ) ) {
             $lines[] = '';
@@ -564,7 +569,7 @@ if ( ! function_exists( 'nafcorp_appt_mail_on_moved' ) ) {
         if ( ! $row ) {
             return;
         }
-        nafcorp_appt_email_visitor( $row, 'changed', $by );
+        nafcorp_appt_email_visitor( $row, 'changed', $by, is_array( $old ) && 'confirmed' === ( $old['status'] ?? '' ) );
         if ( 'visitor' === $by ) {
             nafcorp_appt_email_team( $row, 'changed', (array) $old );
         }
