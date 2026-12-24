@@ -414,7 +414,7 @@ if ( ! function_exists( 'nafcorp_now' ) ) {
 
 if ( ! function_exists( 'nafcorp_stat_metrics' ) ) {
     function nafcorp_stat_metrics() {
-        return array( 'widget_load', 'widget_open', 'conversation', 'lead', 'message_visitor', 'message_ai', 'returning_visitor', 'new_visitor', 'products_shown', 'product_cards', 'product_open', 'add_to_cart', 'offer_shown', 'offer_copy', 'order_answered', 'order_tracking', 'stock_request', 'stock_sent' );
+        return array( 'widget_load', 'widget_open', 'conversation', 'lead', 'message_visitor', 'message_ai', 'returning_visitor', 'new_visitor', 'products_shown', 'product_cards', 'product_open', 'add_to_cart', 'offer_shown', 'offer_copy', 'order_answered', 'order_tracking', 'stock_request', 'stock_sent', 'capture_shown', 'capture_started' );
     }
 }
 
@@ -921,7 +921,7 @@ if ( ! function_exists( 'nafcorp_record_widget_event' ) ) {
     function nafcorp_record_widget_event( $event ) {
         $event = sanitize_key( (string) $event );
 
-        if ( ! in_array( $event, array( 'widget_load', 'widget_open', 'product_open', 'add_to_cart', 'offer_copy', 'order_tracking' ), true ) ) {
+        if ( ! in_array( $event, array( 'widget_load', 'widget_open', 'product_open', 'add_to_cart', 'offer_copy', 'order_tracking', 'capture_shown', 'capture_started' ), true ) ) {
             return false;
         }
 

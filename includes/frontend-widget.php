@@ -232,6 +232,9 @@ if ( ! defined( 'ABSPATH' ) ) {
             'add_to_cart'    => 'add_to_cart',
             'offer_copy'     => 'offer_copy',
             'order_tracking' => 'order_tracking',
+            // Lead form: shown and started typing (counts only).
+            'capture_shown'   => 'capture_shown',
+            'capture_started' => 'capture_started',
         ];
 
         if ( isset( $map[ $event ] ) ) {

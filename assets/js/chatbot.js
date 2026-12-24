@@ -2158,8 +2158,19 @@ function showTypingIndicator() {
         sendButton.prop('disabled', !enabled);
     }
 
+    // Lead form report: count "shown" and "started typing" once per visit.
+    function captureEventOnce(name) {
+        try {
+            const key = 'nafcorp_' + name;
+            if (window.sessionStorage.getItem(key)) return;
+            window.sessionStorage.setItem(key, '1');
+        } catch (e) { /* no storage: count anyway */ }
+        storeEvent(name);
+    }
+
     function showVisitorCaptureModal() {
         if (!visitorCaptureModal) return;
+        captureEventOnce('capture_shown');
         visitorCaptureActive = true;
         visitorCaptureModal.addClass('active');
         setChatInputEnabled(false);
@@ -2216,6 +2227,7 @@ function showTypingIndicator() {
             </div>`
         );
         $('#nafcorp-chat-widget').append(visitorCaptureModal);
+        visitorCaptureModal.find('input').on('input', function() { captureEventOnce('capture_started'); });
 
         visitorCaptureModal.find('.confirm').on('click', function() {
             const name = String($('#nafcorp-vc-name').val() || '').trim();

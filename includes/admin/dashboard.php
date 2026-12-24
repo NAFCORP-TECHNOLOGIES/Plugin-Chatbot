@@ -411,6 +411,7 @@ if ( ! function_exists( 'nafcorp_dash_data' ) ) {
         $d['funnel_app'] = '' !== $channel && 'website' !== $channel;
         $d['funnel']     = $d['funnel_app'] ? array() : nafcorp_web_funnel( $p );
         $d['shop']       = $d['funnel_app'] ? array() : nafcorp_dash_shop( $stats );
+        $d['appts']      = $d['funnel_app'] ? array() : nafcorp_dash_appointments( $p );
 
         $d['questions'] = (array) $wpdb->get_results(
             $wpdb->prepare(
@@ -536,6 +537,12 @@ if ( ! function_exists( 'nafcorp_dash_data' ) ) {
             $wpdb->prepare( "SELECT IF(capture_method = '', %s, capture_method) AS method, COUNT(*) AS total FROM %i WHERE created_at >= %s AND created_at < %s AND (%s = '' OR conversation_id IN (SELECT id FROM %i WHERE channel = %s) OR (%s = 'website' AND conversation_id = 0 AND source <> 'manual')) GROUP BY method ORDER BY total DESC", 'chat', $l, $p['start'], $p['end'], $channel, $c, $channel, $channel ),
             ARRAY_A
         );
+        // Lead form: shown -> started typing -> sent (form leads). Website only.
+        $form_sent = 0;
+        foreach ( $d['lead_methods'] as $row ) {
+            $form_sent += 'form' === $row['method'] ? (int) $row['total'] : 0;
+        }
+        $d['form'] = nafcorp_dash_lead_form( $stats, $form_sent, $d['funnel_app'] );
         $d['leads_qualified'] = (int) $wpdb->get_var(
             $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE created_at >= %s AND created_at < %s AND (%s = '' OR conversation_id IN (SELECT id FROM %i WHERE channel = %s) OR (%s = 'website' AND conversation_id = 0 AND source <> 'manual')) AND (status = %s OR (status <> %s AND name <> '' AND email <> '' AND phone <> ''))", $l, $p['start'], $p['end'], $channel, $c, $channel, $channel, 'qualified', 'not_qualified' )
         );
@@ -999,6 +1006,77 @@ if ( ! function_exists( 'nafcorp_dash_shop' ) ) {
                 array( __( 'Notify me requests', 'plug-chatbot' ), $n( 'stock_request' ) ),
                 array( __( 'Back-in-stock emails sent', 'plug-chatbot' ), $n( 'stock_sent' ) ),
             ),
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_dash_lead_form' ) ) {
+    /**
+     * Lead form funnel: saw the form, started typing, sent. Website only.
+     *
+     * @param array $stats    Daily counts summed for the period.
+     * @param int   $sent     Leads the form saved in the period.
+     * @param bool  $app_only A chat app channel is chosen.
+     * @return array Empty when there is nothing to show.
+     */
+    function nafcorp_dash_lead_form( $stats, $sent, $app_only = false ) {
+        if ( $app_only ) {
+            return array();
+        }
+        $shown   = (int) ( $stats['capture_shown'] ?? 0 );
+        $started = (int) ( $stats['capture_started'] ?? 0 );
+        $sent    = (int) $sent;
+        if ( 0 === $shown + $started + $sent ) {
+            return array();
+        }
+        // Visitors who were already known skip the form; never show more sent than shown.
+        $shown   = max( $shown, $started, $sent );
+        $started = max( $started, $sent );
+        return array(
+            'steps'     => array(
+                array( 'key' => 'shown', 'label' => __( 'Saw the form', 'plug-chatbot' ), 'value' => $shown ),
+                array( 'key' => 'started', 'label' => __( 'Started filling it in', 'plug-chatbot' ), 'value' => $started ),
+                array( 'key' => 'sent', 'label' => __( 'Sent', 'plug-chatbot' ), 'value' => $sent ),
+            ),
+            'abandoned' => max( 0, $started - $sent ),
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_dash_appointments' ) ) {
+    /**
+     * Bookings made in the period, by status, and the show rate
+     * (completed out of completed + missed). Empty when appointments are
+     * off and nothing was booked.
+     *
+     * @param array $p Period.
+     * @return array
+     */
+    function nafcorp_dash_appointments( $p ) {
+        global $wpdb;
+        if ( ! function_exists( 'nafcorp_appt_settings' ) ) {
+            return array();
+        }
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT status, COUNT(*) AS total FROM %i WHERE created_at >= %s AND created_at < %s GROUP BY status LIMIT 20', nafcorp_table( 'appointments' ), $p['start'], $p['end'] ), ARRAY_A );
+        $by   = array_fill_keys( array( 'pending', 'confirmed', 'completed', 'cancelled', 'no_show', 'declined' ), 0 );
+        foreach ( $rows as $row ) {
+            if ( isset( $by[ $row['status'] ] ) ) {
+                $by[ $row['status'] ] = (int) $row['total'];
+            }
+        }
+        $total = array_sum( $by );
+        $on    = ! empty( nafcorp_appt_settings()['enabled'] );
+        if ( 0 === $total && ! $on ) {
+            return array();
+        }
+        $finished = $by['completed'] + $by['no_show'];
+        return array(
+            'total'     => $total,
+            'by'        => $by,
+            'show_rate' => $finished > 0 ? (int) round( $by['completed'] / $finished * 100 ) : null,
+            // As in the app: 5 or more finished and over 30% missed.
+            'many_missed' => $finished >= 5 && $by['no_show'] / $finished > 0.3,
         );
     }
 }
@@ -1575,6 +1653,10 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
                 </div>
                 <div>
                     <span class="nafcorp-ui-muted"><?php esc_html_e( 'Lead form', 'plug-chatbot' ); ?></span>
+                    <?php if ( $d['form'] ) : ?>
+                        <?php nafcorp_app_funnel( $d['form']['steps'], '' ); ?>
+                        <p class="nafcorp-ui-muted"><?php echo esc_html( sprintf( /* translators: %s: visitors. */ _n( '%s visitor left the form half filled in', '%s visitors left the form half filled in', $d['form']['abandoned'], 'plug-chatbot' ), nafcorp_app_number( $d['form']['abandoned'] ) ) ); ?></p>
+                    <?php endif; ?>
                     <p>
                         <?php
                         if ( empty( $settings['visitor_capture_enabled'] ) ) {
@@ -1589,6 +1671,26 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
                 </div>
             </div>
         </section>
+
+        <?php if ( $d['appts'] ) : ?>
+            <?php $a = $d['appts']; ?>
+            <section class="nafcorp-ui-card nafcorp-ui-gap nafcorp-ui-appts">
+                <?php nafcorp_app_card_head( 'calendar', __( 'Appointments', 'plug-chatbot' ), $label . ' · ' . __( 'booked in this period', 'plug-chatbot' ), nafcorp_app_url( 'nafcorp-ai-intake-appointments' ), __( 'Appointments', 'plug-chatbot' ), 'teal' ); ?>
+                <div class="nafcorp-in-figures nafcorp-ui-appt-strip">
+                    <div><strong><?php echo esc_html( nafcorp_app_number( $a['total'] ) ); ?></strong><span><?php esc_html_e( 'Booked', 'plug-chatbot' ); ?></span></div>
+                    <div<?php echo $a['by']['pending'] > 0 ? ' class="is-bad"' : ''; ?>><strong><?php echo esc_html( nafcorp_app_number( $a['by']['pending'] ) ); ?></strong><span><?php esc_html_e( 'Waiting for you', 'plug-chatbot' ); ?></span></div>
+                    <div><strong><?php echo esc_html( nafcorp_app_number( $a['by']['confirmed'] ) ); ?></strong><span><?php esc_html_e( 'Confirmed', 'plug-chatbot' ); ?></span></div>
+                    <div><strong><?php echo esc_html( nafcorp_app_number( $a['by']['completed'] ) ); ?></strong><span><?php esc_html_e( 'Completed', 'plug-chatbot' ); ?></span></div>
+                    <div><strong><?php echo esc_html( nafcorp_app_number( $a['by']['cancelled'] + $a['by']['declined'] ) ); ?></strong><span><?php esc_html_e( 'Cancelled', 'plug-chatbot' ); ?></span></div>
+                    <div><strong><?php echo esc_html( nafcorp_app_number( $a['by']['no_show'] ) ); ?></strong><span><?php esc_html_e( 'Missed', 'plug-chatbot' ); ?></span></div>
+                    <div<?php echo $a['many_missed'] ? ' class="is-bad"' : ''; ?>><strong><?php echo null === $a['show_rate'] ? '&mdash;' : esc_html( $a['show_rate'] . '%' ); ?></strong><span><?php esc_html_e( 'Show rate', 'plug-chatbot' ); ?></span></div>
+                </div>
+                <p class="nafcorp-ui-muted"><?php esc_html_e( 'Show rate: completed out of completed and missed.', 'plug-chatbot' ); ?></p>
+                <?php if ( $a['many_missed'] ) : ?>
+                    <p class="nafcorp-ui-appt-warn"><?php esc_html_e( 'Many bookings are missed. A reminder email before the time helps.', 'plug-chatbot' ); ?> <a href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-settings', array( 'step' => 'behaviour' ) ) ); ?>"><?php esc_html_e( 'Appointment emails', 'plug-chatbot' ); ?></a></p>
+                <?php endif; ?>
+            </section>
+        <?php endif; ?>
 
         <div class="nafcorp-ui-row is-even nafcorp-ui-gap">
             <section class="nafcorp-ui-card">
@@ -1738,6 +1840,22 @@ if ( ! function_exists( 'nafcorp_app_handle_dashboard_csv' ) ) {
         $row( array( __( 'Returning visitors', 'plug-chatbot' ), $d['visitors_return'], '' ) );
         foreach ( $d['funnel'] as $step ) {
             $row( array( $step['label'], $step['value'], '' ) );
+        }
+        if ( $d['form'] ) {
+            $row( array() );
+            $row( array( __( 'Lead form', 'plug-chatbot' ), __( 'This period', 'plug-chatbot' ) ) );
+            foreach ( $d['form']['steps'] as $step ) {
+                $row( array( $step['label'], $step['value'] ) );
+            }
+        }
+        if ( $d['appts'] ) {
+            $row( array() );
+            $row( array( __( 'Appointments', 'plug-chatbot' ), __( 'This period', 'plug-chatbot' ) ) );
+            $row( array( __( 'Booked', 'plug-chatbot' ), $d['appts']['total'] ) );
+            foreach ( array( 'pending' => __( 'Waiting for you', 'plug-chatbot' ), 'confirmed' => __( 'Confirmed', 'plug-chatbot' ), 'completed' => __( 'Completed', 'plug-chatbot' ), 'cancelled' => __( 'Cancelled', 'plug-chatbot' ), 'no_show' => __( 'Missed', 'plug-chatbot' ) ) as $key => $name ) {
+                $row( array( $name, $d['appts']['by'][ $key ] + ( 'cancelled' === $key ? $d['appts']['by']['declined'] : 0 ) ) );
+            }
+            $row( array( __( 'Show rate (%)', 'plug-chatbot' ), null === $d['appts']['show_rate'] ? '' : $d['appts']['show_rate'] ) );
         }
         if ( $d['shop'] ) {
             $row( array() );
