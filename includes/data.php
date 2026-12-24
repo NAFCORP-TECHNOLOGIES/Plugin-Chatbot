@@ -59,6 +59,7 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
         $channel_out   = nafcorp_table( 'channel_out' );
         $trash         = nafcorp_table( 'trash' );
         $stock_alerts  = nafcorp_table( 'stock_alerts' );
+        $kb_uses       = nafcorp_table( 'knowledge_uses' );
 
         return array(
             "CREATE TABLE {$conversations} (
@@ -102,6 +103,7 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 template_id varchar(20) NOT NULL DEFAULT '',
                 handoff_at datetime DEFAULT NULL,
                 department varchar(20) NOT NULL DEFAULT '',
+                sentiment varchar(10) NOT NULL DEFAULT '',
                 PRIMARY KEY  (id),
                 KEY visitor_key (visitor_key),
                 KEY handled_status (handled_by, status, last_message_at),
@@ -380,6 +382,15 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 KEY email (email),
                 KEY created_at (created_at)
             ) {$charset};",
+            "CREATE TABLE {$kb_uses} (
+                stat_date date NOT NULL,
+                item_key char(32) NOT NULL DEFAULT '',
+                title varchar(191) NOT NULL DEFAULT '',
+                url varchar(500) NOT NULL DEFAULT '',
+                kind varchar(10) NOT NULL DEFAULT 'file',
+                count int(10) unsigned NOT NULL DEFAULT 0,
+                PRIMARY KEY  (stat_date, item_key)
+            ) {$charset};",
         );
     }
 }
@@ -450,6 +461,75 @@ if ( ! function_exists( 'nafcorp_stat_bump' ) ) {
                 max( 1, (int) $by )
             )
         );
+    }
+}
+
+/* ------------------------------------------------------------------ knowledge used + upset visitors */
+
+if ( ! function_exists( 'nafcorp_record_knowledge_uses' ) ) {
+    /**
+     * Count the knowledge an AI answer used (its sources), once per answer,
+     * per day. Only file or page titles and links are kept, never chat text.
+     *
+     * @param array $sources Output of nafcorp_response_sources().
+     */
+    function nafcorp_record_knowledge_uses( $sources ) {
+        global $wpdb;
+        if ( ( function_exists( 'nafcorp_is_playground' ) && nafcorp_is_playground() ) || ! is_array( $sources ) ) {
+            return;
+        }
+        $seen = array();
+        foreach ( array_slice( $sources, 0, 6 ) as $source ) {
+            if ( ! is_array( $source ) ) {
+                continue;
+            }
+            $title = substr( sanitize_text_field( (string) ( $source['title'] ?? '' ) ), 0, 191 );
+            $url   = substr( esc_url_raw( (string) ( $source['url'] ?? '' ), array( 'http', 'https' ) ), 0, 500 );
+            $key   = md5( strtolower( $title . '|' . $url ) );
+            if ( '' === $title || isset( $seen[ $key ] ) ) {
+                continue;
+            }
+            $seen[ $key ] = true;
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            $wpdb->query(
+                $wpdb->prepare(
+                    'INSERT INTO %i (stat_date, item_key, title, url, kind, count) VALUES (%s, %s, %s, %s, %s, 1) ON DUPLICATE KEY UPDATE count = count + 1',
+                    nafcorp_table( 'knowledge_uses' ),
+                    wp_date( 'Y-m-d' ),
+                    $key,
+                    $title,
+                    $url,
+                    '' !== $url ? 'page' : 'file'
+                )
+            );
+        }
+    }
+}
+
+if ( ! function_exists( 'nafcorp_text_is_upset' ) ) {
+    /**
+     * Does a visitor message sound upset? A fixed word list (as in the
+     * PluginChatBot app); no AI call.
+     */
+    function nafcorp_text_is_upset( $text ) {
+        $text = ' ' . strtolower( preg_replace( "/[^\p{L}\p{N}' ]+/u", ' ', (string) $text ) ) . ' ';
+        $text = preg_replace( '/\s+/', ' ', str_replace( "'", '', $text ) );
+        /**
+         * Words and phrases that mark a visitor as upset.
+         *
+         * @param string[] $terms Lower case.
+         */
+        $terms = (array) apply_filters(
+            'nafcorp_upset_terms',
+            array( 'angry', 'frustrated', 'frustrating', 'terrible', 'awful', 'useless', 'scam', 'complaint', 'not happy', 'unhappy', 'disappointed', 'cancel immediately', 'unacceptable', 'ridiculous', 'worst', 'rubbish', 'waste of time', 'waste of money', 'not working', 'doesnt work', 'does not work', 'still waiting', 'no one replied', 'nobody replied' )
+        );
+        foreach ( $terms as $term ) {
+            $term = trim( strtolower( (string) $term ) );
+            if ( '' !== $term && false !== strpos( $text, ' ' . $term . ' ' ) ) {
+                return true;
+            }
+        }
+        return false;
     }
 }
 
@@ -716,6 +796,12 @@ if ( ! function_exists( 'nafcorp_record_chat_message' ) ) {
             if ( $question_id > 0 ) {
                 $wpdb->update( nafcorp_table( 'messages' ), array( 'flag' => 'unanswered' ), array( 'id' => $question_id ), array( '%s' ), array( '%d' ) );
             }
+        }
+
+        // An upset visitor marks the chat (Dashboard "Upset visitors").
+        if ( 'visitor' === $sender && nafcorp_text_is_upset( $body ) ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            $wpdb->query( $wpdb->prepare( "UPDATE %i SET sentiment = %s WHERE id = %d AND sentiment = ''", $table, 'negative', $conversation_id ) );
         }
 
         $preview = nafcorp_truncate_text( preg_replace( '/\s+/', ' ', $body ), 250 );
@@ -1098,6 +1184,8 @@ if ( ! function_exists( 'nafcorp_cleanup_old_conversations' ) ) {
         // Daily counters hold no personal data; keep two years.
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE stat_date < %s', nafcorp_table( 'daily_stats' ), wp_date( 'Y-m-d', time() - 730 * DAY_IN_SECONDS ) ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE stat_date < %s', nafcorp_table( 'knowledge_uses' ), wp_date( 'Y-m-d', time() - 730 * DAY_IN_SECONDS ) ) );
     }
 }
 add_action( 'nafcorp_cleanup_audio_files', 'nafcorp_cleanup_old_conversations', 20 );

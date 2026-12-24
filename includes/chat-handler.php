@@ -754,6 +754,9 @@ if ( ! defined( 'ABSPATH' ) ) {
             'suggestions'  => nafcorp_reply_is_unanswered( $assistant_message ) ? array() : $suggestions,
             'lang'         => $visitor_lang,
         ];
+        if ( function_exists( 'nafcorp_record_knowledge_uses' ) && function_exists( 'nafcorp_response_sources' ) ) {
+            nafcorp_record_knowledge_uses( nafcorp_response_sources( $result ) );
+        }
         if ( $relay && $relay->started() ) {
             $relay->done( $reply_data );
         }

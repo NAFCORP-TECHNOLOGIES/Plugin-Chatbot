@@ -766,6 +766,24 @@ if ( ! function_exists( 'nafcorp_inbox_visitor_poll' ) ) {
 add_action( 'wp_ajax_nafcorp_chat_poll', 'nafcorp_inbox_visitor_poll' );
 add_action( 'wp_ajax_nopriv_nafcorp_chat_poll', 'nafcorp_inbox_visitor_poll' );
 
+if ( ! function_exists( 'nafcorp_handoff_reason_for' ) ) {
+    /**
+     * Why a visitor asked for a person: upset, the AI couldn't answer, or
+     * simply asked (as in the PluginChatBot app).
+     *
+     * @param array $conversation Conversation row.
+     */
+    function nafcorp_handoff_reason_for( $conversation ) {
+        global $wpdb;
+        if ( 'negative' === ( $conversation['sentiment'] ?? '' ) ) {
+            return 'negative_sentiment';
+        }
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $unanswered = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE conversation_id = %d AND flag = %s LIMIT 1', nafcorp_table( 'messages' ), (int) ( $conversation['id'] ?? 0 ), 'unanswered' ) );
+        return $unanswered ? 'low_confidence' : 'asked';
+    }
+}
+
 if ( ! function_exists( 'nafcorp_inbox_request_person' ) ) {
     /**
      * The visitor asks for a person: the AI stops and the chat waits for the team.
@@ -797,7 +815,7 @@ if ( ! function_exists( 'nafcorp_inbox_request_person' ) ) {
                 array(
                     'handled_by'     => 'team',
                     'ai_enabled'     => 0,
-                    'handoff_reason' => 'asked',
+                    'handoff_reason' => nafcorp_handoff_reason_for( $conversation ),
                     'handoff_at'     => empty( $conversation['handoff_at'] ) ? nafcorp_now() : (string) $conversation['handoff_at'],
                 )
             );

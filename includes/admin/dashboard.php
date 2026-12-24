@@ -425,6 +425,37 @@ if ( ! function_exists( 'nafcorp_dash_data' ) ) {
             ARRAY_A
         );
 
+        // Chats where the AI couldn't answer, and chats where the visitor was upset.
+        foreach ( array( 'q_unanswered' => 'unanswered', 'q_upset' => 'upset' ) as $key => $kind ) {
+            $d[ $key ] = (array) $wpdb->get_results(
+                $wpdb->prepare(
+                    "SELECT MIN(c.first_question) AS question, COUNT(*) AS total, MAX(c.id) AS conversation_id FROM %i c WHERE c.created_at >= %s AND c.created_at < %s AND c.first_question <> '' AND (%s = '' OR c.channel = %s) AND ((%s = 'upset' AND c.sentiment = %s) OR (%s = 'unanswered' AND EXISTS (SELECT 1 FROM %i m WHERE m.conversation_id = c.id AND m.flag = %s))) GROUP BY LOWER(TRIM(c.first_question)) ORDER BY total DESC, MAX(c.created_at) DESC LIMIT 5",
+                    $c,
+                    $p['start'],
+                    $p['end'],
+                    $channel,
+                    $channel,
+                    $kind,
+                    'negative',
+                    $kind,
+                    $m,
+                    'unanswered'
+                ),
+                ARRAY_A
+            );
+        }
+
+        // Knowledge the AI used in answers (all channels; not split by channel).
+        $d['kb_used'] = '' !== $channel ? array() : (array) $wpdb->get_results(
+            $wpdb->prepare(
+                'SELECT item_key, MAX(title) AS title, MAX(url) AS url, MAX(kind) AS kind, SUM(count) AS total FROM %i WHERE stat_date >= %s AND stat_date <= %s GROUP BY item_key ORDER BY total DESC LIMIT 8',
+                nafcorp_table( 'knowledge_uses' ),
+                $p['from'],
+                $p['to']
+            ),
+            ARRAY_A
+        );
+
         $d['unanswered'] = (array) $wpdb->get_results(
             $wpdb->prepare(
                 'SELECT MIN(body) AS question, COUNT(*) AS total, MAX(conversation_id) AS conversation_id FROM %i WHERE flag = %s AND created_at >= %s AND created_at < %s AND (%s = \'\' OR conversation_id IN (SELECT id FROM %i WHERE channel = %s)) GROUP BY LOWER(LEFT(body, 191)) ORDER BY total DESC, MAX(created_at) DESC LIMIT 5',
@@ -1418,15 +1449,44 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
             </section>
             <section class="nafcorp-ui-card">
                 <?php nafcorp_app_card_head( 'sparkles', __( 'Top questions', 'plug-chatbot' ), $label, '', '', 'pink' ); ?>
-                <?php if ( ! $d['questions'] ) : ?>
-                    <div class="nafcorp-ui-empty"><strong><?php esc_html_e( 'No questions asked yet', 'plug-chatbot' ); ?></strong><?php esc_html_e( 'What visitors ask most will show here.', 'plug-chatbot' ); ?></div>
-                <?php else : ?>
-                    <ol class="nafcorp-ui-questions is-ranked">
-                        <?php foreach ( array_values( $d['questions'] ) as $i => $item ) : ?>
-                            <li><span class="nafcorp-ui-rank"><?php echo esc_html( number_format_i18n( $i + 1 ) ); ?></span><span><?php echo esc_html( $item['question'] ); ?></span><span class="nafcorp-ui-count"><?php echo esc_html( nafcorp_app_number( $item['total'] ) ); ?></span></li>
-                        <?php endforeach; ?>
-                    </ol>
-                <?php endif; ?>
+                <?php
+                $q_tabs = array(
+                    'top'        => array( __( 'Most asked', 'plug-chatbot' ), $d['questions'], __( 'What visitors ask most will show here.', 'plug-chatbot' ) ),
+                    'unanswered' => array( __( "Couldn't answer", 'plug-chatbot' ), $d['q_unanswered'], __( "Chats where the AI couldn't answer will show here.", 'plug-chatbot' ) ),
+                    'upset'      => array( __( 'Upset visitors', 'plug-chatbot' ), $d['q_upset'], __( 'Chats where the visitor sounded upset will show here.', 'plug-chatbot' ) ),
+                );
+                ?>
+                <div class="nafcorp-an-pills" role="tablist" aria-label="<?php esc_attr_e( 'Top questions', 'plug-chatbot' ); ?>" data-nafcorp-tabs="questions">
+                    <?php foreach ( array_keys( $q_tabs ) as $n => $key ) : ?>
+                        <button type="button" role="tab" class="nafcorp-ui-pill<?php echo 0 === $n ? ' is-on' : ''; ?>" aria-selected="<?php echo 0 === $n ? 'true' : 'false'; ?>" aria-controls="nafcorp-dash-q-<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $q_tabs[ $key ][0] ); ?></button>
+                    <?php endforeach; ?>
+                </div>
+                <?php foreach ( array_keys( $q_tabs ) as $n => $key ) : ?>
+                    <?php $tab = $q_tabs[ $key ]; ?>
+                    <div class="nafcorp-an-panel" role="tabpanel" id="nafcorp-dash-q-<?php echo esc_attr( $key ); ?>"<?php echo 0 === $n ? '' : ' data-nafcorp-hide'; ?>>
+                        <p class="nafcorp-an-panel-title"><?php echo esc_html( $tab[0] ); ?></p>
+                        <?php if ( ! $tab[1] ) : ?>
+                            <div class="nafcorp-ui-empty"><?php echo esc_html( $tab[2] ); ?></div>
+                        <?php else : ?>
+                            <ol class="nafcorp-ui-questions is-ranked">
+                                <?php foreach ( array_values( $tab[1] ) as $i => $item ) : ?>
+                                    <li>
+                                        <span class="nafcorp-ui-rank"><?php echo esc_html( number_format_i18n( $i + 1 ) ); ?></span>
+                                        <?php if ( 'top' === $key ) : ?>
+                                            <span><?php echo esc_html( $item['question'] ); ?></span>
+                                        <?php else : ?>
+                                            <a href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-conversations', array( 'conversation' => (int) $item['conversation_id'] ) ) ); ?>"><?php echo esc_html( nafcorp_truncate_text( $item['question'], 160 ) ); ?></a>
+                                        <?php endif; ?>
+                                        <span class="nafcorp-ui-count"><?php echo esc_html( nafcorp_app_number( $item['total'] ) ); ?></span>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ol>
+                            <?php if ( 'upset' === $key ) : ?>
+                                <p class="nafcorp-ui-muted"><?php esc_html_e( 'Found from words like "not happy" or "still waiting" in the visitor\'s messages. Turn on Talk to a person so upset visitors can reach your team.', 'plug-chatbot' ); ?></p>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
             </section>
         </div>
 
@@ -1480,6 +1540,10 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
                     <?php
                     $reason_names = array(
                         'asked'     => __( 'Visitor asked for a person', 'plug-chatbot' ),
+                        'low_confidence'     => __( "The AI couldn't answer", 'plug-chatbot' ),
+                        'negative_sentiment' => __( 'The visitor was upset', 'plug-chatbot' ),
+                        'offline_message'    => __( 'Left a message (team offline)', 'plug-chatbot' ),
+                        'call_request'       => __( 'Asked for a call', 'plug-chatbot' ),
                         'unsure'    => __( 'The AI was not sure', 'plug-chatbot' ),
                         'offline'   => __( 'Offline message', 'plug-chatbot' ),
                         'takeover'  => __( 'Team took over', 'plug-chatbot' ),
@@ -1527,6 +1591,32 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
                 <p class="nafcorp-ui-muted"><?php esc_html_e( 'Grouped by the words of each chat\'s first message. A low "Resolved by AI" shows a topic to add knowledge for.', 'plug-chatbot' ); ?></p>
             <?php endif; ?>
         </section>
+
+        <?php if ( '' === $channel ) : ?>
+            <section class="nafcorp-ui-card nafcorp-ui-gap">
+                <?php nafcorp_app_card_head( 'book', __( 'Knowledge used in answers', 'plug-chatbot' ), $label . ' · ' . __( 'files and pages the AI used most', 'plug-chatbot' ), nafcorp_app_knowledge_url(), __( 'Knowledge', 'plug-chatbot' ), 'blue' ); ?>
+                <?php if ( ! $d['kb_used'] ) : ?>
+                    <div class="nafcorp-ui-empty"><?php esc_html_e( 'Answers that use your knowledge will show here.', 'plug-chatbot' ); ?></div>
+                <?php else : ?>
+                    <ol class="nafcorp-ui-questions is-ranked">
+                        <?php foreach ( array_values( $d['kb_used'] ) as $i => $item ) : ?>
+                            <li>
+                                <span class="nafcorp-ui-rank"><?php echo esc_html( number_format_i18n( $i + 1 ) ); ?></span>
+                                <span>
+                                    <?php if ( '' !== $item['url'] ) : ?>
+                                        <a href="<?php echo esc_url( $item['url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $item['title'] ); ?></a>
+                                    <?php else : ?>
+                                        <?php echo esc_html( $item['title'] ); ?>
+                                    <?php endif; ?>
+                                    <small class="nafcorp-ui-muted"> · <?php echo 'page' === $item['kind'] ? esc_html__( 'Page', 'plug-chatbot' ) : esc_html__( 'File', 'plug-chatbot' ); ?></small>
+                                </span>
+                                <span class="nafcorp-ui-count"><?php echo esc_html( sprintf( /* translators: %s: answers. */ _n( '%s answer', '%s answers', (int) $item['total'], 'plug-chatbot' ), nafcorp_app_number( $item['total'] ) ) ); ?></span>
+                            </li>
+                        <?php endforeach; ?>
+                    </ol>
+                <?php endif; ?>
+            </section>
+        <?php endif; ?>
 
         <?php nafcorp_dash_section( __( 'When they chat', 'plug-chatbot' ), __( 'Busy times, and chats the AI took while you were closed', 'plug-chatbot' ) ); ?>
         <section class="nafcorp-ui-card nafcorp-ui-gap">
@@ -1840,6 +1930,22 @@ if ( ! function_exists( 'nafcorp_app_handle_dashboard_csv' ) ) {
         $row( array( __( 'Returning visitors', 'plug-chatbot' ), $d['visitors_return'], '' ) );
         foreach ( $d['funnel'] as $step ) {
             $row( array( $step['label'], $step['value'], '' ) );
+        }
+        foreach ( array( 'q_unanswered' => __( "Couldn't answer", 'plug-chatbot' ), 'q_upset' => __( 'Upset visitors', 'plug-chatbot' ) ) as $key => $name ) {
+            if ( $d[ $key ] ) {
+                $row( array() );
+                $row( array( $name, __( 'Chats', 'plug-chatbot' ) ) );
+                foreach ( $d[ $key ] as $item ) {
+                    $row( array( $item['question'], $item['total'] ) );
+                }
+            }
+        }
+        if ( $d['kb_used'] ) {
+            $row( array() );
+            $row( array( __( 'Knowledge used in answers', 'plug-chatbot' ), __( 'Answers', 'plug-chatbot' ), __( 'Link', 'plug-chatbot' ) ) );
+            foreach ( $d['kb_used'] as $item ) {
+                $row( array( $item['title'], $item['total'], $item['url'] ) );
+            }
         }
         if ( $d['form'] ) {
             $row( array() );

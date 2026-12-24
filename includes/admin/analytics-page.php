@@ -991,7 +991,8 @@ add_action( 'admin_post_nafcorp_app_analytics_csv', 'nafcorp_app_handle_analytic
 
 if ( ! function_exists( 'nafcorp_an_admin_assets' ) ) {
     function nafcorp_an_admin_assets() {
-        if ( ! function_exists( 'nafcorp_app_current_page' ) || NAFCORP_AN_SLUG !== nafcorp_app_current_page() ) {
+        // The Dashboard uses the same question tabs.
+        if ( ! function_exists( 'nafcorp_app_current_page' ) || ! in_array( nafcorp_app_current_page(), array( NAFCORP_AN_SLUG, 'nafcorp-ai-intake-dashboard' ), true ) ) {
             return;
         }
         $file = dirname( __DIR__, 2 ) . '/assets/js/admin-analytics.js';
