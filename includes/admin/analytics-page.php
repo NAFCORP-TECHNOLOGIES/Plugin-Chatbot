@@ -18,14 +18,21 @@ if ( ! defined( 'NAFCORP_AN_SLUG' ) ) {
 
 if ( ! function_exists( 'nafcorp_an_args' ) ) {
     /**
-     * Query arguments that bring back the same period and chatbot.
+     * Query arguments that bring back the same period, chatbot and channel.
+     *
+     * @param array  $p   Period.
+     * @param string $bot Scope from nafcorp_an_scope(), or a template id.
      */
     function nafcorp_an_args( $p, $bot = '' ) {
         $args = 'custom' === $p['range']
             ? array( 'range' => 'custom', 'from' => $p['from'], 'to' => $p['to'] )
             : array( 'range' => $p['range'] );
-        if ( '' !== (string) $bot ) {
-            $args['bot'] = $bot;
+        list( $template, $channel ) = nafcorp_an_scope_parts( $bot );
+        if ( '' !== $template ) {
+            $args['bot'] = $template;
+        }
+        if ( '' !== $channel ) {
+            $args['channel'] = $channel;
         }
         return $args;
     }
@@ -197,9 +204,11 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
             return;
         }
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- display filters only.
-        $req   = nafcorp_request_fields( $_GET, array( 'range' => 'key', 'from' => 'text', 'to' => 'text', 'bot' => 'text' ) );
-        $p     = nafcorp_an_period_from_request( $req );
-        $bot   = nafcorp_an_bot_from_request( $req );
+        $req     = nafcorp_request_fields( $_GET, array( 'range' => 'key', 'from' => 'text', 'to' => 'text', 'bot' => 'text', 'channel' => 'key' ) );
+        $p       = nafcorp_an_period_from_request( $req );
+        $bot_id  = nafcorp_an_bot_from_request( $req );
+        $channel = nafcorp_an_channel_from_request( $req );
+        $bot     = nafcorp_an_scope( $bot_id, $channel );
         $drill = isset( $_GET['drill'] ) ? sanitize_key( wp_unslash( $_GET['drill'] ) ) : '';
         $dv    = isset( $_GET['dv'] ) ? sanitize_text_field( wp_unslash( $_GET['dv'] ) ) : '';
         // phpcs:enable
@@ -241,10 +250,7 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
                     );
                     foreach ( $short as $key => $name ) :
                         $on   = (string) $key === (string) $p['range'];
-                        $link = array( 'range' => $key );
-                        if ( '' !== $bot ) {
-                            $link['bot'] = $bot;
-                        }
+                        $link = array_merge( array( 'range' => $key ), array_diff_key( nafcorp_an_args( $p, $bot ), array_flip( array( 'range', 'from', 'to' ) ) ) );
                         ?>
                         <a href="<?php echo esc_url( nafcorp_app_url( NAFCORP_AN_SLUG, $link ) ); ?>"<?php echo $on ? ' class="is-on" aria-current="page"' : ''; ?>><?php echo esc_html( $name ); ?></a>
                     <?php endforeach; ?>
@@ -254,9 +260,9 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
                     <form method="get" class="nafcorp-ui-custom" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
                         <input type="hidden" name="page" value="<?php echo esc_attr( NAFCORP_AN_SLUG ); ?>">
                         <input type="hidden" name="range" value="custom">
-                        <?php if ( '' !== $bot ) : ?>
-                            <input type="hidden" name="bot" value="<?php echo esc_attr( $bot ); ?>">
-                        <?php endif; ?>
+                        <?php foreach ( array_diff_key( nafcorp_an_args( $p, $bot ), array_flip( array( 'range', 'from', 'to' ) ) ) as $k => $v ) : ?>
+                            <input type="hidden" name="<?php echo esc_attr( $k ); ?>" value="<?php echo esc_attr( $v ); ?>">
+                        <?php endforeach; ?>
                         <label for="nafcorp-an-from"><?php esc_html_e( 'From', 'plug-chatbot' ); ?></label>
                         <input type="date" id="nafcorp-an-from" name="from" value="<?php echo esc_attr( $p['from'] ); ?>" max="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>">
                         <label for="nafcorp-an-to"><?php esc_html_e( 'To', 'plug-chatbot' ); ?></label>
@@ -266,16 +272,30 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
                 </details>
                 <form method="get" class="nafcorp-an-bot" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
                     <input type="hidden" name="page" value="<?php echo esc_attr( NAFCORP_AN_SLUG ); ?>">
-                    <?php foreach ( nafcorp_an_args( $p ) as $k => $v ) : ?>
+                    <?php foreach ( nafcorp_an_args( $p, nafcorp_an_scope( '', $channel ) ) as $k => $v ) : ?>
                         <input type="hidden" name="<?php echo esc_attr( $k ); ?>" value="<?php echo esc_attr( $v ); ?>">
                     <?php endforeach; ?>
                     <label class="screen-reader-text" for="nafcorp-an-bot"><?php esc_html_e( 'Chatbot', 'plug-chatbot' ); ?></label>
                     <select id="nafcorp-an-bot" name="bot" data-nafcorp-autosubmit>
                         <option value=""><?php esc_html_e( 'All chatbots', 'plug-chatbot' ); ?></option>
                         <?php foreach ( $names as $id => $name ) : ?>
-                            <option value="<?php echo esc_attr( $id ); ?>"<?php selected( $bot, $id ); ?>><?php echo esc_html( $name ); ?></option>
+                            <option value="<?php echo esc_attr( $id ); ?>"<?php selected( $bot_id, $id ); ?>><?php echo esc_html( $name ); ?></option>
                         <?php endforeach; ?>
-                        <option value="-"<?php selected( $bot, '-' ); ?>><?php esc_html_e( 'Not recorded (older chats)', 'plug-chatbot' ); ?></option>
+                        <option value="-"<?php selected( $bot_id, '-' ); ?>><?php esc_html_e( 'Not recorded (older chats)', 'plug-chatbot' ); ?></option>
+                    </select>
+                    <noscript><button type="submit" class="nafcorp-ui-btn"><?php esc_html_e( 'Show', 'plug-chatbot' ); ?></button></noscript>
+                </form>
+                <form method="get" class="nafcorp-an-bot nafcorp-an-channel" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
+                    <input type="hidden" name="page" value="<?php echo esc_attr( NAFCORP_AN_SLUG ); ?>">
+                    <?php foreach ( nafcorp_an_args( $p, $bot_id ) as $k => $v ) : ?>
+                        <input type="hidden" name="<?php echo esc_attr( $k ); ?>" value="<?php echo esc_attr( $v ); ?>">
+                    <?php endforeach; ?>
+                    <label class="screen-reader-text" for="nafcorp-an-channel"><?php esc_html_e( 'Channel', 'plug-chatbot' ); ?></label>
+                    <select id="nafcorp-an-channel" name="channel" data-nafcorp-autosubmit>
+                        <option value=""><?php esc_html_e( 'All channels', 'plug-chatbot' ); ?></option>
+                        <?php foreach ( nafcorp_report_channels() as $key => $name ) : ?>
+                            <option value="<?php echo esc_attr( $key ); ?>"<?php selected( $channel, $key ); ?>><?php echo esc_html( $name ); ?></option>
+                        <?php endforeach; ?>
                     </select>
                     <noscript><button type="submit" class="nafcorp-ui-btn"><?php esc_html_e( 'Show', 'plug-chatbot' ); ?></button></noscript>
                 </form>
@@ -299,8 +319,10 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
         <?php if ( in_array( 'range_limited', $p['notes'], true ) ) : ?>
             <div class="nafcorp-ui-info"><?php echo wp_kses( nafcorp_app_icon( 'alertCircle', 15 ), nafcorp_kses_ui_allowed() ); ?><span><?php esc_html_e( 'Analytics shows up to two years at a time, so the start date was moved.', 'plug-chatbot' ); ?></span></div>
         <?php endif; ?>
-        <?php if ( '' !== $bot ) : ?>
+        <?php if ( '' !== $bot_id ) : ?>
             <div class="nafcorp-ui-info"><?php echo wp_kses( nafcorp_app_icon( 'alertCircle', 15 ), nafcorp_kses_ui_allowed() ); ?><span><?php esc_html_e( 'Showing one chatbot. Chat button views and opens are counted for the whole site, so the funnel shows only with All chatbots.', 'plug-chatbot' ); ?></span></div>
+        <?php elseif ( '' !== $channel ) : ?>
+            <div class="nafcorp-ui-info"><?php echo wp_kses( nafcorp_app_icon( 'alertCircle', 15 ), nafcorp_kses_ui_allowed() ); ?><span><?php esc_html_e( 'Showing one channel. Chat button views and opens are counted for the website only, so the funnel shows only with All channels.', 'plug-chatbot' ); ?></span></div>
         <?php endif; ?>
 
         <?php
@@ -443,7 +465,7 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
                             <tbody>
                                 <?php foreach ( $d['bots'] as $row ) : ?>
                                     <tr>
-                                        <td><a href="<?php echo esc_url( nafcorp_an_drill_url( $p, '', 'bot', '-' === $row['bot'] ? '' : $row['bot'] ) ); ?>"><?php echo esc_html( $row['name'] ); ?></a></td>
+                                        <td><a href="<?php echo esc_url( nafcorp_an_drill_url( $p, nafcorp_an_scope( '', $channel ), 'bot', '-' === $row['bot'] ? '' : $row['bot'] ) ); ?>"><?php echo esc_html( $row['name'] ); ?></a></td>
                                         <td class="num"><?php echo esc_html( nafcorp_app_number( $row['chats'] ) ); ?></td>
                                         <td class="num"><?php echo esc_html( nafcorp_app_number( $row['leads'] ) ); ?></td>
                                         <td class="num"><?php echo esc_html( nafcorp_an_format( $row['resolved_rate'], 'percent' ) ); ?></td>
@@ -453,7 +475,7 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
                             </tbody>
                         </table>
                     </div>
-                    <p class="nafcorp-ui-muted"><?php esc_html_e( 'Always for all chatbots. Chats from before this update show as “Not recorded”.', 'plug-chatbot' ); ?></p>
+                    <p class="nafcorp-ui-muted"><?php echo esc_html( '' !== $channel ? __( 'For all chatbots on the chosen channel. Chats from before this update show as “Not recorded”.', 'plug-chatbot' ) : __( 'Always for all chatbots. Chats from before this update show as “Not recorded”.', 'plug-chatbot' ) ); ?></p>
                 <?php endif; ?>
             </section>
             <section class="nafcorp-ui-card">
@@ -479,6 +501,8 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
                 <?php endif; ?>
             </section>
         </div>
+
+        <?php nafcorp_an_render_channels( $p, $bot, $d, $label ); ?>
 
         <div class="nafcorp-ui-row is-even">
             <section class="nafcorp-ui-card">
@@ -567,6 +591,105 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_an_render_channels' ) ) {
+    /**
+     * "By channel" table for the period, and the messages on WhatsApp,
+     * Messenger and Instagram in the last 7 days.
+     *
+     * @param array  $p     Period.
+     * @param string $bot   Scope.
+     * @param array  $d     From nafcorp_an_data().
+     * @param string $label Period label.
+     */
+    function nafcorp_an_render_channels( $p, $bot, $d, $label ) {
+        $template = nafcorp_an_scope_parts( $bot )[0];
+        $health   = array_filter(
+            (array) $d['health'],
+            static function ( $h, $key ) {
+                return $h['in'] + $h['out'] > 0 || ( function_exists( 'nafcorp_meta_connected' ) && nafcorp_meta_connected( $key ) );
+            },
+            ARRAY_FILTER_USE_BOTH
+        );
+        ?>
+        <section class="nafcorp-ui-card nafcorp-an-channels">
+            <?php nafcorp_app_card_head( 'messageCircle', __( 'By channel', 'plug-chatbot' ), $label, '', '', 'teal' ); ?>
+            <?php if ( ! $d['channels'] ) : ?>
+                <div class="nafcorp-ui-empty"><?php esc_html_e( 'No chats in this period.', 'plug-chatbot' ); ?></div>
+            <?php else : ?>
+                <div class="nafcorp-ui-table-scroll">
+                    <table class="nafcorp-ui-table">
+                        <thead><tr>
+                            <th scope="col"><?php esc_html_e( 'Channel', 'plug-chatbot' ); ?></th>
+                            <th scope="col" class="num"><?php esc_html_e( 'Chats', 'plug-chatbot' ); ?></th>
+                            <th scope="col" class="num"><?php esc_html_e( 'Leads', 'plug-chatbot' ); ?></th>
+                            <th scope="col" class="num"><?php esc_html_e( 'Resolved by AI', 'plug-chatbot' ); ?></th>
+                            <th scope="col" class="num"><?php esc_html_e( 'Handoffs', 'plug-chatbot' ); ?></th>
+                            <th scope="col"><?php esc_html_e( 'Ratings', 'plug-chatbot' ); ?></th>
+                        </tr></thead>
+                        <tbody>
+                            <?php foreach ( $d['channels'] as $row ) : ?>
+                                <tr>
+                                    <td><a href="<?php echo esc_url( nafcorp_an_drill_url( $p, $template, 'channel', $row['channel'] ) ); ?>"><span class="nafcorp-ch-chip is-<?php echo esc_attr( $row['channel'] ); ?>"><?php echo esc_html( $row['name'] ); ?></span></a></td>
+                                    <td class="num"><?php echo esc_html( nafcorp_app_number( $row['chats'] ) ); ?></td>
+                                    <td class="num"><?php echo esc_html( nafcorp_app_number( $row['leads'] ) ); ?></td>
+                                    <td class="num"><?php echo esc_html( nafcorp_an_format( $row['resolved_rate'], 'percent' ) ); ?></td>
+                                    <td class="num"><?php echo esc_html( nafcorp_app_number( $row['handoffs'] ) ); ?></td>
+                                    <td class="nafcorp-an-ch-rating">
+                                        <?php if ( $row['rated'] > 0 ) : ?>
+                                            <?php
+                                            /* translators: 1: share rated Good, 2: number of ratings. */
+                                            echo esc_html( sprintf( __( '%1$s Good of %2$s', 'plug-chatbot' ), nafcorp_an_format( $row['good_rate'], 'percent' ), nafcorp_app_number( $row['rated'] ) ) );
+                                            ?>
+                                            <span class="nafcorp-an-ch-bar" aria-hidden="true">
+                                                <i class="is-good" style="width:<?php echo esc_attr( (string) round( 100 * $row['good'] / $row['rated'] ) ); ?>%"></i><i class="is-okay" style="width:<?php echo esc_attr( (string) round( 100 * $row['okay'] / $row['rated'] ) ); ?>%"></i><i class="is-bad" style="width:<?php echo esc_attr( (string) round( 100 * $row['bad'] / $row['rated'] ) ); ?>%"></i>
+                                            </span>
+                                        <?php else : ?>
+                                            <span class="nafcorp-ui-muted"><?php esc_html_e( 'No ratings', 'plug-chatbot' ); ?></span>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+
+            <?php if ( $health ) : ?>
+                <h3 class="nafcorp-an-sub"><?php esc_html_e( 'Messages on apps · last 7 days', 'plug-chatbot' ); ?></h3>
+                <div class="nafcorp-ui-table-scroll">
+                    <table class="nafcorp-ui-table">
+                        <thead><tr>
+                            <th scope="col"><?php esc_html_e( 'App', 'plug-chatbot' ); ?></th>
+                            <th scope="col" class="num"><?php esc_html_e( 'Received', 'plug-chatbot' ); ?></th>
+                            <th scope="col" class="num"><?php esc_html_e( 'Replies sent', 'plug-chatbot' ); ?></th>
+                            <th scope="col" class="num"><?php esc_html_e( 'Delivered', 'plug-chatbot' ); ?></th>
+                            <th scope="col" class="num"><?php esc_html_e( 'Read', 'plug-chatbot' ); ?></th>
+                            <th scope="col" class="num"><?php esc_html_e( 'Not delivered', 'plug-chatbot' ); ?></th>
+                        </tr></thead>
+                        <tbody>
+                            <?php foreach ( $health as $key => $h ) : ?>
+                                <tr>
+                                    <td><span class="nafcorp-ch-chip is-<?php echo esc_attr( $key ); ?>"><?php echo esc_html( nafcorp_channel_label( $key ) ); ?></span></td>
+                                    <td class="num"><?php echo esc_html( nafcorp_app_number( $h['in'] ) ); ?></td>
+                                    <td class="num"><?php echo esc_html( nafcorp_app_number( $h['out'] ) ); ?></td>
+                                    <td class="num"><?php echo esc_html( nafcorp_app_number( $h['delivered'] ) ); ?></td>
+                                    <td class="num"><?php echo esc_html( nafcorp_app_number( $h['read'] ) ); ?></td>
+                                    <td class="num<?php echo $h['failed'] > 0 ? ' is-bad' : ''; ?>"><?php echo esc_html( nafcorp_app_number( $h['failed'] ) ); ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="nafcorp-ui-muted">
+                    <?php esc_html_e( 'Delivered and Read come from WhatsApp, Messenger and Instagram. Read shows only when the customer allows read receipts.', 'plug-chatbot' ); ?>
+                    <a href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-integrations' ) ); ?>"><?php esc_html_e( 'Open Integrations', 'plug-chatbot' ); ?></a>
+                </p>
+            <?php endif; ?>
+        </section>
+        <?php
+    }
+}
+
 if ( ! function_exists( 'nafcorp_an_render_csat' ) ) {
     function nafcorp_an_render_csat( $csat, $before, $label ) {
         $labels  = nafcorp_csat_score_labels();
@@ -652,12 +775,15 @@ if ( ! function_exists( 'nafcorp_an_render_drill' ) ) {
             'unanswered' => __( 'Chats with this unanswered question', 'plug-chatbot' ),
             'reason'     => __( 'Chats passed to your team for this reason', 'plug-chatbot' ),
             'bot'        => __( 'Chats with this chatbot', 'plug-chatbot' ),
+            'channel'    => __( 'Chats on this channel', 'plug-chatbot' ),
         );
         $detail = '';
         if ( 'reason' === $kind ) {
             $detail = $reasons[ $value ] ?? $value;
         } elseif ( 'bot' === $kind ) {
             $detail = nafcorp_an_bot_name( $value, $names );
+        } elseif ( 'channel' === $kind ) {
+            $detail = nafcorp_report_channels()[ $value ] ?? '';
         } elseif ( '' !== $value ) {
             $detail = 'page' === $kind ? nafcorp_an_short_page( $value ) : '“' . $value . '”';
         }
@@ -713,6 +839,7 @@ if ( ! function_exists( 'nafcorp_an_csv_datasets' ) ) {
             'summary'  => __( 'Summary', 'plug-chatbot' ),
             'trend'    => __( 'Trend over time', 'plug-chatbot' ),
             'chatbots' => __( 'By chatbot', 'plug-chatbot' ),
+            'channels' => __( 'By channel', 'plug-chatbot' ),
             'pages'    => __( 'By page', 'plug-chatbot' ),
             'team'     => __( 'Team performance', 'plug-chatbot' ),
             'all'      => __( 'Everything', 'plug-chatbot' ),
@@ -782,6 +909,24 @@ if ( ! function_exists( 'nafcorp_an_csv_rows' ) ) {
             }
             $rows[] = array();
         }
+        if ( 'channels' === $dataset || 'all' === $dataset ) {
+            if ( 'all' === $dataset ) {
+                $rows[] = array( __( 'By channel', 'plug-chatbot' ) );
+            }
+            $rows[] = array( __( 'Channel', 'plug-chatbot' ), __( 'Chats', 'plug-chatbot' ), __( 'Leads', 'plug-chatbot' ), __( 'Lead rate %', 'plug-chatbot' ), __( 'Resolved by AI', 'plug-chatbot' ), __( 'Resolved by AI %', 'plug-chatbot' ), __( 'Handoffs', 'plug-chatbot' ), __( 'Rated Good', 'plug-chatbot' ), __( 'Rated Okay', 'plug-chatbot' ), __( 'Rated Bad', 'plug-chatbot' ), __( 'Good %', 'plug-chatbot' ) );
+            foreach ( $d['channels'] as $row ) {
+                $rows[] = array( $row['name'], $row['chats'], $row['leads'], $row['lead_rate'], $row['resolved'], $row['resolved_rate'], $row['handoffs'], $row['good'], $row['okay'], $row['bad'], $row['good_rate'] );
+            }
+            if ( ! empty( $d['health'] ) ) {
+                $rows[] = array();
+                $rows[] = array( __( 'Messages on apps, last 7 days', 'plug-chatbot' ) );
+                $rows[] = array( __( 'Channel', 'plug-chatbot' ), __( 'Received', 'plug-chatbot' ), __( 'Replies sent', 'plug-chatbot' ), __( 'Delivered', 'plug-chatbot' ), __( 'Read', 'plug-chatbot' ), __( 'Not delivered', 'plug-chatbot' ) );
+                foreach ( $d['health'] as $key => $h ) {
+                    $rows[] = array( nafcorp_channel_label( $key ), $h['in'], $h['out'], $h['delivered'], $h['read'], $h['failed'] );
+                }
+            }
+            $rows[] = array();
+        }
         if ( 'pages' === $dataset || 'all' === $dataset ) {
             if ( 'all' === $dataset ) {
                 $rows[] = array( __( 'By page', 'plug-chatbot' ) );
@@ -828,9 +973,9 @@ if ( ! function_exists( 'nafcorp_app_handle_analytics_csv' ) ) {
             wp_die( esc_html__( 'You are not allowed to do this.', 'plug-chatbot' ), 403 );
         }
         check_admin_referer( 'nafcorp_app_analytics_csv' );
-        $req     = nafcorp_request_fields( $_GET, array( 'range' => 'key', 'from' => 'text', 'to' => 'text', 'bot' => 'text' ) );
+        $req     = nafcorp_request_fields( $_GET, array( 'range' => 'key', 'from' => 'text', 'to' => 'text', 'bot' => 'text', 'channel' => 'key' ) );
         $p       = nafcorp_an_period_from_request( $req );
-        $bot     = nafcorp_an_bot_from_request( $req );
+        $bot     = nafcorp_an_scope( nafcorp_an_bot_from_request( $req ), nafcorp_an_channel_from_request( $req ) );
         $dataset = isset( $_GET['dataset'] ) ? sanitize_key( wp_unslash( $_GET['dataset'] ) ) : 'summary';
         $dataset = array_key_exists( $dataset, nafcorp_an_csv_datasets() ) ? $dataset : 'summary';
         $rows    = nafcorp_an_csv_rows( $dataset, $p, $bot, nafcorp_an_data( $p, $bot ) );

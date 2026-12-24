@@ -309,39 +309,51 @@ if ( ! function_exists( 'nafcorp_csat_summary' ) ) {
      * Ratings given between two times: counts per score, the share rated
      * Good, the Bad reasons, and AI vs team.
      *
-     * @param string $from MySQL datetime (site time).
-     * @param string $to   MySQL datetime (site time).
+     * @param string $from    MySQL datetime (site time).
+     * @param string $to      MySQL datetime (site time).
+     * @param string $channel One channel, '' for all.
      */
-    function nafcorp_csat_summary( $from, $to ) {
+    function nafcorp_csat_summary( $from, $to, $channel = '' ) {
         global $wpdb;
+        $channel = (string) $channel;
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         $rows = $wpdb->get_results(
             $wpdb->prepare(
-                'SELECT rating, rating_reason, rating_by, COUNT(*) AS n FROM %i
-                 WHERE rating IN (%s, %s, %s) AND rated_at >= %s AND rated_at < %s
-                 GROUP BY rating, rating_reason, rating_by',
+                'SELECT rating, rating_reason, rating_by, channel, COUNT(*) AS n FROM %i
+                 WHERE rating IN (%s, %s, %s) AND rated_at >= %s AND rated_at < %s AND (%s = %s OR channel = %s)
+                 GROUP BY rating, rating_reason, rating_by, channel LIMIT 500',
                 nafcorp_table( 'conversations' ),
                 'bad',
                 'okay',
                 'good',
                 $from,
-                $to
+                $to,
+                $channel,
+                '',
+                $channel
             ),
             ARRAY_A
         );
         $out = array(
-            'total'   => 0,
-            'scores'  => array( 'good' => 0, 'okay' => 0, 'bad' => 0 ),
-            'reasons' => array(),
-            'by'      => array(
+            'total'      => 0,
+            'scores'     => array( 'good' => 0, 'okay' => 0, 'bad' => 0 ),
+            'reasons'    => array(),
+            'by'         => array(
                 'ai'   => array( 'total' => 0, 'good' => 0 ),
                 'team' => array( 'total' => 0, 'good' => 0 ),
             ),
+            'by_channel' => array(),
         );
         foreach ( (array) $rows as $r ) {
             $n                            = (int) $r['n'];
             $out['total']                += $n;
             $out['scores'][ $r['rating'] ] += $n;
+            $ch                           = '' === (string) $r['channel'] ? 'website' : (string) $r['channel'];
+            if ( ! isset( $out['by_channel'][ $ch ] ) ) {
+                $out['by_channel'][ $ch ] = array( 'total' => 0, 'good' => 0, 'okay' => 0, 'bad' => 0 );
+            }
+            $out['by_channel'][ $ch ]['total']        += $n;
+            $out['by_channel'][ $ch ][ $r['rating'] ] += $n;
             $by                           = 'team' === $r['rating_by'] ? 'team' : 'ai';
             $out['by'][ $by ]['total']   += $n;
             if ( 'good' === $r['rating'] ) {
@@ -352,6 +364,12 @@ if ( ! function_exists( 'nafcorp_csat_summary' ) ) {
             }
         }
         arsort( $out['reasons'] );
+        uasort(
+            $out['by_channel'],
+            static function ( $a, $b ) {
+                return $b['total'] <=> $a['total'];
+            }
+        );
         $out['good_rate'] = $out['total'] > 0 ? (int) round( 100 * $out['scores']['good'] / $out['total'] ) : null;
         return $out;
     }
@@ -360,21 +378,40 @@ if ( ! function_exists( 'nafcorp_csat_summary' ) ) {
 if ( ! function_exists( 'nafcorp_reply_feedback_summary' ) ) {
     /**
      * Helpful / not helpful marks on AI answers between two times.
+     *
+     * @param string $channel One channel, '' for all.
      */
-    function nafcorp_reply_feedback_summary( $from, $to ) {
+    function nafcorp_reply_feedback_summary( $from, $to, $channel = '' ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-        $rows = $wpdb->get_results(
-            $wpdb->prepare(
-                'SELECT feedback, COUNT(*) AS n FROM %i WHERE feedback IN (%s, %s) AND created_at >= %s AND created_at < %s GROUP BY feedback',
-                nafcorp_table( 'messages' ),
-                'up',
-                'down',
-                $from,
-                $to
-            ),
-            ARRAY_A
-        );
+        if ( '' === (string) $channel ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            $rows = $wpdb->get_results(
+                $wpdb->prepare(
+                    'SELECT feedback, COUNT(*) AS n FROM %i WHERE feedback IN (%s, %s) AND created_at >= %s AND created_at < %s GROUP BY feedback',
+                    nafcorp_table( 'messages' ),
+                    'up',
+                    'down',
+                    $from,
+                    $to
+                ),
+                ARRAY_A
+            );
+        } else {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            $rows = $wpdb->get_results(
+                $wpdb->prepare(
+                    'SELECT m.feedback, COUNT(*) AS n FROM %i m JOIN %i c ON c.id = m.conversation_id WHERE m.feedback IN (%s, %s) AND m.created_at >= %s AND m.created_at < %s AND c.channel = %s GROUP BY m.feedback',
+                    nafcorp_table( 'messages' ),
+                    nafcorp_table( 'conversations' ),
+                    'up',
+                    'down',
+                    $from,
+                    $to,
+                    (string) $channel
+                ),
+                ARRAY_A
+            );
+        }
         $up   = 0;
         $down = 0;
         foreach ( (array) $rows as $r ) {

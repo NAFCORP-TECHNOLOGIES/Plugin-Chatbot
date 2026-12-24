@@ -186,10 +186,10 @@ if ( ! function_exists( 'nafcorp_app_admin_assets' ) ) {
         wp_enqueue_style( 'nafcorp-admin-app', NAFCORP_AI_INTAKE_URL . 'assets/css/admin-app.css', array(), $ver );
 
         // "Are you sure?" for delete buttons on pages without their own script.
-        if ( in_array( nafcorp_app_current_page(), array( 'nafcorp-ai-intake-templates', 'nafcorp-ai-intake-site-settings', 'nafcorp-ai-intake-integrations', 'nafcorp-ai-intake-deleted' ), true ) ) {
+        if ( in_array( nafcorp_app_current_page(), array( 'nafcorp-ai-intake-templates', 'nafcorp-ai-intake-site-settings', 'nafcorp-ai-intake-integrations', 'nafcorp-ai-intake-deleted', NAFCORP_APP_DASHBOARD ), true ) ) {
             wp_register_script( 'nafcorp-admin-confirm', false, array(), NAFCORP_AI_INTAKE_VERSION, true );
             wp_enqueue_script( 'nafcorp-admin-confirm' );
-            wp_add_inline_script( 'nafcorp-admin-confirm', 'document.querySelectorAll("form[data-confirm]").forEach(function(f){f.addEventListener("submit",function(e){if(!window.confirm(f.getAttribute("data-confirm"))){e.preventDefault();}});});document.querySelectorAll("input[data-select-all]").forEach(function(i){i.addEventListener("focus",function(){i.select();});});' );
+            wp_add_inline_script( 'nafcorp-admin-confirm', 'document.querySelectorAll("form[data-confirm]").forEach(function(f){f.addEventListener("submit",function(e){if(!window.confirm(f.getAttribute("data-confirm"))){e.preventDefault();}});});document.querySelectorAll("input[data-select-all]").forEach(function(i){i.addEventListener("focus",function(){i.select();});});document.querySelectorAll("select[data-nafcorp-autosubmit]").forEach(function(s){s.addEventListener("change",function(){if(s.form){s.form.submit();}});});' );
         }
     }
 }

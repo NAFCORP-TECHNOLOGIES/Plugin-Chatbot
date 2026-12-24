@@ -76,7 +76,7 @@ if ( ! function_exists( 'nafcorp_csat_ask_on_channel' ) ) {
             return;
         }
         $text = nafcorp_csat_question( $settings ) . "\n" . __( 'Reply 1 for Bad, 2 for Okay or 3 for Good.', 'plug-chatbot' );
-        $sent = nafcorp_meta_send( $channel, (string) $row['channel_contact'], $text );
+        $sent = nafcorp_meta_send( $channel, (string) $row['channel_contact'], $text, (int) $row['id'] );
         if ( is_wp_error( $sent ) ) {
             /* translators: 1: WhatsApp, Messenger or Instagram, 2: reason. */
             nafcorp_inbox_add_message( (int) $row['id'], 'system', sprintf( __( 'The rating question was not delivered on %1$s. %2$s', 'plug-chatbot' ), nafcorp_channel_label( $channel ), $sent->get_error_message() ), 0, 'team_only' );
@@ -113,7 +113,7 @@ if ( ! function_exists( 'nafcorp_csat_channel_reply' ) ) {
         if ( is_wp_error( $saved ) ) {
             return false;
         }
-        nafcorp_meta_send( $channel, $contact, __( 'Thank you for your rating!', 'plug-chatbot' ) );
+        nafcorp_meta_send( $channel, $contact, __( 'Thank you for your rating!', 'plug-chatbot' ), $conv );
         return true;
     }
 }

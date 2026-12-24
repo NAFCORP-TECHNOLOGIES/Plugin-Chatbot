@@ -196,8 +196,35 @@ if ( ! function_exists( 'nafcorp_integrations_meta_view' ) ) {
                 return;
             endif;
 
-            $counts = nafcorp_meta_counts( $part );
-            $errors = nafcorp_meta_recent_errors( $part );
+            $counts   = nafcorp_meta_counts( $part );
+            $errors   = nafcorp_meta_recent_errors( $part );
+            $channels = 'wa' === $part ? array( 'whatsapp' ) : array( 'messenger', 'instagram' );
+            $health   = array( 'in' => 0, 'out' => 0, 'delivered' => 0, 'read' => 0, 'failed' => 0, 'waiting' => 0 );
+            if ( function_exists( 'nafcorp_channel_health' ) ) {
+                foreach ( array_intersect_key( nafcorp_channel_health(), array_flip( $channels ) ) as $one ) {
+                    foreach ( $one as $k => $v ) {
+                        $health[ $k ] += $v;
+                    }
+                }
+                // Replies the team sent that Meta did not accept, with the
+                // chatbot's own, newest first, without repeats.
+                $seen = array();
+                foreach ( $errors as $row ) {
+                    $seen[ $row['channel'] . '|' . $row['error'] . '|' . substr( (string) $row['created_at'], 0, 16 ) ] = true;
+                }
+                foreach ( nafcorp_channel_out_recent_failed( $channels ) as $row ) {
+                    if ( ! isset( $seen[ $row['channel'] . '|' . $row['error'] . '|' . substr( (string) $row['created_at'], 0, 16 ) ] ) ) {
+                        $errors[] = $row;
+                    }
+                }
+                usort(
+                    $errors,
+                    static function ( $a, $b ) {
+                        return strcmp( (string) $b['created_at'], (string) $a['created_at'] );
+                    }
+                );
+                $errors = array_slice( $errors, 0, 5 );
+            }
             ?>
 
             <?php if ( 'token' === $mine['problem'] ) : ?>
@@ -240,11 +267,29 @@ if ( ! function_exists( 'nafcorp_integrations_meta_view' ) ) {
                     </div>
                 </div>
 
-                <div class="nafcorp-in-figures">
-                    <div><strong><?php echo esc_html( number_format_i18n( $counts['done'] ) ); ?></strong><span><?php esc_html_e( 'Messages answered (7 days)', 'plug-chatbot' ); ?></span></div>
-                    <div><strong><?php echo esc_html( number_format_i18n( $counts['queued'] ) ); ?></strong><span><?php esc_html_e( 'Waiting for an answer', 'plug-chatbot' ); ?></span></div>
-                    <div class="<?php echo $counts['failed'] > 0 ? 'is-bad' : ''; ?>"><strong><?php echo esc_html( number_format_i18n( $counts['failed'] ) ); ?></strong><span><?php esc_html_e( 'Not delivered', 'plug-chatbot' ); ?></span></div>
+                <p class="nafcorp-in-figures-title"><?php esc_html_e( 'Last 7 days', 'plug-chatbot' ); ?></p>
+                <div class="nafcorp-in-figures is-four">
+                    <div><strong><?php echo esc_html( number_format_i18n( $health['in'] ) ); ?></strong><span><?php esc_html_e( 'Messages received', 'plug-chatbot' ); ?></span></div>
+                    <div><strong><?php echo esc_html( number_format_i18n( $health['out'] ) ); ?></strong><span><?php esc_html_e( 'Replies sent', 'plug-chatbot' ); ?></span></div>
+                    <div>
+                        <strong><?php echo esc_html( number_format_i18n( $health['delivered'] ) ); ?></strong>
+                        <span>
+                            <?php
+                            /* translators: %s: number of replies the customer read. */
+                            echo esc_html( sprintf( __( 'Delivered (%s read)', 'plug-chatbot' ), number_format_i18n( $health['read'] ) ) );
+                            ?>
+                        </span>
+                    </div>
+                    <div class="<?php echo $health['failed'] + $counts['failed'] > 0 ? 'is-bad' : ''; ?>"><strong><?php echo esc_html( number_format_i18n( max( $health['failed'], $counts['failed'] ) ) ); ?></strong><span><?php esc_html_e( 'Not delivered', 'plug-chatbot' ); ?></span></div>
                 </div>
+                <?php if ( $counts['queued'] > 0 ) : ?>
+                    <p class="nafcorp-ui-help">
+                        <?php
+                        /* translators: %s: number of messages. */
+                        echo esc_html( sprintf( _n( '%s message is waiting for an answer.', '%s messages are waiting for an answer.', $counts['queued'], 'plug-chatbot' ), number_format_i18n( $counts['queued'] ) ) );
+                        ?>
+                    </p>
+                <?php endif; ?>
 
                 <div class="nafcorp-in-actions">
                     <a class="nafcorp-ui-btn" href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-conversations' ) ); ?>"><?php echo wp_kses( nafcorp_app_icon( 'messageCircle', 14 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Open Conversations', 'plug-chatbot' ); ?></a>

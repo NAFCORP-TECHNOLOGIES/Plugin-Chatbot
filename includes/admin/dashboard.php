@@ -101,12 +101,16 @@ if ( ! function_exists( 'nafcorp_dash_period_from_request' ) ) {
 
 if ( ! function_exists( 'nafcorp_dash_period_args' ) ) {
     /**
-     * Query arguments that bring back the same period.
+     * Query arguments that bring back the same period (and channel).
      */
-    function nafcorp_dash_period_args( $period ) {
-        return 'custom' === $period['range']
+    function nafcorp_dash_period_args( $period, $channel = '' ) {
+        $args = 'custom' === $period['range']
             ? array( 'range' => 'custom', 'from' => $period['from'], 'to' => $period['to'] )
             : array( 'range' => $period['range'] );
+        if ( '' !== (string) $channel ) {
+            $args['channel'] = (string) $channel;
+        }
+        return $args;
     }
 }
 
@@ -259,20 +263,27 @@ if ( ! function_exists( 'nafcorp_dash_data' ) ) {
      * @param array $p A period from nafcorp_dash_period().
      * @return array
      */
-    function nafcorp_dash_data( $p ) {
+    function nafcorp_dash_data( $p, $channel = '' ) {
         global $wpdb;
 
-        $c   = nafcorp_table( 'conversations' );
-        $l   = nafcorp_table( 'leads' );
-        $m   = nafcorp_table( 'messages' );
-        $off = (int) $p['offset'];
-        $d   = array();
+        $c       = nafcorp_table( 'conversations' );
+        $l       = nafcorp_table( 'leads' );
+        $m       = nafcorp_table( 'messages' );
+        $off     = (int) $p['offset'];
+        $d       = array( 'channel' => '' );
+        $channel = function_exists( 'nafcorp_report_channel_from' ) ? nafcorp_report_channel_from( $channel ) : '';
 
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 
+        // One channel: every query has "(%s = '' OR channel = %s)" with the
+        // channel twice, so '' (all channels) matches everything. Messages and
+        // leads match through their chat; leads saved without a chat (not
+        // added by hand) count as Website.
+        $d['channel'] = $channel;
+
         // Resolved by AI uses the same rule as the Analytics page.
         $resolved_sql = function_exists( 'nafcorp_an_resolved_sql' ) ? nafcorp_an_resolved_sql() : $wpdb->prepare( '(c.visitor_message_count > 0 AND c.agent_message_count = 0 AND c.handled_by = %s)', 'ai' );
-        $totals       = static function ( $from, $to ) use ( $wpdb, $c, $resolved_sql ) {
+        $totals       = static function ( $from, $to ) use ( $wpdb, $c, $resolved_sql, $channel ) {
             return $wpdb->get_row(
                 $wpdb->prepare(
                     // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- prepared fragment.
@@ -285,14 +296,16 @@ if ( ! function_exists( 'nafcorp_dash_data' ) ) {
                         SUM(c.channel = %s) AS ch_whatsapp,
                         SUM(c.channel = %s) AS ch_messenger,
                         SUM(c.channel = %s) AS ch_instagram
-                     FROM %i c WHERE c.created_at >= %s AND c.created_at < %s",
+                     FROM %i c WHERE c.created_at >= %s AND c.created_at < %s AND (%s = '' OR c.channel = %s)",
                     'ai',
                     'whatsapp',
                     'messenger',
                     'instagram',
                     $c,
                     $from,
-                    $to
+                    $to,
+                    $channel,
+                    $channel
                 ),
                 ARRAY_A
             );
@@ -316,40 +329,44 @@ if ( ! function_exists( 'nafcorp_dash_data' ) ) {
             'instagram' => (int) ( $now['ch_instagram'] ?? 0 ),
         );
         // Helpful replies: answers the visitors marked helpful, out of all marked.
-        $feedback             = nafcorp_reply_feedback_summary( $p['start'], $p['end'] );
+        $feedback             = nafcorp_reply_feedback_summary( $p['start'], $p['end'], $channel );
         $d['helpful']         = nafcorp_dash_rate( $feedback['up'], $feedback['rated'] );
         $d['rated']           = $feedback['rated'];
-        $d['csat']            = nafcorp_csat_summary( $p['start'], $p['end'] );
+        $d['csat']            = nafcorp_csat_summary( $p['start'], $p['end'], $channel );
 
-        $d['leads']      = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE created_at >= %s AND created_at < %s', $l, $p['start'], $p['end'] ) );
-        $d['leads_prev'] = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE created_at >= %s AND created_at < %s', $l, $p['prev_start'], $p['start'] ) );
+        $d['leads']      = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE created_at >= %s AND created_at < %s AND (%s = '' OR conversation_id IN (SELECT id FROM %i WHERE channel = %s) OR (%s = 'website' AND conversation_id = 0 AND source <> 'manual'))", $l, $p['start'], $p['end'], $channel, $c, $channel, $channel ) );
+        $d['leads_prev'] = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE created_at >= %s AND created_at < %s AND (%s = '' OR conversation_id IN (SELECT id FROM %i WHERE channel = %s) OR (%s = 'website' AND conversation_id = 0 AND source <> 'manual'))", $l, $p['prev_start'], $p['start'], $channel, $c, $channel, $channel ) );
 
         // Team reply time: from the start of a chat to the team's first reply.
         $reply = $wpdb->get_row(
             $wpdb->prepare(
                 'SELECT COUNT(*) AS chats, AVG(TIMESTAMPDIFF(SECOND, c.created_at, (SELECT MIN(x.created_at) FROM %i x WHERE x.conversation_id = c.id AND x.sender = %s))) AS seconds
-                 FROM %i c WHERE c.created_at >= %s AND c.created_at < %s AND c.agent_message_count > 0',
+                 FROM %i c WHERE c.created_at >= %s AND c.created_at < %s AND c.agent_message_count > 0 AND (%s = \'\' OR c.channel = %s)',
                 $m,
                 'agent',
                 $c,
                 $p['start'],
-                $p['end']
+                $p['end'],
+                $channel,
+                $channel
             ),
             ARRAY_A
         );
         $d['reply_chats']   = (int) ( $reply['chats'] ?? 0 );
         $d['reply_seconds'] = null !== ( $reply['seconds'] ?? null ) ? (int) $reply['seconds'] : null;
-        $d['waiting']       = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE status = %s AND handled_by <> %s AND created_at >= %s AND created_at < %s', $c, 'open', 'ai', $p['start'], $p['end'] ) );
+        $d['waiting']       = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE status = %s AND handled_by <> %s AND created_at >= %s AND created_at < %s AND (%s = \'\' OR channel = %s)', $c, 'open', 'ai', $p['start'], $p['end'], $channel, $channel ) );
 
         // Conversations per day, new and returning visitors (site time).
         $daily = $wpdb->get_results(
             $wpdb->prepare(
                 'SELECT DATE(DATE_ADD(created_at, INTERVAL %d SECOND)) AS day, SUM(is_returning = 0) AS new_v, SUM(is_returning = 1) AS ret_v
-                 FROM %i WHERE created_at >= %s AND created_at < %s GROUP BY day ORDER BY day',
+                 FROM %i WHERE created_at >= %s AND created_at < %s AND (%s = \'\' OR channel = %s) GROUP BY day ORDER BY day',
                 $off,
                 $c,
                 $p['start'],
-                $p['end']
+                $p['end'],
+                $channel,
+                $channel
             ),
             ARRAY_A
         );
@@ -370,11 +387,12 @@ if ( ! function_exists( 'nafcorp_dash_data' ) ) {
         $lead_days = $wpdb->get_results(
             $wpdb->prepare(
                 'SELECT DATE(DATE_ADD(created_at, INTERVAL %d SECOND)) AS day, COUNT(*) AS total
-                 FROM %i WHERE created_at >= %s AND created_at < %s GROUP BY day ORDER BY day',
+                 FROM %i WHERE created_at >= %s AND created_at < %s AND (%s = \'\' OR conversation_id IN (SELECT id FROM %i WHERE channel = %s) OR (%s = \'website\' AND conversation_id = 0 AND source <> \'manual\')) GROUP BY day ORDER BY day',
                 $off,
                 $l,
                 $p['start'],
-                $p['end']
+                $p['end'],
+                $channel, $c, $channel, $channel
             ),
             ARRAY_A
         );
@@ -396,24 +414,31 @@ if ( ! function_exists( 'nafcorp_dash_data' ) ) {
             array( 'label' => __( 'Lead captured', 'plug-chatbot' ), 'value' => $d['leads'] ),
             array( 'label' => __( 'Resolved by AI', 'plug-chatbot' ), 'value' => $d['by_ai'] ),
         );
+        if ( '' !== $channel && 'website' !== $channel ) {
+            // Chat button views and opens happen on the website only.
+            $d['funnel'] = array_slice( $d['funnel'], 2 );
+        }
 
         $d['questions'] = (array) $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT MIN(first_question) AS question, COUNT(*) AS total FROM %i WHERE created_at >= %s AND created_at < %s AND first_question <> '' GROUP BY LOWER(TRIM(first_question)) ORDER BY total DESC, MAX(created_at) DESC LIMIT 5",
+                "SELECT MIN(first_question) AS question, COUNT(*) AS total FROM %i WHERE created_at >= %s AND created_at < %s AND first_question <> '' AND (%s = '' OR channel = %s) GROUP BY LOWER(TRIM(first_question)) ORDER BY total DESC, MAX(created_at) DESC LIMIT 5",
                 $c,
                 $p['start'],
-                $p['end']
+                $p['end'],
+                $channel,
+                $channel
             ),
             ARRAY_A
         );
 
         $d['unanswered'] = (array) $wpdb->get_results(
             $wpdb->prepare(
-                'SELECT MIN(body) AS question, COUNT(*) AS total, MAX(conversation_id) AS conversation_id FROM %i WHERE flag = %s AND created_at >= %s AND created_at < %s GROUP BY LOWER(LEFT(body, 191)) ORDER BY total DESC, MAX(created_at) DESC LIMIT 5',
+                'SELECT MIN(body) AS question, COUNT(*) AS total, MAX(conversation_id) AS conversation_id FROM %i WHERE flag = %s AND created_at >= %s AND created_at < %s AND (%s = \'\' OR conversation_id IN (SELECT id FROM %i WHERE channel = %s)) GROUP BY LOWER(LEFT(body, 191)) ORDER BY total DESC, MAX(created_at) DESC LIMIT 5',
                 $m,
                 'unanswered',
                 $p['start'],
-                $p['end']
+                $p['end'],
+                $channel, $c, $channel
             ),
             ARRAY_A
         );
@@ -421,11 +446,13 @@ if ( ! function_exists( 'nafcorp_dash_data' ) ) {
         // Chats the team took over, and why.
         $d['handoff_reasons'] = (array) $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT IF(handoff_reason = '', %s, handoff_reason) AS reason, COUNT(*) AS total FROM %i WHERE created_at >= %s AND created_at < %s AND (agent_message_count > 0 OR handled_by <> %s) GROUP BY reason ORDER BY total DESC LIMIT 6",
+                "SELECT IF(handoff_reason = '', %s, handoff_reason) AS reason, COUNT(*) AS total FROM %i WHERE created_at >= %s AND created_at < %s AND (%s = '' OR channel = %s) AND (agent_message_count > 0 OR handled_by <> %s) GROUP BY reason ORDER BY total DESC LIMIT 6",
                 'other',
                 $c,
                 $p['start'],
                 $p['end'],
+                $channel,
+                $channel,
                 'ai'
             ),
             ARRAY_A
@@ -434,11 +461,13 @@ if ( ! function_exists( 'nafcorp_dash_data' ) ) {
         // First questions, for topics and starter questions (newest 5,000).
         $firsts = (array) $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT first_question, (visitor_message_count > 0 AND agent_message_count = 0 AND handled_by = %s) AS by_ai FROM %i WHERE created_at >= %s AND created_at < %s AND first_question <> '' ORDER BY created_at DESC LIMIT 5000",
+                "SELECT first_question, (visitor_message_count > 0 AND agent_message_count = 0 AND handled_by = %s) AS by_ai FROM %i WHERE created_at >= %s AND created_at < %s AND first_question <> '' AND (%s = '' OR channel = %s) ORDER BY created_at DESC LIMIT 5000",
                 'ai',
                 $c,
                 $p['start'],
-                $p['end']
+                $p['end'],
+                $channel,
+                $channel
             ),
             ARRAY_A
         );
@@ -478,12 +507,14 @@ if ( ! function_exists( 'nafcorp_dash_data' ) ) {
         // Busiest hours: day of week (1 = Monday) and hour, site time.
         $heat = (array) $wpdb->get_results(
             $wpdb->prepare(
-                'SELECT WEEKDAY(DATE_ADD(created_at, INTERVAL %d SECOND)) + 1 AS dow, HOUR(DATE_ADD(created_at, INTERVAL %d SECOND)) AS hr, COUNT(*) AS total FROM %i WHERE created_at >= %s AND created_at < %s GROUP BY dow, hr',
+                'SELECT WEEKDAY(DATE_ADD(created_at, INTERVAL %d SECOND)) + 1 AS dow, HOUR(DATE_ADD(created_at, INTERVAL %d SECOND)) AS hr, COUNT(*) AS total FROM %i WHERE created_at >= %s AND created_at < %s AND (%s = \'\' OR channel = %s) GROUP BY dow, hr',
                 $off,
                 $off,
                 $c,
                 $p['start'],
-                $p['end']
+                $p['end'],
+                $channel,
+                $channel
             ),
             ARRAY_A
         );
@@ -509,14 +540,14 @@ if ( ! function_exists( 'nafcorp_dash_data' ) ) {
 
         // Leads.
         $d['lead_methods'] = (array) $wpdb->get_results(
-            $wpdb->prepare( "SELECT IF(capture_method = '', %s, capture_method) AS method, COUNT(*) AS total FROM %i WHERE created_at >= %s AND created_at < %s GROUP BY method ORDER BY total DESC", 'chat', $l, $p['start'], $p['end'] ),
+            $wpdb->prepare( "SELECT IF(capture_method = '', %s, capture_method) AS method, COUNT(*) AS total FROM %i WHERE created_at >= %s AND created_at < %s AND (%s = '' OR conversation_id IN (SELECT id FROM %i WHERE channel = %s) OR (%s = 'website' AND conversation_id = 0 AND source <> 'manual')) GROUP BY method ORDER BY total DESC", 'chat', $l, $p['start'], $p['end'], $channel, $c, $channel, $channel ),
             ARRAY_A
         );
         $d['leads_qualified'] = (int) $wpdb->get_var(
-            $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE created_at >= %s AND created_at < %s AND (status = %s OR (status <> %s AND name <> '' AND email <> '' AND phone <> ''))", $l, $p['start'], $p['end'], 'qualified', 'not_qualified' )
+            $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE created_at >= %s AND created_at < %s AND (%s = '' OR conversation_id IN (SELECT id FROM %i WHERE channel = %s) OR (%s = 'website' AND conversation_id = 0 AND source <> 'manual')) AND (status = %s OR (status <> %s AND name <> '' AND email <> '' AND phone <> ''))", $l, $p['start'], $p['end'], $channel, $c, $channel, $channel, 'qualified', 'not_qualified' )
         );
         $lead_pages = (array) $wpdb->get_results(
-            $wpdb->prepare( "SELECT source_url FROM %i WHERE created_at >= %s AND created_at < %s AND source_url <> '' ORDER BY created_at DESC LIMIT 2000", $l, $p['start'], $p['end'] ),
+            $wpdb->prepare( "SELECT source_url FROM %i WHERE created_at >= %s AND created_at < %s AND source_url <> '' AND (%s = '' OR conversation_id IN (SELECT id FROM %i WHERE channel = %s) OR (%s = 'website' AND conversation_id = 0 AND source <> 'manual')) ORDER BY created_at DESC LIMIT 2000", $l, $p['start'], $p['end'], $channel, $c, $channel, $channel ),
             ARRAY_A
         );
         $pages = array();
@@ -530,11 +561,13 @@ if ( ! function_exists( 'nafcorp_dash_data' ) ) {
         // Campaigns: utm_campaign on the page the chat started from.
         $tagged = (array) $wpdb->get_results(
             $wpdb->prepare(
-                'SELECT source_url, lead_id FROM %i WHERE created_at >= %s AND created_at < %s AND source_url LIKE %s ORDER BY created_at DESC LIMIT 5000',
+                'SELECT source_url, lead_id FROM %i WHERE created_at >= %s AND created_at < %s AND source_url LIKE %s AND (%s = \'\' OR channel = %s) ORDER BY created_at DESC LIMIT 5000',
                 $c,
                 $p['start'],
                 $p['end'],
-                '%' . $wpdb->esc_like( 'utm_campaign=' ) . '%'
+                '%' . $wpdb->esc_like( 'utm_campaign=' ) . '%',
+                $channel,
+                $channel
             ),
             ARRAY_A
         );
@@ -557,16 +590,16 @@ if ( ! function_exists( 'nafcorp_dash_data' ) ) {
 
         // Countries (when the host sends them) and languages.
         $d['countries'] = (array) $wpdb->get_results(
-            $wpdb->prepare( "SELECT country, COUNT(*) AS chats, SUM(lead_id > 0) AS leads FROM %i WHERE created_at >= %s AND created_at < %s AND country <> '' GROUP BY country ORDER BY chats DESC LIMIT 8", $c, $p['start'], $p['end'] ),
+            $wpdb->prepare( "SELECT country, COUNT(*) AS chats, SUM(lead_id > 0) AS leads FROM %i WHERE created_at >= %s AND created_at < %s AND country <> '' AND (%s = '' OR channel = %s) GROUP BY country ORDER BY chats DESC LIMIT 8", $c, $p['start'], $p['end'], $channel, $channel ),
             ARRAY_A
         );
         $d['languages'] = (array) $wpdb->get_results(
-            $wpdb->prepare( "SELECT language, COUNT(*) AS chats FROM %i WHERE created_at >= %s AND created_at < %s AND language <> '' GROUP BY language ORDER BY chats DESC LIMIT 6", $c, $p['start'], $p['end'] ),
+            $wpdb->prepare( "SELECT language, COUNT(*) AS chats FROM %i WHERE created_at >= %s AND created_at < %s AND language <> '' AND (%s = '' OR channel = %s) GROUP BY language ORDER BY chats DESC LIMIT 6", $c, $p['start'], $p['end'], $channel, $channel ),
             ARRAY_A
         );
 
         $d['recent_leads'] = (array) $wpdb->get_results(
-            $wpdb->prepare( 'SELECT id, conversation_id, name, email, phone, source_url, status, created_at FROM %i WHERE created_at >= %s AND created_at < %s ORDER BY created_at DESC LIMIT 5', $l, $p['start'], $p['end'] ),
+            $wpdb->prepare( 'SELECT id, conversation_id, name, email, phone, source_url, status, created_at FROM %i WHERE created_at >= %s AND created_at < %s AND (%s = \'\' OR conversation_id IN (SELECT id FROM %i WHERE channel = %s) OR (%s = \'website\' AND conversation_id = 0 AND source <> \'manual\')) ORDER BY created_at DESC LIMIT 5', $l, $p['start'], $p['end'], $channel, $c, $channel, $channel ),
             ARRAY_A
         );
 
@@ -861,6 +894,30 @@ if ( ! function_exists( 'nafcorp_dash_csat_card' ) ) {
                         <?php endif; ?>
                     </div>
                 </div>
+                <?php if ( count( $csat['by_channel'] ?? array() ) > 1 ) : ?>
+                    <span class="nafcorp-ui-muted"><?php esc_html_e( 'Ratings by channel', 'plug-chatbot' ); ?></span>
+                    <ul class="nafcorp-dash-ch-ratings">
+                        <?php foreach ( $csat['by_channel'] as $key => $row ) : ?>
+                            <li>
+                                <span class="nafcorp-ch-chip is-<?php echo esc_attr( $key ); ?>"><?php echo esc_html( nafcorp_report_channels()[ $key ] ?? ucfirst( $key ) ); ?></span>
+                                <span>
+                                    <?php
+                                    echo esc_html(
+                                        sprintf(
+                                            /* translators: 1: percent rated Good, 2: Good count, 3: Okay count, 4: Bad count. */
+                                            __( '%1$s Good · %2$s Good, %3$s Okay, %4$s Bad', 'plug-chatbot' ),
+                                            (int) round( 100 * $row['good'] / max( 1, $row['total'] ) ) . '%',
+                                            nafcorp_app_number( $row['good'] ),
+                                            nafcorp_app_number( $row['okay'] ),
+                                            nafcorp_app_number( $row['bad'] )
+                                        )
+                                    );
+                                    ?>
+                                </span>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
             <?php endif; ?>
         </section>
         <?php
@@ -945,12 +1002,14 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
             nafcorp_migrate_legacy_chat_logs();
         }
 
-        $p     = nafcorp_dash_period_from_request( nafcorp_request_fields( $_GET, array( 'range' => 'key', 'from' => 'text', 'to' => 'text' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display filters.
-        $d     = nafcorp_dash_data( $p );
-        $prefs = nafcorp_dash_prefs();
-        $label = $p['label'];
-        $slug  = NAFCORP_APP_DASHBOARD;
-        $args  = nafcorp_dash_period_args( $p );
+        $req     = nafcorp_request_fields( $_GET, array( 'range' => 'key', 'from' => 'text', 'to' => 'text', 'channel' => 'key' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display filters.
+        $p       = nafcorp_dash_period_from_request( $req );
+        $channel = nafcorp_report_channel_from( $req['channel'] ?? '' );
+        $d       = nafcorp_dash_data( $p, $channel );
+        $prefs   = nafcorp_dash_prefs();
+        $label   = $p['label'];
+        $slug    = NAFCORP_APP_DASHBOARD;
+        $args    = nafcorp_dash_period_args( $p, $channel );
 
         $settings       = get_option( 'nafcorp_ai_intake_settings', array() );
         $settings       = is_array( $settings ) ? $settings : array();
@@ -992,8 +1051,8 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
                 </h2>
                 <p class="nafcorp-ui-subtitle">
                     <?php
-                    /* translators: 1: period, 2: time zone. */
-                    echo esc_html( sprintf( __( '%1$s · website chat · %2$s time', 'plug-chatbot' ), $label, $tz_name ) );
+                    /* translators: 1: period, 2: channel (Website, WhatsApp or "all channels"), 3: time zone. */
+                    echo esc_html( sprintf( __( '%1$s · %2$s · %3$s time', 'plug-chatbot' ), $label, '' !== $channel ? nafcorp_report_channels()[ $channel ] : __( 'all channels', 'plug-chatbot' ), $tz_name ) );
                     ?>
                 </p>
                 <ul class="nafcorp-ui-hero-chips">
@@ -1015,15 +1074,32 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
                     foreach ( $short as $key => $name ) :
                         $on = (string) $key === (string) $p['range'];
                         ?>
-                        <a href="<?php echo esc_url( nafcorp_app_url( $slug, array( 'range' => $key ) ) ); ?>"<?php echo $on ? ' class="is-on" aria-current="page"' : ''; ?>><?php echo esc_html( $name ); ?></a>
+                        <a href="<?php echo esc_url( nafcorp_app_url( $slug, nafcorp_dash_period_args( array( 'range' => $key ), $channel ) ) ); ?>"<?php echo $on ? ' class="is-on" aria-current="page"' : ''; ?>><?php echo esc_html( $name ); ?></a>
                     <?php endforeach; ?>
                 </nav>
                 <div class="nafcorp-ui-hero-actions">
+                    <form method="get" class="nafcorp-dash-channel" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
+                        <input type="hidden" name="page" value="<?php echo esc_attr( $slug ); ?>">
+                        <?php foreach ( nafcorp_dash_period_args( $p ) as $k => $v ) : ?>
+                            <input type="hidden" name="<?php echo esc_attr( $k ); ?>" value="<?php echo esc_attr( $v ); ?>">
+                        <?php endforeach; ?>
+                        <label class="screen-reader-text" for="nafcorp-dash-channel"><?php esc_html_e( 'Channel', 'plug-chatbot' ); ?></label>
+                        <select id="nafcorp-dash-channel" name="channel" class="nafcorp-ui-btn" data-nafcorp-autosubmit>
+                            <option value=""><?php esc_html_e( 'All channels', 'plug-chatbot' ); ?></option>
+                            <?php foreach ( nafcorp_report_channels() as $key => $name ) : ?>
+                                <option value="<?php echo esc_attr( $key ); ?>"<?php selected( $channel, $key ); ?>><?php echo esc_html( $name ); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <noscript><button type="submit" class="nafcorp-ui-btn"><?php esc_html_e( 'Show', 'plug-chatbot' ); ?></button></noscript>
+                    </form>
                     <details class="nafcorp-ui-custom-range"<?php echo 'custom' === $p['range'] ? ' open' : ''; ?>>
                         <summary class="nafcorp-ui-btn<?php echo 'custom' === $p['range'] ? ' is-on' : ''; ?>"><?php echo wp_kses( nafcorp_app_icon( 'calendar', 15 ), nafcorp_kses_ui_allowed() ); ?><?php esc_html_e( 'Custom dates', 'plug-chatbot' ); ?></summary>
                         <form method="get" class="nafcorp-ui-custom" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
                             <input type="hidden" name="page" value="<?php echo esc_attr( $slug ); ?>">
                             <input type="hidden" name="range" value="custom">
+                            <?php if ( '' !== $channel ) : ?>
+                                <input type="hidden" name="channel" value="<?php echo esc_attr( $channel ); ?>">
+                            <?php endif; ?>
                             <label for="nafcorp-dash-from"><?php esc_html_e( 'From', 'plug-chatbot' ); ?></label>
                             <input type="date" id="nafcorp-dash-from" name="from" value="<?php echo esc_attr( $p['from'] ); ?>" max="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>">
                             <label for="nafcorp-dash-to"><?php esc_html_e( 'To', 'plug-chatbot' ); ?></label>
@@ -1588,8 +1664,10 @@ if ( ! function_exists( 'nafcorp_app_handle_dashboard_csv' ) ) {
         nafcorp_app_require_cap();
         check_admin_referer( 'nafcorp_app_dashboard_csv' );
 
-        $p = nafcorp_dash_period_from_request( nafcorp_request_fields( $_GET, array( 'range' => 'key', 'from' => 'text', 'to' => 'text' ) ) );
-        $d = nafcorp_dash_data( $p );
+        $req     = nafcorp_request_fields( $_GET, array( 'range' => 'key', 'from' => 'text', 'to' => 'text', 'channel' => 'key' ) );
+        $p       = nafcorp_dash_period_from_request( $req );
+        $channel = nafcorp_report_channel_from( $req['channel'] ?? '' );
+        $d       = nafcorp_dash_data( $p, $channel );
 
         nocache_headers();
         header( 'Content-Type: text/csv; charset=utf-8' );
@@ -1601,7 +1679,7 @@ if ( ! function_exists( 'nafcorp_app_handle_dashboard_csv' ) ) {
             fputcsv( $out, array_map( 'nafcorp_app_csv_cell', $cells ) );
         };
 
-        $row( array( __( 'Plug ChatBot dashboard', 'plug-chatbot' ), $p['from'] . ' – ' . $p['to'], nafcorp_dash_tz_label() ) );
+        $row( array( __( 'Plug ChatBot dashboard', 'plug-chatbot' ), $p['from'] . ' – ' . $p['to'], nafcorp_dash_tz_label(), '' !== $channel ? nafcorp_report_channels()[ $channel ] : __( 'All channels', 'plug-chatbot' ) ) );
         $row( array() );
         $row( array( __( 'Figure', 'plug-chatbot' ), __( 'This period', 'plug-chatbot' ), __( 'Previous period', 'plug-chatbot' ) ) );
         $row( array( __( 'Conversations', 'plug-chatbot' ), $d['chats'], $d['chats_prev'] ) );
@@ -1628,6 +1706,17 @@ if ( ! function_exists( 'nafcorp_app_handle_dashboard_csv' ) ) {
         $row( array( __( 'Topic', 'plug-chatbot' ), __( 'Chats', 'plug-chatbot' ), __( 'Resolved by AI', 'plug-chatbot' ) ) );
         foreach ( $d['topics'] as $t ) {
             $row( array( $t['label'], $t['chats'], $t['by_ai'] ) );
+        }
+        $row( array() );
+        $row( array( __( 'Channel', 'plug-chatbot' ), __( 'Chats', 'plug-chatbot' ), __( 'Rated Good', 'plug-chatbot' ), __( 'Rated Okay', 'plug-chatbot' ), __( 'Rated Bad', 'plug-chatbot' ) ) );
+        $website = $d['chats'] - array_sum( $d['channels'] );
+        $per     = array_merge( '' === $channel || 'website' === $channel ? array( 'website' => $website ) : array(), $d['channels'] );
+        foreach ( $per as $key => $count ) {
+            if ( '' !== $channel && $key !== $channel ) {
+                continue;
+            }
+            $r = $d['csat']['by_channel'][ $key ] ?? array( 'good' => 0, 'okay' => 0, 'bad' => 0 );
+            $row( array( nafcorp_report_channels()[ $key ] ?? $key, $count, $r['good'], $r['okay'], $r['bad'] ) );
         }
 
         fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose

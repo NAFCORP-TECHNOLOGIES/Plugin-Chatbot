@@ -61,6 +61,7 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/appointments.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/appointments-chat.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/hubspot.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/meta-channels.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/channel-report.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/trash.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/csat-channels.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/appointment-emails.php';

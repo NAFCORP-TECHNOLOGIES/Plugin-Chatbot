@@ -8357,3 +8357,31 @@ a.nafcorp-in-next:hover, a.nafcorp-in-next:focus { color: var(--nafcorp-ui-ink);
 .nafcorp-rt-team th, .nafcorp-rt-team td { padding: 8px 6px; border-bottom: 1px solid var(--nafcorp-ui-border, #dcdcde); text-align: left; }
 .nafcorp-rt-status { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #edfaef; color: #007017; font-size: 11px; }
 .nafcorp-rt-status.is-away { background: #fcf9e8; color: #8a6100; }
+
+/* Integrations: channel health, last 7 days. */
+.nafcorp-in-figures-title { margin: 18px 0 -8px; color: var(--nafcorp-ui-muted); font-size: 12px; font-weight: 600; }
+.nafcorp-in-figures.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 782px) {
+	.nafcorp-in-figures.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Channel reporting: chips, ratings bar, apps table. */
+.nafcorp-ch-chip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: #f0f0f1; color: #1d2327; font-size: 11px; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+.nafcorp-ch-chip.is-website { background: #eef4fb; color: #135e96; }
+.nafcorp-ch-chip.is-whatsapp { background: #e7f7ee; color: #0a7a3b; }
+.nafcorp-ch-chip.is-messenger { background: #efedfd; color: #4b3fc5; }
+.nafcorp-ch-chip.is-instagram { background: #fdecf4; color: #b0216a; }
+a .nafcorp-ch-chip { text-decoration: none; }
+.nafcorp-an-ch-rating { min-width: 150px; font-size: 12px; }
+.nafcorp-an-ch-bar { display: flex; height: 6px; margin-top: 4px; overflow: hidden; border-radius: 999px; background: #f0f0f1; }
+.nafcorp-an-ch-bar i { display: block; height: 100%; }
+.nafcorp-an-ch-bar .is-good { background: #00a32a; }
+.nafcorp-an-ch-bar .is-okay { background: #dba617; }
+.nafcorp-an-ch-bar .is-bad { background: #d63638; }
+.nafcorp-an-sub { margin: 20px 0 8px; font-size: 13px; }
+.nafcorp-ui-table td.is-bad { color: var(--nafcorp-ui-red, #d63638); font-weight: 600; }
+.nafcorp-dash-ch-ratings { margin: 10px 0 0; padding: 0; list-style: none; font-size: 12px; }
+.nafcorp-dash-ch-ratings li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.nafcorp-ld-chip.nafcorp-ch-chip.is-whatsapp { border-color: #bfe8cf; }
+.nafcorp-ld-chip.nafcorp-ch-chip.is-messenger { border-color: #d6d1fa; }
+.nafcorp-ld-chip.nafcorp-ch-chip.is-instagram { border-color: #f7c9de; }

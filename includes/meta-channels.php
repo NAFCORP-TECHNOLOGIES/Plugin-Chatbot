@@ -681,6 +681,10 @@ if ( ! function_exists( 'nafcorp_meta_webhook_receive' ) ) {
             return new WP_REST_Response( array( 'ok' => true ), 200 );
         }
 
+        if ( function_exists( 'nafcorp_channel_out_statuses' ) ) {
+            nafcorp_channel_out_statuses( $data );
+        }
+
         $now   = nafcorp_now();
         $added = 0;
         $seen  = array();
@@ -1124,10 +1128,14 @@ if ( ! function_exists( 'nafcorp_meta_send' ) ) {
      * @param string $channel whatsapp | messenger | instagram.
      * @param string $contact Customer.
      * @param string $text    Message.
+     * @param int    $conversation_id Conversation, 0 = the chat being answered.
      * @return true|WP_Error
      */
-    function nafcorp_meta_send( $channel, $contact, $text ) {
+    function nafcorp_meta_send( $channel, $contact, $text, $conversation_id = 0 ) {
         $settings = nafcorp_meta_settings();
+        if ( $conversation_id <= 0 && function_exists( 'nafcorp_current_conversation_id' ) && '' !== nafcorp_current_channel() ) {
+            $conversation_id = nafcorp_current_conversation_id( false );
+        }
         $token    = nafcorp_meta_token( $channel );
         $max      = 'whatsapp' === $channel ? 4096 : 1000;
         foreach ( nafcorp_meta_split( wp_strip_all_tags( (string) $text ), $max ) as $part ) {
@@ -1163,7 +1171,16 @@ if ( ! function_exists( 'nafcorp_meta_send' ) ) {
                 if ( 190 === nafcorp_meta_error_code( $res ) ) {
                     nafcorp_meta_save( nafcorp_meta_part( $channel ), array( 'problem' => 'token' ) );
                 }
-                return new WP_Error( 'nafcorp_meta_send', nafcorp_meta_error_text( $res ) );
+                $error = nafcorp_meta_error_text( $res );
+                if ( function_exists( 'nafcorp_channel_out_record' ) ) {
+                    nafcorp_channel_out_record( $channel, $contact, $conversation_id, '', $error );
+                }
+                return new WP_Error( 'nafcorp_meta_send', $error );
+            }
+            if ( function_exists( 'nafcorp_channel_out_record' ) ) {
+                $body = $res['body'];
+                $id   = 'whatsapp' === $channel ? (string) ( $body['messages'][0]['id'] ?? '' ) : (string) ( $body['message_id'] ?? '' );
+                nafcorp_channel_out_record( $channel, $contact, $conversation_id, $id );
             }
         }
         return true;
@@ -1185,7 +1202,7 @@ add_action(
             nafcorp_inbox_add_message( $conversation_id, 'system', sprintf( __( 'Not delivered: %s is no longer connected.', 'plug-chatbot' ), nafcorp_channel_label( $channel ) ) );
             return;
         }
-        $sent = nafcorp_meta_send( $channel, (string) $conversation['channel_contact'], (string) $body );
+        $sent = nafcorp_meta_send( $channel, (string) $conversation['channel_contact'], (string) $body, (int) $conversation_id );
         if ( is_wp_error( $sent ) ) {
             /* translators: 1: WhatsApp, Messenger or Instagram, 2: reason. */
             nafcorp_inbox_add_message( $conversation_id, 'system', sprintf( __( 'The reply was not delivered on %1$s. %2$s', 'plug-chatbot' ), nafcorp_channel_label( $channel ), $sent->get_error_message() ) );

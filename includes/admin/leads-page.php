@@ -36,6 +36,52 @@ if ( ! function_exists( 'nafcorp_leads_came_from' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_leads_channel_map' ) ) {
+    /**
+     * The channel of each lead's chat: conversation id => channel. One
+     * query per 500 leads.
+     *
+     * @param array[] $leads Rows with conversation_id.
+     * @return array<int, string>
+     */
+    function nafcorp_leads_channel_map( $leads ) {
+        global $wpdb;
+        $ids = array_values( array_unique( array_filter( array_map( 'absint', wp_list_pluck( (array) $leads, 'conversation_id' ) ) ) ) );
+        $map = array();
+        foreach ( array_chunk( $ids, 500 ) as $chunk ) {
+            $marks = implode( ',', array_fill( 0, count( $chunk ), '%d' ) );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            $rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, channel FROM %i WHERE id IN ({$marks})", array_merge( array( nafcorp_table( 'conversations' ) ), $chunk ) ), ARRAY_A );
+            foreach ( $rows as $row ) {
+                $map[ (int) $row['id'] ] = '' === (string) $row['channel'] ? 'website' : (string) $row['channel'];
+            }
+        }
+        return $map;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_leads_came_label' ) ) {
+    /**
+     * Where a lead came from: "Added by hand", "Website chatbot", or the app
+     * (WhatsApp, Messenger, Instagram) its chat was on.
+     *
+     * @param array $lead Lead row.
+     * @param array $map  From nafcorp_leads_channel_map().
+     * @return array{0: string, 1: string} Chip key and label.
+     */
+    function nafcorp_leads_came_label( $lead, $map ) {
+        $came_from = nafcorp_leads_came_from();
+        if ( 'manual' === (string) $lead['source'] ) {
+            return array( 'manual', $came_from['manual'] );
+        }
+        $channel = $map[ (int) $lead['conversation_id'] ] ?? 'website';
+        if ( 'website' !== $channel && function_exists( 'nafcorp_report_channels' ) && isset( nafcorp_report_channels()[ $channel ] ) ) {
+            return array( $channel, nafcorp_report_channels()[ $channel ] );
+        }
+        return array( 'website', $came_from['website'] );
+    }
+}
+
 if ( ! function_exists( 'nafcorp_leads_filters' ) ) {
     /**
      * List filters from already-clean fields (see nafcorp_leads_fields()).
@@ -56,6 +102,7 @@ if ( ! function_exists( 'nafcorp_leads_filters' ) ) {
         $topic = sanitize_key( $get( 'topic' ) );
         $came  = sanitize_key( $get( 'came' ) );
         $sort  = sanitize_key( $get( 'orderby' ) );
+        $chan  = function_exists( 'nafcorp_report_channel_from' ) ? nafcorp_report_channel_from( $get( 'channel' ) ) : '';
 
         return array(
             'status'  => in_array( $tab, $tabs, true ) ? $tab : 'all',
@@ -63,6 +110,7 @@ if ( ! function_exists( 'nafcorp_leads_filters' ) ) {
             'src'     => substr( sanitize_text_field( $get( 'src' ) ), 0, 200 ),
             'topic'   => isset( nafcorp_dash_topics()[ $topic ] ) ? $topic : '',
             'came'    => isset( nafcorp_leads_came_from()[ $came ] ) ? $came : '',
+            'channel' => $chan,
             'from'    => $date( $get( 'from' ) ),
             'to'      => $date( $get( 'to' ) ),
             'orderby' => in_array( $sort, array( 'name', 'score', 'captured', 'status' ), true ) ? $sort : 'captured',
@@ -82,6 +130,7 @@ if ( ! function_exists( 'nafcorp_leads_fields' ) ) {
             'src'     => 'text',
             'topic'   => 'key',
             'came'    => 'key',
+            'channel' => 'key',
             'from'    => 'date',
             'to'      => 'date',
             'orderby' => 'key',
@@ -136,6 +185,14 @@ if ( ! function_exists( 'nafcorp_leads_where' ) ) {
         if ( '' !== $f['came'] ) {
             $where[]  = 'source = %s';
             $values[] = $f['came'];
+        }
+        if ( ! empty( $f['channel'] ) ) {
+            // Leads saved without a chat (not added by hand) count as Website.
+            $where[]  = 'website' === $f['channel']
+                ? "((conversation_id = 0 AND source <> 'manual') OR conversation_id IN (SELECT id FROM %i WHERE channel = %s))"
+                : 'conversation_id IN (SELECT id FROM %i WHERE channel = %s)';
+            $values[] = nafcorp_table( 'conversations' );
+            $values[] = $f['channel'];
         }
         if ( '' !== $f['from'] ) {
             $where[]  = 'created_at >= %s';
@@ -369,6 +426,7 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
         );
         $topics    = nafcorp_dash_topics();
         $came_from = nafcorp_leads_came_from();
+        $ch_map    = nafcorp_leads_channel_map( $leads );
         $args      = nafcorp_leads_args( $f, $page > 1 ? array( 'paged' => $page ) : array() );
         $csv       = wp_nonce_url( add_query_arg( nafcorp_leads_args( $f ), admin_url( 'admin-post.php?action=nafcorp_app_leads_csv' ) ), 'nafcorp_app_leads_csv' );
         $active    = count( array_filter( array( $f['src'], $f['topic'], $f['came'], $f['from'], $f['to'] ) ) );
@@ -423,6 +481,14 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
                                     <option value=""><?php esc_html_e( 'Anywhere', 'plug-chatbot' ); ?></option>
                                     <?php foreach ( $came_from as $key => $label ) : ?>
                                         <option value="<?php echo esc_attr( $key ); ?>" <?php selected( $key, $f['came'] ); ?>><?php echo esc_html( $label ); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </label>
+                            <label><?php esc_html_e( 'Channel', 'plug-chatbot' ); ?>
+                                <select name="channel">
+                                    <option value=""><?php esc_html_e( 'All channels', 'plug-chatbot' ); ?></option>
+                                    <?php foreach ( nafcorp_report_channels() as $key => $label ) : ?>
+                                        <option value="<?php echo esc_attr( $key ); ?>" <?php selected( $key, $f['channel'] ); ?>><?php echo esc_html( $label ); ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </label>
@@ -550,7 +616,8 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
                                     <td class="nafcorp-ui-nowrap"><?php echo wp_kses( nafcorp_leads_band_pill( $lead ), nafcorp_kses_ui_allowed() ); ?></td>
                                     <td class="nafcorp-ld-muted"><?php echo '' !== $lead['email'] ? esc_html( $lead['email'] ) : '—'; ?></td>
                                     <td class="nafcorp-ld-muted nafcorp-ui-nowrap"><?php echo esc_html( '' !== $lead['phone'] ? $lead['phone'] : '—' ); ?></td>
-                                    <td class="nafcorp-ui-nowrap"><span class="nafcorp-ld-chip is-<?php echo esc_attr( $lead['source'] ); ?>"><?php echo esc_html( $came_from[ $lead['source'] ] ?? $came_from['website'] ); ?></span></td>
+                                    <?php list( $came_key, $came_label ) = nafcorp_leads_came_label( $lead, $ch_map ); ?>
+                                    <td class="nafcorp-ui-nowrap"><span class="nafcorp-ld-chip is-<?php echo esc_attr( $came_key ); ?><?php echo isset( nafcorp_report_channels()[ $came_key ] ) && 'website' !== $came_key ? ' nafcorp-ch-chip' : ''; ?>"><?php echo esc_html( $came_label ); ?></span></td>
                                     <td>
                                         <?php if ( $lead_topics ) : ?>
                                             <span class="nafcorp-ld-topic"><?php echo esc_html( $topics[ $lead_topics[0] ]['label'] ?? $lead_topics[0] ); ?></span><?php echo count( $lead_topics ) > 1 ? ' <span class="nafcorp-ld-more">+' . esc_html( number_format_i18n( count( $lead_topics ) - 1 ) ) . '</span>' : ''; ?>
@@ -626,7 +693,6 @@ if ( ! function_exists( 'nafcorp_leads_render_details' ) ) {
         $facts     = ( '' !== $key && function_exists( 'nafcorp_memory_facts' ) ) ? nafcorp_memory_facts( $key ) : array();
         $fact_name = function_exists( 'nafcorp_memory_fact_types' ) ? wp_list_pluck( nafcorp_memory_fact_types(), 'label' ) : array();
         $topics    = nafcorp_dash_topics();
-        $came_from = nafcorp_leads_came_from();
         $reasons   = nafcorp_lead_score_reasons( $lead );
         $title     = '' !== $lead['name'] ? $lead['name'] : ( '' !== $lead['email'] ? $lead['email'] : __( 'Lead', 'plug-chatbot' ) );
         $senders   = array(
@@ -638,7 +704,7 @@ if ( ! function_exists( 'nafcorp_leads_render_details' ) ) {
         $facts_list = array(
             __( 'Email', 'plug-chatbot' )     => '' !== $lead['email'] ? '<a href="' . esc_url( 'mailto:' . $lead['email'] ) . '">' . esc_html( $lead['email'] ) . '</a>' : '—',
             __( 'Phone', 'plug-chatbot' )     => '' !== $lead['phone'] ? '<a href="' . esc_url( 'tel:' . preg_replace( '/[^0-9+]/', '', $lead['phone'] ) ) . '">' . esc_html( $lead['phone'] ) . '</a>' : '—',
-            __( 'Came from', 'plug-chatbot' ) => esc_html( $came_from[ $lead['source'] ] ?? $came_from['website'] ),
+            __( 'Came from', 'plug-chatbot' ) => esc_html( nafcorp_leads_came_label( $lead, nafcorp_leads_channel_map( array( $lead ) ) )[1] ),
             __( 'Page', 'plug-chatbot' )      => '' !== $lead['source_url'] ? '<span title="' . esc_attr( $lead['source_url'] ) . '">' . esc_html( nafcorp_app_path( $lead['source_url'] ) ) . '</span>' : '—',
             __( 'Captured', 'plug-chatbot' )  => esc_html( nafcorp_app_when( $lead['created_at'] ) ),
         );
@@ -1072,7 +1138,7 @@ if ( ! function_exists( 'nafcorp_leads_send_csv' ) ) {
     function nafcorp_leads_send_csv( $ids, $filters ) {
         global $wpdb;
         $table = nafcorp_table( 'leads' );
-        $cols  = 'name, email, phone, source, topics, status, qualification, score, budget, timeline, need, source_url, created_at';
+        $cols  = 'name, email, phone, source, conversation_id, topics, status, qualification, score, budget, timeline, need, source_url, created_at';
 
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
         if ( null !== $ids ) {
@@ -1090,7 +1156,7 @@ if ( ! function_exists( 'nafcorp_leads_send_csv' ) ) {
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 
         $statuses  = nafcorp_app_lead_statuses();
-        $came_from = nafcorp_leads_came_from();
+        $ch_map    = nafcorp_leads_channel_map( (array) $leads );
         $topics    = nafcorp_dash_topics();
         $bands     = array(
             'hot'  => __( 'Hot', 'plug-chatbot' ),
@@ -1118,7 +1184,7 @@ if ( ! function_exists( 'nafcorp_leads_send_csv' ) ) {
                         $lead['name'],
                         $lead['email'],
                         $lead['phone'],
-                        $came_from[ $lead['source'] ] ?? $lead['source'],
+                        nafcorp_leads_came_label( $lead, $ch_map )[1],
                         implode( ', ', $labels ),
                         $statuses[ $lead['status'] ] ?? $lead['status'],
                         (int) $lead['score'],

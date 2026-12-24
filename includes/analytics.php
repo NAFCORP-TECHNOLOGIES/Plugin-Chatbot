@@ -160,6 +160,42 @@ if ( ! function_exists( 'nafcorp_an_bot_from_request' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_an_channel_from_request' ) ) {
+    /**
+     * Chosen channel (website, whatsapp, messenger, instagram), '' for all.
+     */
+    function nafcorp_an_channel_from_request( $source ) {
+        $channel = isset( $source['channel'] ) && is_scalar( $source['channel'] ) ? wp_unslash( $source['channel'] ) : '';
+        return function_exists( 'nafcorp_report_channel_from' ) ? nafcorp_report_channel_from( $channel ) : '';
+    }
+}
+
+if ( ! function_exists( 'nafcorp_an_scope' ) ) {
+    /**
+     * Chatbot and channel filters in one value for the queries:
+     * "bot", "bot@channel" or "@channel". '' = everything.
+     *
+     * @param string $bot     Template id, '' or '-'.
+     * @param string $channel Channel key or ''.
+     * @return string
+     */
+    function nafcorp_an_scope( $bot, $channel = '' ) {
+        return '' === (string) $channel ? (string) $bot : (string) $bot . '@' . $channel;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_an_scope_parts' ) ) {
+    /**
+     * The chatbot and channel inside a scope.
+     *
+     * @return array{0: string, 1: string}
+     */
+    function nafcorp_an_scope_parts( $scope ) {
+        $parts = explode( '@', (string) $scope, 2 );
+        return array( $parts[0], $parts[1] ?? '' );
+    }
+}
+
 if ( ! function_exists( 'nafcorp_an_bot_names' ) ) {
     /**
      * Template id => name, for every chatbot (deleted ones included).
@@ -189,15 +225,25 @@ if ( ! function_exists( 'nafcorp_an_bot_name' ) ) {
 
 if ( ! function_exists( 'nafcorp_an_bot_sql' ) ) {
     /**
-     * " AND c.template_id = %s" with its value, or nothing for all chatbots.
+     * " AND c.template_id = %s" (and " AND c.channel = %s") with the
+     * values, or nothing for all chatbots and channels.
      *
+     * @param string $bot Scope from nafcorp_an_scope(), or a template id.
      * @return array{0: string, 1: array}
      */
     function nafcorp_an_bot_sql( $bot, $alias = 'c' ) {
-        if ( '' === (string) $bot ) {
-            return array( '', array() );
+        list( $template, $channel ) = nafcorp_an_scope_parts( $bot );
+        $sql                        = '';
+        $args                       = array();
+        if ( '' !== $template ) {
+            $sql   .= " AND {$alias}.template_id = %s";
+            $args[] = '-' === $template ? '' : $template;
         }
-        return array( " AND {$alias}.template_id = %s", array( '-' === $bot ? '' : (string) $bot ) );
+        if ( '' !== $channel ) {
+            $sql   .= " AND {$alias}.channel = %s";
+            $args[] = $channel;
+        }
+        return array( $sql, $args );
     }
 }
 
@@ -436,19 +482,25 @@ if ( ! function_exists( 'nafcorp_an_series_labels' ) ) {
 if ( ! function_exists( 'nafcorp_an_by_bot' ) ) {
     /**
      * Chats, leads and AI results per chatbot (top 15).
+     *
+     * @param array  $p       Period.
+     * @param string $channel Channel filter, '' for all.
      */
-    function nafcorp_an_by_bot( $p ) {
+    function nafcorp_an_by_bot( $p, $channel = '' ) {
         global $wpdb;
         $resolved = nafcorp_an_resolved_sql();
+        $channel  = (string) $channel;
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $rows = (array) $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT c.template_id AS bot, COUNT(*) AS chats, SUM(c.lead_id > 0) AS leads, SUM(c.visitor_message_count > 0) AS asked,
                     SUM({$resolved}) AS resolved, SUM(c.handoff_at IS NOT NULL) AS handoffs
-                 FROM %i c WHERE c.created_at >= %s AND c.created_at < %s GROUP BY c.template_id ORDER BY chats DESC LIMIT 15",
+                 FROM %i c WHERE c.created_at >= %s AND c.created_at < %s AND (%s = '' OR c.channel = %s) GROUP BY c.template_id ORDER BY chats DESC LIMIT 15",
                 nafcorp_table( 'conversations' ),
                 $p['start'],
-                $p['end']
+                $p['end'],
+                $channel,
+                $channel
             ),
             ARRAY_A
         );
@@ -830,6 +882,69 @@ if ( ! function_exists( 'nafcorp_an_csat' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_an_by_channel' ) ) {
+    /**
+     * Chats, leads, team, AI results and ratings per channel in the period.
+     * One GROUP BY on the conversations started in the period.
+     *
+     * @param array  $p   Period.
+     * @param string $bot Chatbot filter (template id, '' or '-').
+     * @return array<int, array>
+     */
+    function nafcorp_an_by_channel( $p, $bot = '' ) {
+        global $wpdb;
+        $bot      = nafcorp_an_scope_parts( $bot )[0];
+        $template = '-' === $bot ? '' : $bot;
+        // "Resolved" is the same rule as nafcorp_an_resolved_sql().
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $rows = (array) $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT c.channel, COUNT(*) AS chats, SUM(c.lead_id > 0) AS leads, SUM(c.visitor_message_count > 0) AS asked,
+                    SUM(c.visitor_message_count > 0 AND c.agent_message_count = 0 AND c.handoff_at IS NULL AND c.handled_by = %s
+                        AND NOT EXISTS (SELECT 1 FROM %i r WHERE r.conversation_id = c.id AND (r.flag = %s OR r.feedback = %s))) AS resolved,
+                    SUM(c.handoff_at IS NOT NULL) AS handoffs, SUM(c.rating = %s) AS good, SUM(c.rating = %s) AS okay, SUM(c.rating = %s) AS bad
+                 FROM %i c WHERE c.created_at >= %s AND c.created_at < %s AND (%s = '' OR c.template_id = %s)
+                 GROUP BY c.channel ORDER BY chats DESC LIMIT 10",
+                'ai',
+                nafcorp_table( 'messages' ),
+                'unanswered',
+                'down',
+                'good',
+                'okay',
+                'bad',
+                nafcorp_table( 'conversations' ),
+                $p['start'],
+                $p['end'],
+                $bot,
+                $template
+            ),
+            ARRAY_A
+        );
+        $labels = function_exists( 'nafcorp_report_channels' ) ? nafcorp_report_channels() : array( 'website' => __( 'Website', 'plug-chatbot' ) );
+        $out    = array();
+        foreach ( $rows as $row ) {
+            $key   = '' === (string) $row['channel'] ? 'website' : (string) $row['channel'];
+            $rated = (int) $row['good'] + (int) $row['okay'] + (int) $row['bad'];
+            $out[] = array(
+                'channel'       => $key,
+                'name'          => $labels[ $key ] ?? ucfirst( $key ),
+                'chats'         => (int) $row['chats'],
+                'leads'         => (int) $row['leads'],
+                'handoffs'      => (int) $row['handoffs'],
+                'resolved'      => (int) $row['resolved'],
+                'resolved_rate' => nafcorp_an_rate( $row['resolved'], $row['asked'] ),
+                'lead_rate'     => nafcorp_an_rate( $row['leads'], $row['chats'] ),
+                'good'          => (int) $row['good'],
+                'okay'          => (int) $row['okay'],
+                'bad'           => (int) $row['bad'],
+                'rated'         => $rated,
+                'good_rate'     => nafcorp_an_rate( $row['good'], $rated ),
+            );
+        }
+        return $out;
+    }
+}
+
 if ( ! function_exists( 'nafcorp_an_tags' ) ) {
     /**
      * Tags on chats that started in the period (top 10).
@@ -1005,7 +1120,9 @@ if ( ! function_exists( 'nafcorp_an_data' ) ) {
         $d['series_prev'] = nafcorp_an_series( $p['prev_start'], $p['prev_end'], $p['prev_from'], $p, $bot );
         $d['labels']      = nafcorp_an_series_labels( $p );
         $d['funnel']      = '' === $bot ? nafcorp_an_funnel( $p, $d['now'] ) : array();
-        $d['bots']        = nafcorp_an_by_bot( $p );
+        $d['bots']        = nafcorp_an_by_bot( $p, nafcorp_an_scope_parts( $bot )[1] );
+        $d['channels']    = nafcorp_an_by_channel( $p, $bot );
+        $d['health']      = function_exists( 'nafcorp_channel_health' ) ? nafcorp_channel_health() : array();
         $d['pages']       = nafcorp_an_by_page( $p, $bot );
         $d['questions']   = nafcorp_an_top_questions( $p, $bot );
         $d['unanswered']  = nafcorp_an_unanswered( $p, $bot );
@@ -1023,7 +1140,7 @@ if ( ! function_exists( 'nafcorp_an_data' ) ) {
 
 if ( ! function_exists( 'nafcorp_an_drill_kinds' ) ) {
     function nafcorp_an_drill_kinds() {
-        return array( 'all', 'resolved', 'team', 'page', 'question', 'unanswered', 'reason', 'bot' );
+        return array( 'all', 'resolved', 'team', 'page', 'question', 'unanswered', 'reason', 'bot', 'channel' );
     }
 }
 
@@ -1067,7 +1184,10 @@ if ( ! function_exists( 'nafcorp_an_drill' ) ) {
                 $args    = array_merge( $args, array( nafcorp_table( 'messages' ), 'unanswered', $p['start'], $p['end'], (string) $value ) );
                 break;
             case 'bot':
-                $bot = '' === (string) $value ? '-' : (string) $value;
+                $bot = nafcorp_an_scope( '' === (string) $value ? '-' : (string) $value, nafcorp_an_scope_parts( $bot )[1] );
+                break;
+            case 'channel':
+                $bot = nafcorp_an_scope( nafcorp_an_scope_parts( $bot )[0], function_exists( 'nafcorp_report_channel_from' ) ? nafcorp_report_channel_from( $value ) : '' );
                 break;
             default:
                 $kind = 'all';

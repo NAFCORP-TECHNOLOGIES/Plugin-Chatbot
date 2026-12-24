@@ -56,6 +56,7 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
         $appointments  = nafcorp_table( 'appointments' );
         $hubspot       = nafcorp_table( 'hubspot_sync' );
         $channel_queue = nafcorp_table( 'channel_queue' );
+        $channel_out   = nafcorp_table( 'channel_out' );
         $trash         = nafcorp_table( 'trash' );
 
         return array(
@@ -114,7 +115,8 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 KEY rating_rated (rating, rated_at),
                 KEY template_created (template_id, created_at),
                 KEY handoff_at (handoff_at),
-                KEY department_status (department, status, last_message_at)
+                KEY department_status (department, status, last_message_at),
+                KEY channel_created (channel, created_at)
             ) {$charset};",
             "CREATE TABLE {$messages} (
                 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -326,6 +328,22 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 UNIQUE KEY channel_external (channel, external_id),
                 KEY status_id (status, id),
                 KEY created_at (created_at)
+            ) {$charset};",
+            "CREATE TABLE {$channel_out} (
+                id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                channel varchar(10) NOT NULL DEFAULT '',
+                conversation_id bigint(20) unsigned NOT NULL DEFAULT 0,
+                contact_key varchar(32) NOT NULL DEFAULT '',
+                external_id varchar(191) NOT NULL DEFAULT '',
+                status varchar(10) NOT NULL DEFAULT 'sent',
+                error varchar(191) NOT NULL DEFAULT '',
+                created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                updated_at datetime NULL,
+                PRIMARY KEY  (id),
+                KEY channel_external (channel, external_id),
+                KEY conversation_created (conversation_id, created_at),
+                KEY contact_created (contact_key, created_at),
+                KEY channel_created (channel, created_at)
             ) {$charset};",
             "CREATE TABLE {$trash} (
                 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
