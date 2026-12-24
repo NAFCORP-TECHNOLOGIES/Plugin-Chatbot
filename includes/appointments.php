@@ -94,7 +94,6 @@ if ( ! function_exists( 'nafcorp_appt_defaults' ) ) {
             'visitor_changes'  => true,
             'email_visitor'    => false,
             'email_team'       => false,
-            'staff'            => array(),
         );
     }
 }
@@ -260,12 +259,7 @@ if ( ! function_exists( 'nafcorp_appt_normalize' ) ) {
             'visitor_changes'  => array_key_exists( 'visitor_changes', $raw ) ? ! empty( $raw['visitor_changes'] ) : true,
             'email_visitor'    => ! empty( $raw['email_visitor'] ),
             'email_team'       => ! empty( $raw['email_team'] ),
-            'staff'            => array(),
         );
-
-        if ( function_exists( 'nafcorp_appt_normalize_staff' ) ) {
-            $out['staff'] = nafcorp_appt_normalize_staff( $raw['staff'] ?? array(), $out );
-        }
         return $out;
     }
 }
@@ -548,15 +542,6 @@ if ( ! function_exists( 'nafcorp_appt_hours_for' ) ) {
             return array();
         }
         $hours = $a['hours'];
-        if ( '' !== $staff && function_exists( 'nafcorp_appt_staff_by_id' ) ) {
-            $person = nafcorp_appt_staff_by_id( $a, $staff );
-            if ( ! $person || in_array( $date, $person['closed_dates'], true ) ) {
-                return array();
-            }
-            if ( is_array( $person['hours'] ) ) {
-                $hours = $person['hours'];
-            }
-        }
         $day = strtolower( gmdate( 'D', (int) strtotime( $date . ' 12:00 UTC' ) ) );
         return $hours[ $day ] ?? array();
     }
@@ -685,9 +670,6 @@ if ( ! function_exists( 'nafcorp_appt_find_free' ) ) {
         $busy   = nafcorp_appt_busy( $template_id, ( $start ? $start : $now ) - $buffer, ( $end ? $end : $now + 62 * DAY_IN_SECONDS ) + $buffer, (int) ( $args['exclude'] ?? 0 ) );
 
         $people = array( $staff );
-        if ( '' === $staff && ! empty( $a['staff'] ) && function_exists( 'nafcorp_appt_staff_for_service' ) ) {
-            $people = wp_list_pluck( nafcorp_appt_staff_for_service( $a, (string) ( $args['service'] ?? '' ) ), 'id' );
-        }
 
         $days = array();
         for ( $date = $from; $date <= $last && count( $days ) < $max_days; $date = nafcorp_appt_add_days( $date, 1 ) ) {
@@ -877,7 +859,7 @@ if ( ! function_exists( 'nafcorp_appt_create' ) ) {
      *
      * @param array $in template_id, conversation_id, visitor_key, service,
      *                  minutes (team only), start (unix), name, email, phone,
-     *                  notes, staff_id, source (chat|team), now.
+     *                  notes, source (chat|team), now.
      * @return int|WP_Error Booking id.
      */
     function nafcorp_appt_create( $in ) {
@@ -925,18 +907,9 @@ if ( ! function_exists( 'nafcorp_appt_create' ) ) {
             $duration = $minutes > 0 ? max( 5, min( 480, $minutes ) ) : nafcorp_appt_duration( $a, $service );
         }
 
-        $staff_id   = sanitize_key( (string) ( $in['staff_id'] ?? '' ) );
+        // One calendar per chatbot: bookings are not tied to a team member.
+        $staff_id   = '';
         $staff_name = '';
-        if ( function_exists( 'nafcorp_appt_assign_staff' ) && ! empty( $a['staff'] ) ) {
-            $picked = nafcorp_appt_assign_staff( $a, $template_id, $service, $staff_id, $start, $duration, $team, $now );
-            if ( is_wp_error( $picked ) ) {
-                return $picked;
-            }
-            $staff_id   = $picked['id'];
-            $staff_name = $picked['name'];
-        } else {
-            $staff_id = '';
-        }
 
         if ( ! nafcorp_appt_lock( $template_id ) ) {
             return new WP_Error( 'busy', __( 'Please try again in a moment.', 'plug-chatbot' ) );
@@ -1089,7 +1062,7 @@ if ( ! function_exists( 'nafcorp_appt_move' ) ) {
      * @param int    $id    Booking.
      * @param int    $start New unix start.
      * @param string $by    team | visitor.
-     * @param array  $opts  staff_id, now.
+     * @param array  $opts  now.
      * @return true|WP_Error
      */
     function nafcorp_appt_move( $id, $start, $by = 'team', $opts = array() ) {
@@ -1109,16 +1082,9 @@ if ( ! function_exists( 'nafcorp_appt_move' ) ) {
         if ( ! $team && $row['start_ts'] - $now < (int) $a['min_notice_hours'] * HOUR_IN_SECONDS ) {
             return new WP_Error( 'too_close', __( 'It is too close to the appointment to change it online. Please contact the business.', 'plug-chatbot' ) );
         }
-        $staff_id   = array_key_exists( 'staff_id', $opts ) ? sanitize_key( (string) $opts['staff_id'] ) : (string) $row['staff_id'];
-        $staff_name = (string) $row['staff_name'];
-        if ( function_exists( 'nafcorp_appt_assign_staff' ) && ! empty( $a['staff'] ) ) {
-            $picked = nafcorp_appt_assign_staff( $a, (string) $row['template_id'], (string) $row['service'], $staff_id, $start, $duration, $team, $now, (int) $row['id'] );
-            if ( is_wp_error( $picked ) ) {
-                return $picked;
-            }
-            $staff_id   = $picked['id'];
-            $staff_name = $picked['name'];
-        }
+        // One calendar per chatbot: bookings are not tied to a team member.
+        $staff_id   = '';
+        $staff_name = '';
 
         if ( ! nafcorp_appt_lock( (string) $row['template_id'] ) ) {
             return new WP_Error( 'busy', __( 'Please try again in a moment.', 'plug-chatbot' ) );

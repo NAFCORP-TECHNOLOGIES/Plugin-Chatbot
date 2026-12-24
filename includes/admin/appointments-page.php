@@ -390,8 +390,7 @@ if ( ! function_exists( 'nafcorp_app_render_appointments' ) ) {
                                         echo esc_html(
                                             ( '' !== $row['service'] ? $row['service'] : __( 'Appointment', 'plug-chatbot' ) ) . ' · ' .
                                             /* translators: %d: minutes. */
-                                            sprintf( __( '%d min', 'plug-chatbot' ), (int) $row['minutes'] ) .
-                                            ( '' !== $row['staff_name'] ? ' · ' . $row['staff_name'] : '' )
+                                            sprintf( __( '%d min', 'plug-chatbot' ), (int) $row['minutes'] )
                                         );
                                         ?>
                                     </span>
@@ -576,9 +575,6 @@ if ( ! function_exists( 'nafcorp_appt_page_render_detail' ) ) {
 
             <dl class="nafcorp-ld-facts nafcorp-tk-facts">
                 <div><dt><?php esc_html_e( 'Service', 'plug-chatbot' ); ?></dt><dd><?php echo esc_html( '' !== $r['service'] ? $r['service'] : '—' ); ?></dd></div>
-                <?php if ( '' !== $r['staff_name'] ) : ?>
-                    <div><dt><?php esc_html_e( 'With', 'plug-chatbot' ); ?></dt><dd><?php echo esc_html( $r['staff_name'] ); ?></dd></div>
-                <?php endif; ?>
                 <div><dt><?php esc_html_e( 'Email', 'plug-chatbot' ); ?></dt><dd><?php echo '' !== $r['email'] ? '<a href="' . esc_url( 'mailto:' . $r['email'] ) . '">' . esc_html( $r['email'] ) . '</a>' : '—'; ?></dd></div>
                 <div><dt><?php esc_html_e( 'Phone', 'plug-chatbot' ); ?></dt><dd><?php echo '' !== $r['phone'] ? '<a href="' . esc_url( 'tel:' . preg_replace( '/[^0-9+]/', '', $r['phone'] ) ) . '">' . esc_html( $r['phone'] ) . '</a>' : '—'; ?></dd></div>
                 <div>
@@ -1064,7 +1060,7 @@ add_action(
         header( 'X-Content-Type-Options: nosniff' );
         $out = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- streaming the download.
         fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- BOM so Excel reads UTF-8.
-        $head = array( __( 'Reference', 'plug-chatbot' ), __( 'Status', 'plug-chatbot' ), __( 'Day', 'plug-chatbot' ), __( 'Time', 'plug-chatbot' ), __( 'Time zone', 'plug-chatbot' ), __( 'Minutes', 'plug-chatbot' ), __( 'Service', 'plug-chatbot' ), __( 'With', 'plug-chatbot' ), __( 'Name', 'plug-chatbot' ), __( 'Email', 'plug-chatbot' ), __( 'Phone', 'plug-chatbot' ), __( 'Note from the customer', 'plug-chatbot' ), __( 'Your note', 'plug-chatbot' ), __( 'Reason', 'plug-chatbot' ), __( 'Booked', 'plug-chatbot' ), __( 'Booked on', 'plug-chatbot' ) );
+        $head = array( __( 'Reference', 'plug-chatbot' ), __( 'Status', 'plug-chatbot' ), __( 'Day', 'plug-chatbot' ), __( 'Time', 'plug-chatbot' ), __( 'Time zone', 'plug-chatbot' ), __( 'Minutes', 'plug-chatbot' ), __( 'Service', 'plug-chatbot' ), __( 'Name', 'plug-chatbot' ), __( 'Email', 'plug-chatbot' ), __( 'Phone', 'plug-chatbot' ), __( 'Note from the customer', 'plug-chatbot' ), __( 'Your note', 'plug-chatbot' ), __( 'Reason', 'plug-chatbot' ), __( 'Booked', 'plug-chatbot' ), __( 'Booked on', 'plug-chatbot' ) );
         if ( count( $bots ) > 1 ) {
             $head[] = __( 'Chatbot', 'plug-chatbot' );
         }
@@ -1081,7 +1077,6 @@ add_action(
                 (string) $a['timezone'],
                 (int) $row['minutes'],
                 $row['service'],
-                $row['staff_name'],
                 $row['name'],
                 $row['email'],
                 $row['phone'],

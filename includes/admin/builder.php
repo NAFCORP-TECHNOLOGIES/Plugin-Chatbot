@@ -1612,8 +1612,6 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $appt['visitor_changes']  = ! empty( $appt['visitor_changes'] );
         $appt['email_visitor']    = ! empty( $appt['email_visitor'] );
         $appt['email_team']       = ! empty( $appt['email_team'] );
-        $old_appt                 = (array) nafcorp_setting( $settings, 'appointments' );
-        $appt['staff']            = $old_appt['staff'] ?? array();
         $settings['appointments'] = nafcorp_appt_normalize( $appt, $settings );
 
         // Leads.

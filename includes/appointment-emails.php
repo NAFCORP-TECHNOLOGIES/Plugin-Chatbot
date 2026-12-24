@@ -63,10 +63,6 @@ if ( ! function_exists( 'nafcorp_appt_mail_title' ) ) {
      */
     function nafcorp_appt_mail_title( $row ) {
         $what = '' !== (string) $row['service'] ? (string) $row['service'] : __( 'Appointment', 'plug-chatbot' );
-        if ( '' !== (string) $row['staff_name'] ) {
-            /* translators: 1: service, 2: staff name. */
-            $what = sprintf( __( '%1$s with %2$s', 'plug-chatbot' ), $what, $row['staff_name'] );
-        }
         /* translators: 1: service, 2: business name. */
         return sprintf( __( '%1$s at %2$s', 'plug-chatbot' ), $what, nafcorp_ticket_business_name() );
     }
@@ -275,10 +271,6 @@ if ( ! function_exists( 'nafcorp_appt_detail_lines' ) ) {
         if ( '' !== (string) $row['service'] ) {
             /* translators: %s: service. */
             $lines[] = sprintf( __( 'Service: %s', 'plug-chatbot' ), $row['service'] );
-        }
-        if ( '' !== (string) $row['staff_name'] ) {
-            /* translators: %s: staff name. */
-            $lines[] = sprintf( __( 'With: %s', 'plug-chatbot' ), $row['staff_name'] );
         }
         /* translators: %d: minutes. */
         $lines[] = sprintf( __( 'Length: %d minutes', 'plug-chatbot' ), (int) $row['minutes'] );
@@ -828,7 +820,6 @@ if ( ! function_exists( 'nafcorp_appt_visitor_page' ) ) {
             array(
                 'duration' => (int) $row['minutes'],
                 'service'  => (string) $row['service'],
-                'staff'    => (string) $row['staff_id'],
                 'exclude'  => (int) $row['id'], // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- a booking id, not a WP_Query.
                 'per_day'  => 8,
                 'days'     => 5,

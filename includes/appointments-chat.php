@@ -242,7 +242,6 @@ if ( ! function_exists( 'nafcorp_appt_card' ) ) {
             'ref'     => (string) $row['ref'],
             'when'    => nafcorp_appt_when_label( (int) $row['start_ts'], $a ),
             'service' => (string) $row['service'],
-            'staff'   => (string) $row['staff_name'],
             'zone'    => nafcorp_appt_zone_label( $a ),
             'status'  => (string) $row['status'],
             'label'   => $labels[ $row['status'] ] ?? '',
@@ -537,7 +536,7 @@ if ( ! function_exists( 'nafcorp_appt_run_tool' ) ) {
                 return array( 'shown' => true, 'note' => 'A card asks the visitor to confirm the cancellation. It is NOT cancelled until they press Confirm.' );
             }
             $start = nafcorp_appt_parse_start( $a, (string) ( $args['date'] ?? '' ), (string) ( $args['time'] ?? '' ) );
-            if ( ! $start || ! nafcorp_appt_slot_free( $a, (string) $ctx['template'], $start, (int) $row['minutes'], array( 'exclude' => (int) $row['id'], 'staff' => (string) $row['staff_id'] ) ) ) {
+            if ( ! $start || ! nafcorp_appt_slot_free( $a, (string) $ctx['template'], $start, (int) $row['minutes'], array( 'exclude' => (int) $row['id'] ) ) ) {
                 return array( 'error' => 'That time is not free. Call check_appointment_times and let the visitor pick another time.' );
             }
             $extras['appt_confirm'] = nafcorp_appt_propose(
