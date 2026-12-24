@@ -471,7 +471,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
         // Strict mode always searches the knowledge base first (OpenAI),
         // unless the store is on: then the AI picks file or product search.
-        if ( $has_knowledge && ! $store['ready'] && ! $appt['ready'] && 'openai' === $provider && 'strict' === nafcorp_setting( $settings, 'answer_mode' ) && ! nafcorp_is_small_talk( $user_message ) ) {
+        if ( $has_knowledge && ! $store['ready'] && ! $appt['ready'] && ! nafcorp_orders_ready( $store ) && 'openai' === $provider && 'strict' === nafcorp_setting( $settings, 'answer_mode' ) && ! nafcorp_is_small_talk( $user_message ) ) {
             $payload['tool_choice'] = array( 'type' => 'file_search' );
         }
 
@@ -655,7 +655,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
         // Product search, compare and offers run here, then the AI finishes.
         $store_extras = array();
-        if ( $store['ready'] || $appt['ready'] ) {
+        if ( $store['ready'] || $appt['ready'] || nafcorp_orders_ready( $store ) ) {
             $result      = nafcorp_store_follow_up( $result, $payload, $provider, $api_key, $store, $user_message, $store_extras );
             $followed_id = nafcorp_validate_remote_resource_id( (string) ( $result['id'] ?? '' ) );
             if ( '' !== $followed_id ) {
@@ -740,6 +740,8 @@ if ( ! defined( 'ABSPATH' ) ) {
             'products'    => $store_extras['products'] ?? array(),
             'compare'     => $store_extras['compare'] ?? null,
             'offer'       => $store_extras['offer'] ?? null,
+            'order'       => $store_extras['order'] ?? null,
+            'order_code'  => $store_extras['order_code'] ?? null,
             'appt_slots'   => $store_extras['appt_slots'] ?? null,
             'appt_confirm' => $store_extras['appt_confirm'] ?? null,
             'appt_list'    => $store_extras['appt_list'] ?? array(),

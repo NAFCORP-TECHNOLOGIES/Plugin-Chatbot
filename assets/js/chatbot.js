@@ -828,9 +828,102 @@ jQuery(document).ready(function($) {
         return card;
     }
 
+    function orderCard(o) {
+        const card = $('<div class="nafcorp-order-card" role="group"></div>')
+            .attr('aria-label', storeString('order_n', 'Order %s').replace('%s', o.number || ''));
+        const head = $('<div class="nafcorp-order-head"></div>');
+        head.append($('<p class="nafcorp-order-title"></p>').text(storeString('order_n', 'Order %s').replace('%s', o.number || '')));
+        head.append($('<span class="nafcorp-order-status"></span>')
+            .addClass('is-' + String(o.status || '').replace(/[^a-z0-9_-]/g, ''))
+            .text(o.label || ''));
+        card.append(head);
+        if (o.date) card.append($('<p class="nafcorp-order-date"></p>').text(o.date));
+        const items = $('<ul class="nafcorp-order-items"></ul>');
+        (Array.isArray(o.items) ? o.items : []).slice(0, 10).forEach(function(item) {
+            items.append($('<li></li>').append(
+                $('<span></span>').text(item.name || ''),
+                $('<span class="nafcorp-order-qty"></span>').text('× ' + (parseInt(item.qty, 10) || 0))
+            ));
+        });
+        if (o.more > 0) items.append($('<li class="nafcorp-order-more"></li>').text(storeString('order_more', '+ %s more').replace('%s', o.more)));
+        card.append(items);
+        card.append($('<p class="nafcorp-order-total"></p>').append(
+            $('<span></span>').text(storeString('order_total', 'Total')),
+            $('<strong></strong>').text(o.total || '')
+        ));
+        const actions = $('<div class="nafcorp-store-actions"></div>');
+        (Array.isArray(o.tracking) ? o.tracking : []).slice(0, 3).forEach(function(t) {
+            const url = storeHttps(t.url);
+            if (!url) return;
+            const label = storeString('track_order', 'Track order') + (t.provider ? ' · ' + t.provider : '');
+            actions.append(storeLink(label, url, true, 'order_tracking'));
+        });
+        const view = storeHttps(o.viewUrl);
+        if (view) actions.append(storeLink(storeString('view_order', 'View order'), view, false));
+        if (actions.children().length) card.append(actions);
+        return card;
+    }
+
+    function orderCodeBox(c) {
+        const box = $('<form class="nafcorp-order-code" novalidate></form>');
+        const id = 'nafcorp-order-code-' + Date.now();
+        box.append($('<label></label>').attr('for', id).text(storeString('order_code_label', 'Enter the 6-digit code from the email')));
+        const row = $('<div class="nafcorp-order-code-row"></div>');
+        const input = $('<input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*">').attr('id', id);
+        const button = $('<button type="submit" class="nafcorp-store-btn is-primary"></button>').text(storeString('order_code_check', 'Show my order'));
+        row.append(input, button);
+        const note = $('<p class="nafcorp-order-note" role="status"></p>');
+        box.append(row, note);
+        if (c && c.test) {
+            input.prop('disabled', true);
+            button.prop('disabled', true);
+            note.text(storeString('order_code_test', 'Test chat: no code email is sent.'));
+            return box;
+        }
+        box.on('submit', function(e) {
+            e.preventDefault();
+            const code = String(input.val() || '').replace(/\D/g, '');
+            if (code.length !== 6) {
+                note.text(storeString('order_code_short', 'The code has 6 digits.'));
+                input.trigger('focus');
+                return;
+            }
+            button.prop('disabled', true);
+            postChatAjax({ action: 'nafcorp_order_code', code: code })
+                .done(function(res) {
+                    if (!res || !res.success) {
+                        button.prop('disabled', false);
+                        note.text((res && res.data && res.data.error) || storeString('appt_failed', 'Something went wrong. Please try again in the chat.'));
+                        return;
+                    }
+                    box.remove();
+                    if (res.data.message) addMessage(res.data.message, 'bot');
+                    if (res.data.order) chatBox.append(orderCard(res.data.order));
+                    chatBox.animate({ scrollTop: chatBox.prop('scrollHeight') }, 300);
+                })
+                .fail(function(xhr) {
+                    const err = xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.error;
+                    const locked = xhr && xhr.responseJSON && xhr.responseJSON.data && /^(locked|expired|gone)$/.test(String(xhr.responseJSON.data.code || ''));
+                    button.prop('disabled', !!locked);
+                    input.prop('disabled', !!locked);
+                    note.text(err || storeString('appt_failed', 'Something went wrong. Please try again in the chat.'));
+                });
+        });
+        return box;
+    }
+
     function renderStoreExtras(data) {
         if (!data) return;
         let added = false;
+
+        if (data.order && data.order.number) {
+            chatBox.append(orderCard(data.order));
+            added = true;
+        }
+        if (data.order_code && (data.order_code.ask || data.order_code.test)) {
+            chatBox.append(orderCodeBox(data.order_code));
+            added = true;
+        }
 
         if (Array.isArray(data.products) && data.products.length) {
             const list = $('<div class="nafcorp-store-list" role="list"></div>')

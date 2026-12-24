@@ -929,6 +929,7 @@ if ( ! function_exists( 'nafcorp_channel_settings_filter' ) ) {
         $settings['visitor_capture_enabled'] = 0;
         $settings['enable_tts']              = 0;
         $settings['streaming']               = 0;
+        $settings['store_orders']            = 0;
         if ( isset( $settings['appointments'] ) && is_array( $settings['appointments'] ) ) {
             $settings['appointments']['enabled'] = false;
         }

@@ -1582,6 +1582,133 @@ body.nafcorp-chat-fullscreen .nafcorp-footer-controls {
     color: #b32d2e;
 }
 
+/* Order help: order card and code box */
+#nafcorp-chat-widget .nafcorp-order-card,
+#nafcorp-chat-widget .nafcorp-order-code {
+    flex: 0 0 auto;
+    align-self: flex-start;
+    width: 85%;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: 12px;
+    background: var(--nafcorp-bg-surface);
+    color: var(--nafcorp-text-primary);
+}
+
+#nafcorp-chat-widget .nafcorp-order-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+#nafcorp-chat-widget .nafcorp-order-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+#nafcorp-chat-widget .nafcorp-order-status {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--nafcorp-accent-subtle);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+#nafcorp-chat-widget .nafcorp-order-status.is-completed { background: rgba(30, 158, 90, 0.16); color: #1e9e5a; }
+#nafcorp-chat-widget .nafcorp-order-status.is-cancelled,
+#nafcorp-chat-widget .nafcorp-order-status.is-failed,
+#nafcorp-chat-widget .nafcorp-order-status.is-refunded { background: rgba(217, 47, 36, 0.14); color: #d92f24; }
+
+#nafcorp-chat-widget .nafcorp-order-date,
+#nafcorp-chat-widget .nafcorp-order-note {
+    margin: 4px 0 0;
+    color: var(--nafcorp-text-secondary);
+    font-size: 12px;
+}
+
+#nafcorp-chat-widget .nafcorp-order-items {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+}
+
+#nafcorp-chat-widget .nafcorp-order-items li {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 3px 0;
+}
+
+#nafcorp-chat-widget .nafcorp-order-qty,
+#nafcorp-chat-widget .nafcorp-order-more {
+    color: var(--nafcorp-text-secondary);
+}
+
+#nafcorp-chat-widget .nafcorp-order-total {
+    display: flex;
+    justify-content: space-between;
+    margin: 8px 0 0;
+    padding-top: 8px;
+    border-top: 1px solid var(--nafcorp-glass-border);
+    font-size: 13px;
+}
+
+#nafcorp-chat-widget .nafcorp-order-card .nafcorp-store-actions {
+    margin-top: 10px;
+}
+
+#nafcorp-chat-widget .nafcorp-order-code label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#nafcorp-chat-widget .nafcorp-order-code-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+#nafcorp-chat-widget .nafcorp-order-code input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: 8px;
+    background-color: var(--nafcorp-bg-elevated);
+    color: var(--nafcorp-text-primary);
+    font-size: 16px;
+    letter-spacing: 0.3em;
+}
+
+#nafcorp-chat-widget .nafcorp-order-code input:disabled,
+#nafcorp-chat-widget .nafcorp-order-code button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#nafcorp-chat-widget .nafcorp-order-code .nafcorp-store-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+#nafcorp-chat-widget.light-mode .nafcorp-order-card,
+#nafcorp-chat-widget.light-mode .nafcorp-order-code {
+    background: #fff;
+    border-color: rgba(0, 0, 0, 0.1);
+    color: #1d2327;
+}
+
+#nafcorp-chat-widget.light-mode .nafcorp-order-code input {
+    background: #fff;
+    border-color: rgba(0, 0, 0, 0.2);
+    color: #1d2327;
+}
+
 /* Appointments: free times, Confirm card, booking card */
 #nafcorp-chat-widget .nafcorp-appt-slots,
 #nafcorp-chat-widget .nafcorp-appt-confirm,

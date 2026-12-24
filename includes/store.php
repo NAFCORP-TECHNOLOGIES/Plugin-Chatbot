@@ -45,6 +45,7 @@ if ( ! function_exists( 'nafcorp_store_settings' ) ) {
             'add_to_cart'       => ! array_key_exists( 'store_add_to_cart', $settings ) || ! empty( $settings['store_add_to_cart'] ),
             'show_out_of_stock' => ! empty( $settings['store_show_out_of_stock'] ),
             'offers'            => nafcorp_store_normalize_offers( $settings['store_offers'] ?? array() ),
+            'orders'            => ! empty( $settings['store_orders'] ) && nafcorp_store_active(),
         );
     }
 }
@@ -130,8 +131,9 @@ if ( ! function_exists( 'nafcorp_store_tools' ) ) {
      * @return array
      */
     function nafcorp_store_tools( $store ) {
+        $orders = function_exists( 'nafcorp_orders_ready' ) && nafcorp_orders_ready( $store ) ? array( nafcorp_orders_tool() ) : array();
         if ( ! $store['ready'] ) {
-            return array();
+            return $orders;
         }
         $tools = array(
             array(
@@ -182,7 +184,7 @@ if ( ! function_exists( 'nafcorp_store_tools' ) ) {
                 ),
             );
         }
-        return $tools;
+        return array_merge( $tools, $orders );
     }
 }
 
@@ -194,8 +196,9 @@ if ( ! function_exists( 'nafcorp_store_prompt' ) ) {
      * @return string
      */
     function nafcorp_store_prompt( $store ) {
+        $orders = function_exists( 'nafcorp_orders_ready' ) && nafcorp_orders_ready( $store ) ? nafcorp_orders_prompt() : '';
         if ( ! $store['ready'] ) {
-            return '';
+            return $orders;
         }
         $lines = array(
             'STORE: This website is an online store. When the visitor asks for a product, a kind of product, a gift idea or a price range, call search_products. Put the price range in min_price and max_price (for "between 200 and 500": 200 and 500; for "under 50": null and 50).',
@@ -214,6 +217,9 @@ if ( ! function_exists( 'nafcorp_store_prompt' ) ) {
                 }
                 $lines[] = '- ' . $offer['id'] . ': "' . $offer['title'] . '", ' . $when . '.';
             }
+        }
+        if ( '' !== $orders ) {
+            $lines[] = $orders;
         }
         return implode( "\n", $lines );
     }
@@ -436,6 +442,7 @@ if ( ! function_exists( 'nafcorp_store_tool_allowed' ) ) {
             'search_products'  => 60,
             'compare_products' => 30,
             'share_offer'      => 20,
+            'order_status'     => 20,
         );
         if ( ! isset( $limits[ $name ] ) ) {
             return false;
@@ -480,6 +487,12 @@ if ( ! function_exists( 'nafcorp_store_run_tool' ) ) {
         // Appointment tools share the same loop.
         if ( function_exists( 'nafcorp_appt_is_tool' ) && nafcorp_appt_is_tool( $name ) ) {
             return nafcorp_appt_run_tool( $name, $args, nafcorp_appt_chat_context(), $extras );
+        }
+        if ( 'order_status' === $name ) {
+            if ( ! nafcorp_store_tool_allowed( $name ) ) {
+                return array( 'error' => 'Too many requests right now. Ask the visitor to try again later.' );
+            }
+            return nafcorp_orders_run_tool( $args, $store, $extras );
         }
         if ( ! $store['ready'] ) {
             return array( 'error' => 'The store is not available.' );

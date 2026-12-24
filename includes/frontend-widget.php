@@ -392,6 +392,17 @@ if ( ! function_exists( 'nafcorp_widget_strings' ) ) {
             /* translators: %s: the last day of the offer. */
             'ends_on'               => __( 'Ends %s', 'plug-chatbot' ),
             'products'              => __( 'Products', 'plug-chatbot' ),
+            /* translators: %s: order number. */
+            'order_n'               => __( 'Order %s', 'plug-chatbot' ),
+            /* translators: %s: how many more items. */
+            'order_more'            => __( '+ %s more', 'plug-chatbot' ),
+            'order_total'           => __( 'Total', 'plug-chatbot' ),
+            'track_order'           => __( 'Track order', 'plug-chatbot' ),
+            'view_order'            => __( 'View order', 'plug-chatbot' ),
+            'order_code_label'      => __( 'Enter the 6-digit code from the email', 'plug-chatbot' ),
+            'order_code_check'      => __( 'Show my order', 'plug-chatbot' ),
+            'order_code_short'      => __( 'The code has 6 digits.', 'plug-chatbot' ),
+            'order_code_test'       => __( 'Test chat: no code email is sent.', 'plug-chatbot' ),
             'appt_free_times'       => __( 'Free times', 'plug-chatbot' ),
             /* translators: %s: time zone, like "Dhaka time". */
             'appt_times_in'         => __( 'Times in %s', 'plug-chatbot' ),

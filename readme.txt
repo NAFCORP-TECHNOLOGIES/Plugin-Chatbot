@@ -37,6 +37,7 @@ Current capabilities include:
 * Learn from your own pages and posts, and from other websites or sitemaps you add
 * Visitor ratings, suggested next questions, light or dark chat window, 14 visitor languages and answers shown while they are written
 * Optional PluginChatBot AI, to use the chatbot without an OpenAI key
+* WooCommerce order status in the chat, with an email code check and Track order
 * Integrations page: send leads to your own HubSpot account as contacts, with the chat as a note
 * WhatsApp, Messenger and Instagram: the chatbot answers messages to your business on these apps (with your own Meta app), and your team can reply from Conversations
 
@@ -74,6 +75,7 @@ OpenAI may receive:
 * When lead scoring is on: the newest messages of a chat that has a lead, to note the budget, timeline and need the visitor mentioned (sent with `store` off)
 * When visitor memory is on and the visitor agreed: the newest chat messages, to note the visitor's name, preferred contact and what they asked about (sent with `store` off)
 * When the Store step is on: product names and prices from your WooCommerce store that match the visitor's question (links, images and stock data stay on your site)
+* When order help is on: only that a code was emailed or an order card is shown (never the code, address, phone or payment details)
 * Notes you type in "Write a Knowledge Page", to draft the page (sent with `store` off)
 * When appointments are on: your services and opening hours, the free times found for the visitor, and the name, email, phone and note the visitor gives to book
 
@@ -163,11 +165,8 @@ When "Save conversations and leads" is on (the default for new installs), the pl
 * Upload, use, stop using, list, and delete business files without exposing storage IDs
 * Enable uploaded-file answers and file analysis separately for each provider
 * Preview the real Plug ChatBot widget style, AI name, welcome message, brand colour, voice status, and widget position before saving
-* Review human-readable completed conversations
-* Configure one or more team email recipients
 * Route chats that need a person, and tickets, to departments and to the team member with the fewest open chats, with out of office and a department filter (off until you turn it on)
 * Give team members the Chat agent role so they can answer chats, tickets and appointments without managing the site or the chatbot's settings
-* Use capability checks and nonces for administrator settings and AJAX actions
 
 == Installation ==
 
@@ -244,6 +243,7 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 
 = 2.2.0 =
 
+* Order help (off until you turn it on in AI Builder, Store): customers ask where their order is and see its status, items, total and Track order link in the chat. Logged-in customers see their own orders; anyone else types a 6-digit code emailed to the order's email address. Not on WhatsApp, Messenger or Instagram.
 * Shopping in the chat: with a WooCommerce store, the Dashboard shows how many product cards the chatbot showed, how many were opened and added to the cart, offers shown and codes copied, and the CSV export includes them.
 * Ticket routing (off until you turn it on in Settings, Ticket routing): departments found from the visitor's words, automatic assignment to the team member with the fewest open chats with a limit per person, out of office with a back-on date, a department filter in Conversations and Tickets, and an auto-assigned note in the chat.
 * Team member role: a Chat agent role for team members who answer chats, tickets and appointments without administrator access. Chat agents open Conversations after logging in and do not see deleting, exports, Settings, the AI Builder, Analytics or Leads.
