@@ -193,14 +193,16 @@ if ( ! function_exists( 'nafcorp_notify_lead' ) ) {
         if ( ! $lead ) {
             return;
         }
-        $who   = '' !== (string) $lead['name'] ? (string) $lead['name'] : (string) $lead['email'];
+        $who   = '' !== (string) $lead['name'] ? (string) $lead['name'] : ( '' !== (string) $lead['email'] ? (string) $lead['email'] : (string) $lead['phone'] );
         $lines = array(
             /* translators: %s: chatbot name. */
             sprintf( __( 'Your chatbot %s captured a new lead.', 'plug-chatbot' ), nafcorp_notify_bot() ),
             '',
-            /* translators: %s: name. */
-            sprintf( __( 'Name: %s', 'plug-chatbot' ), $lead['name'] ),
         );
+        if ( '' !== (string) $lead['name'] ) {
+            /* translators: %s: name. */
+            $lines[] = sprintf( __( 'Name: %s', 'plug-chatbot' ), $lead['name'] );
+        }
         if ( '' !== (string) $lead['email'] ) {
             /* translators: %s: email address. */
             $lines[] = sprintf( __( 'Email: %s', 'plug-chatbot' ), $lead['email'] );

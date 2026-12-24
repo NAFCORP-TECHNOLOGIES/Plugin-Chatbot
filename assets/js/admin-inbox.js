@@ -195,7 +195,7 @@
 	var baseTitle = document.title;
 	var waitSince = cfg.waitingSince || '';
 	var alertsBtn = document.querySelector( '[data-inbox-alerts]' );
-	var canAlert = 'Notification' in window;
+	var canAlert = 'Notification' in window && false !== window.isSecureContext; // browsers allow alerts on https sites only.
 	function alertsOn() {
 		try {
 			return canAlert && 'granted' === window.Notification.permission && '1' === window.localStorage.getItem( 'nafcorpAlerts' );

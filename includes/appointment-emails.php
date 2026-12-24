@@ -108,6 +108,20 @@ if ( ! function_exists( 'nafcorp_appt_ics_fold' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_appt_ics_sequence' ) ) {
+    /**
+     * Calendar version number: seconds between booking and last change.
+     *
+     * @param array $row Booking.
+     * @return int
+     */
+    function nafcorp_appt_ics_sequence( $row ) {
+        $made    = isset( $row['created_at'] ) ? (int) strtotime( $row['created_at'] . ' UTC' ) : 0;
+        $changed = isset( $row['updated_at'] ) ? (int) strtotime( $row['updated_at'] . ' UTC' ) : 0;
+        return ( $made > 0 && $changed > $made ) ? min( $changed - $made, 2147483647 ) : 0;
+    }
+}
+
 if ( ! function_exists( 'nafcorp_appt_ics' ) ) {
     /**
      * A calendar file (.ics) for one booking.
@@ -130,6 +144,9 @@ if ( ! function_exists( 'nafcorp_appt_ics' ) ) {
             'METHOD:PUBLISH',
             'BEGIN:VEVENT',
             'UID:' . strtolower( (string) $row['ref'] ) . '@' . ( '' !== $host ? $host : 'localhost' ),
+            // A higher SEQUENCE tells calendars this is a newer copy of the same
+            // event (moved or cancelled), so it is updated, not added again.
+            'SEQUENCE:' . nafcorp_appt_ics_sequence( $row ),
             'DTSTAMP:' . gmdate( 'Ymd\THis\Z' ),
             'DTSTART:' . gmdate( 'Ymd\THis\Z', (int) $row['start_ts'] ),
             'DTEND:' . gmdate( 'Ymd\THis\Z', (int) $row['end_ts'] ),
@@ -280,9 +297,10 @@ if ( ! function_exists( 'nafcorp_appt_email_visitor' ) ) {
      * @param array  $row    Booking (fresh, from nafcorp_appt_get()).
      * @param string $kind   received | booked | accepted | declined | changed | cancelled | reminder.
      * @param string $by     team | visitor.
+     * @param bool   $was_booked Confirmed before: the calendar file is sent again, marked cancelled.
      * @return bool Sent.
      */
-    function nafcorp_appt_email_visitor( $row, $kind, $by = 'team' ) {
+    function nafcorp_appt_email_visitor( $row, $kind, $by = 'team', $was_booked = false ) {
         if ( ! $row || '' === (string) $row['email'] || ! is_email( $row['email'] ) ) {
             return false;
         }
@@ -371,6 +389,11 @@ if ( ! function_exists( 'nafcorp_appt_email_visitor' ) ) {
             $lines[] = sprintf( __( 'Google Calendar: %s', 'plug-chatbot' ), nafcorp_appt_google_url( $row ) );
             /* translators: %s: link. */
             $lines[] = sprintf( __( 'Apple, Outlook and others: %s', 'plug-chatbot' ), nafcorp_appt_manage_url( $row, 'nafcorp_appt_ics' ) );
+        } elseif ( $was_booked && 'cancelled' === $row['status'] ) {
+            // Same event, marked cancelled: opening it removes it from the calendar.
+            $ics     = nafcorp_appt_ics( $row );
+            $lines[] = '';
+            $lines[] = __( 'If you added it to your calendar, open the attached file to remove it.', 'plug-chatbot' );
         }
         if ( $live && ! empty( $a['visitor_changes'] ) ) {
             $lines[] = '';
@@ -505,8 +528,9 @@ if ( ! function_exists( 'nafcorp_appt_mail_on_status' ) ) {
      * @param int    $id     Booking.
      * @param string $action Action.
      * @param string $by     team | visitor.
+     * @param array  $old    Booking before the change.
      */
-    function nafcorp_appt_mail_on_status( $id, $action, $by = 'team' ) {
+    function nafcorp_appt_mail_on_status( $id, $action, $by = 'team', $old = array() ) {
         $map = array(
             'accept'  => 'accepted',
             'decline' => 'declined',
@@ -519,13 +543,13 @@ if ( ! function_exists( 'nafcorp_appt_mail_on_status' ) ) {
         if ( ! $row ) {
             return;
         }
-        nafcorp_appt_email_visitor( $row, $map[ $action ], $by );
+        nafcorp_appt_email_visitor( $row, $map[ $action ], $by, is_array( $old ) && 'confirmed' === ( $old['status'] ?? '' ) );
         if ( 'cancel' === $action && 'visitor' === $by ) {
             nafcorp_appt_email_team( $row, 'cancelled' );
         }
     }
 }
-add_action( 'nafcorp_appointment_status', 'nafcorp_appt_mail_on_status', 20, 3 );
+add_action( 'nafcorp_appointment_status', 'nafcorp_appt_mail_on_status', 20, 4 );
 
 if ( ! function_exists( 'nafcorp_appt_mail_on_moved' ) ) {
     /**
