@@ -788,11 +788,18 @@ jQuery(document).ready(function($) {
         return /^https?:\/\//i.test(String(url || '')) ? String(url) : '';
     }
 
-    function storeLink(label, url, primary) {
-        return $('<a class="nafcorp-store-btn" target="_blank" rel="noopener noreferrer"></a>')
+    // Shopping report: count a press on a card (no personal data).
+    function storeEvent(name) {
+        try { postChatAjax({ action: 'nafcorp_log_frontend_event', event_name: name }); } catch (e) { /* counting never blocks the shopper */ }
+    }
+
+    function storeLink(label, url, primary, eventName) {
+        const link = $('<a class="nafcorp-store-btn" target="_blank" rel="noopener noreferrer"></a>')
             .toggleClass('is-primary', !!primary)
             .attr('href', url)
             .text(label);
+        if (eventName) link.on('click', function() { storeEvent(eventName); });
+        return link;
     }
 
     function productCard(item) {
@@ -814,9 +821,9 @@ jQuery(document).ready(function($) {
         }
         const actions = $('<div class="nafcorp-store-actions"></div>');
         const url = storeHttps(item.url);
-        if (url) actions.append(storeLink(storeString('view', 'View'), url, false));
+        if (url) actions.append(storeLink(storeString('view', 'View'), url, false, 'product_open'));
         const cart = storeHttps(item.addToCartUrl);
-        if (cart) actions.append(storeLink(storeString('add_to_cart', 'Add to cart'), cart, true));
+        if (cart) actions.append(storeLink(storeString('add_to_cart', 'Add to cart'), cart, true, 'add_to_cart'));
         card.append(actions);
         return card;
     }
@@ -860,6 +867,7 @@ jQuery(document).ready(function($) {
             row.append($('<code class="nafcorp-store-code"></code>').text(offer.code));
             const copy = $('<button type="button" class="nafcorp-store-btn is-primary"></button>').text(storeString('copy_code', 'Copy code'));
             copy.on('click', function() {
+                if (!copy.data('counted')) { copy.data('counted', 1); storeEvent('offer_copy'); }
                 const done = function() { copy.text(storeString('copied', 'Copied')); };
                 if (navigator.clipboard && navigator.clipboard.writeText) {
                     navigator.clipboard.writeText(String(offer.code)).then(done, done);

@@ -410,6 +410,7 @@ if ( ! function_exists( 'nafcorp_dash_data' ) ) {
         // The funnel follows website visitors only (as in the app).
         $d['funnel_app'] = '' !== $channel && 'website' !== $channel;
         $d['funnel']     = $d['funnel_app'] ? array() : nafcorp_web_funnel( $p );
+        $d['shop']       = $d['funnel_app'] ? array() : nafcorp_dash_shop( $stats );
 
         $d['questions'] = (array) $wpdb->get_results(
             $wpdb->prepare(
@@ -961,6 +962,45 @@ if ( ! function_exists( 'nafcorp_app_funnel' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_dash_shop' ) ) {
+    /**
+     * Shopping in the chat: product cards shown, opened and added to the
+     * cart, plus offers and order questions. Empty when there is no store
+     * and nothing was counted. Website only.
+     *
+     * @param array $stats Daily counts summed for the period.
+     * @return array
+     */
+    function nafcorp_dash_shop( $stats ) {
+        $n    = static function ( $key ) use ( $stats ) {
+            return (int) ( $stats[ $key ] ?? 0 );
+        };
+        $keys = array( 'products_shown', 'product_cards', 'product_open', 'add_to_cart', 'offer_shown', 'offer_copy', 'order_answered', 'order_tracking' );
+        $sum  = 0;
+        foreach ( $keys as $key ) {
+            $sum += $n( $key );
+        }
+        $store = function_exists( 'nafcorp_store_settings' ) ? nafcorp_store_settings() : array( 'ready' => false );
+        if ( 0 === $sum && empty( $store['ready'] ) ) {
+            return array();
+        }
+        return array(
+            'funnel'  => array(
+                array( 'key' => 'product_cards', 'label' => __( 'Products shown', 'plug-chatbot' ), 'value' => $n( 'product_cards' ) ),
+                array( 'key' => 'product_open', 'label' => __( 'Opened', 'plug-chatbot' ), 'value' => $n( 'product_open' ) ),
+                array( 'key' => 'add_to_cart', 'label' => __( 'Add to cart', 'plug-chatbot' ), 'value' => $n( 'add_to_cart' ) ),
+            ),
+            'figures' => array(
+                array( __( 'Answers with products', 'plug-chatbot' ), $n( 'products_shown' ) ),
+                array( __( 'Offers shown', 'plug-chatbot' ), $n( 'offer_shown' ) ),
+                array( __( 'Offer codes copied', 'plug-chatbot' ), $n( 'offer_copy' ) ),
+                array( __( 'Orders looked up', 'plug-chatbot' ), $n( 'order_answered' ) ),
+                array( __( 'Track order pressed', 'plug-chatbot' ), $n( 'order_tracking' ) ),
+            ),
+        );
+    }
+}
+
 if ( ! function_exists( 'nafcorp_dash_weekdays' ) ) {
     function nafcorp_dash_weekdays() {
         global $wp_locale;
@@ -1309,6 +1349,21 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
                 <?php endif; ?>
             </section>
         </div>
+
+        <?php if ( $d['shop'] ) : ?>
+            <section class="nafcorp-ui-card nafcorp-ui-shop">
+                <?php nafcorp_app_card_head( 'cart', __( 'Shopping in the chat', 'plug-chatbot' ), $label . ' · ' . __( '% of the step before', 'plug-chatbot' ), '', '', 'green' ); ?>
+                <div class="nafcorp-ui-shop-grid">
+                    <div><?php nafcorp_app_funnel( $d['shop']['funnel'], __( 'When the chatbot shows products, how many visitors open them and add them to the cart will show here.', 'plug-chatbot' ) ); ?></div>
+                    <div class="nafcorp-in-figures">
+                        <?php foreach ( $d['shop']['figures'] as $fig ) : ?>
+                            <div><strong><?php echo esc_html( nafcorp_app_number( $fig[1] ) ); ?></strong><span><?php echo esc_html( $fig[0] ); ?></span></div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <p class="nafcorp-ui-shop-note"><?php esc_html_e( 'We only see the button press in the chat. The purchase itself happens in your store.', 'plug-chatbot' ); ?></p>
+            </section>
+        <?php endif; ?>
 
         <?php nafcorp_dash_section( __( 'What visitors need', 'plug-chatbot' ), __( 'Gaps to fill, and chats that needed your team', 'plug-chatbot' ) ); ?>
         <div class="nafcorp-ui-row is-wide">
@@ -1681,6 +1736,16 @@ if ( ! function_exists( 'nafcorp_app_handle_dashboard_csv' ) ) {
         $row( array( __( 'Returning visitors', 'plug-chatbot' ), $d['visitors_return'], '' ) );
         foreach ( $d['funnel'] as $step ) {
             $row( array( $step['label'], $step['value'], '' ) );
+        }
+        if ( $d['shop'] ) {
+            $row( array() );
+            $row( array( __( 'Shopping in the chat', 'plug-chatbot' ), __( 'This period', 'plug-chatbot' ) ) );
+            foreach ( $d['shop']['funnel'] as $step ) {
+                $row( array( $step['label'], $step['value'] ) );
+            }
+            foreach ( $d['shop']['figures'] as $fig ) {
+                $row( array( $fig[0], $fig[1] ) );
+            }
         }
         $row( array() );
         $row( array( __( 'Day', 'plug-chatbot' ), __( 'New visitors', 'plug-chatbot' ), __( 'Returning visitors', 'plug-chatbot' ) ) );

@@ -719,6 +719,15 @@ if ( ! defined( 'ABSPATH' ) ) {
             }
         }
 
+        // Shopping report: replies with product cards and offers shown (counts only).
+        if ( ! empty( $store_extras['products'] ) ) {
+            nafcorp_stat_bump( 'products_shown' );
+            nafcorp_stat_bump( 'product_cards', min( 6, count( (array) $store_extras['products'] ) ) );
+        }
+        if ( ! empty( $store_extras['offer'] ) ) {
+            nafcorp_stat_bump( 'offer_shown' );
+        }
+
         // Learn the lead's budget, timeline and need in the background.
         nafcorp_queue_lead_details();
         nafcorp_queue_memory_facts();

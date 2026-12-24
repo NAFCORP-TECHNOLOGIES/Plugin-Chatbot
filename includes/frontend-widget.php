@@ -227,6 +227,11 @@ if ( ! defined( 'ABSPATH' ) ) {
             'widget_load' => 'widget_load',
             'chat_opened' => 'widget_open',
             'widget_open' => 'widget_open',
+            // Shopping presses on the cards in the chat (counts only).
+            'product_open'   => 'product_open',
+            'add_to_cart'    => 'add_to_cart',
+            'offer_copy'     => 'offer_copy',
+            'order_tracking' => 'order_tracking',
         ];
 
         if ( isset( $map[ $event ] ) ) {

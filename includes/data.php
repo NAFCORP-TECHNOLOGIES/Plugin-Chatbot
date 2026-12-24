@@ -395,7 +395,7 @@ if ( ! function_exists( 'nafcorp_now' ) ) {
 
 if ( ! function_exists( 'nafcorp_stat_metrics' ) ) {
     function nafcorp_stat_metrics() {
-        return array( 'widget_load', 'widget_open', 'conversation', 'lead', 'message_visitor', 'message_ai', 'returning_visitor', 'new_visitor' );
+        return array( 'widget_load', 'widget_open', 'conversation', 'lead', 'message_visitor', 'message_ai', 'returning_visitor', 'new_visitor', 'products_shown', 'product_cards', 'product_open', 'add_to_cart', 'offer_shown', 'offer_copy', 'order_answered', 'order_tracking' );
     }
 }
 
@@ -895,13 +895,14 @@ if ( ! function_exists( 'nafcorp_record_widget_event' ) ) {
     /**
      * Count a widget event from the browser (no personal data stored).
      *
-     * @param string $event widget_load | widget_open.
+     * @param string $event widget_load | widget_open, or a shopping press:
+     *                      product_open | add_to_cart | offer_copy | order_tracking.
      * @return bool
      */
     function nafcorp_record_widget_event( $event ) {
         $event = sanitize_key( (string) $event );
 
-        if ( ! in_array( $event, array( 'widget_load', 'widget_open' ), true ) ) {
+        if ( ! in_array( $event, array( 'widget_load', 'widget_open', 'product_open', 'add_to_cart', 'offer_copy', 'order_tracking' ), true ) ) {
             return false;
         }
 
