@@ -1,72 +1,43 @@
-
 # Plug ChatBot
 Site: https://nafcorp.com.au/plugchatbot/
 
-Wordpress Download: https://wordpress.org/plugins/plug-chatbot/
+WordPress download: https://wordpress.org/plugins/plug-chatbot/
 
-Free AI chatbot for WordPress powered by OpenAI.
+A free AI chatbot for WordPress with OpenAI and Grok. Everything runs and is stored in your own WordPress site.
 
 ## Description
 
-Plug ChatBot is a free AI chatbot plugin for WordPress that helps website visitors get instant answers using your website’s real content.
+Plug ChatBot helps businesses answer common customer questions, guide visitors to the right service, and collect follow-up details when the team is not available.
 
-Powered by OpenAI, it can answer questions about your pages, services, policies, FAQs, and other site content in a natural, conversational way. Instead of showing generic chatbot replies, Plug ChatBot uses the information already available on your website to deliver more relevant and helpful responses.
+Connect OpenAI, Grok, or both, and choose which one writes the replies. You can also use the optional PluginChatBot AI to start without an OpenAI key.
 
-Whether you run a business website, online store, or service-based platform, Plug ChatBot helps improve customer support, visitor engagement, and lead capture from a single chat interface.
-
-The plugin also includes useful business features such as visitor detail collection, transcript emails, and support for CRM or external workflow integrations in the Pro version.
-
-This plugin connects to the OpenAI API to process and generate chatbot responses. By using this plugin, your website content and visitor questions are sent to OpenAI.
-
-Use of this service is subject to OpenAI’s Privacy Policy and Terms of Use.
+Visitor questions, and the business information you choose to share, are sent to the AI service you pick. See `readme.txt` (External services) for what is sent and the terms and privacy links of each service.
 
 ## Features
 
-- Free AI chatbot for WordPress powered by OpenAI
-- Answers questions using your website content
-- Searches pages, posts, policies, FAQs, and services
-- Natural, conversational responses for visitors
-- Lead capture for name, email, and phone
-- Admin email chat transcripts
-- Mobile-friendly and responsive chat interface
-- WooCommerce product awareness and catalog understanding (PRO)
-- CRM integration via webhook (PRO)
-- External workflow handling (PRO)
-- Tier-based usage and limit system
+- OpenAI and xAI Grok chat
+- Dashboard and Analytics: conversations, visitors, leads, funnel, top and unanswered questions, team performance, visitor ratings
+- Conversations inbox with live chat, notes, tags and saved replies
+- Leads list with lead score, filters and CSV export
+- Tickets: "Leave a message" and "Request a call" when your team is offline, with email replies
+- Appointments: visitors book a free time in the chat; you accept, move or cancel bookings on the Appointments page
+- AI Builder with templates, a Playground to test answers, and an Improve answers page
+- Learns from your own pages and posts, from other websites or sitemaps you add, and from business files
+- WooCommerce product answers
+- Optional visitor memory (with consent), visitor details capture and email copies of chats
+- Ratings, suggested next questions, light or dark chat window, 14 visitor languages, answers shown while they are written, optional voice replies
+- Personal data export and erase, and a full clean-up when the plugin is deleted
 
 ## Installation
 
-1. Download the file and create a ZIP
-2. Upload the plugin in your wordpress
-3. Activate the plugin from the Plugins menu in WordPress
-4. Go to **Plug ChatBot → Settings**
-5. Add your OpenAI API key and configure the available options
-6. Visit your website frontend to start using the chatbot
-
-## Usage
-
-Visitors can ask natural questions such as:
-
-- “What is your return policy?”
-- “Do you provide installation service?”
-- “Do you sell this product?”
-- “I want a quote or demo”
-- “I forgot my password”
-
-Plug ChatBot searches your website content and responds with relevant answers based on the information available on your site.
-
-If enabled, it can also collect visitor details and support workflows such as CRM submission or external automation handling.
+1. In WordPress go to **Plugins → Add New**, search for "Plug ChatBot" (or upload the ZIP file), and install it.
+2. Activate the plugin.
+3. Open **Plug ChatBot → AI Builder** and add your OpenAI or Grok key, or choose PluginChatBot AI.
+4. Visit your website to see the chat.
 
 ## Changelog
 
-### 1.0.0
-
-- Visitor capture
-- Email transcripts
-- Website content search
-- WooCommerce content search (PRO)
-- CRM webhook integration (PRO)
-
+See `readme.txt` for the full changelog.
 
 ## Contact Us
 support@nafcorp.com.au
@@ -74,10 +45,5 @@ support@nafcorp.com.au
 ## Technical
 Requires at least: 6.2
 Requires PHP: 7.4
-Tested up to: 6.9
-Stable tag: 1.0.0
-
-
-## License
-License: GPLv2 or later
-License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Tested up to: 7.2
+Stable tag: 2.2.0
