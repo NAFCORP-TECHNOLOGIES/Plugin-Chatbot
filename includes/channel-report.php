@@ -318,3 +318,170 @@ add_action(
         $wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE conversation_id IN ($placeholders)", array_merge( array( nafcorp_table( 'channel_out' ) ), $ids ) ) );
     }
 );
+
+/* ------------------------------------------------------------------ chat app leads */
+
+if ( ! function_exists( 'nafcorp_channel_contact_from_text' ) ) {
+    /**
+     * An email and/or phone number written in a chat message (as in the app).
+     *
+     * @param string $text Message.
+     * @return array{email: string, phone: string}
+     */
+    function nafcorp_channel_contact_from_text( $text ) {
+        $text  = substr( (string) $text, 0, 4000 );
+        $email = '';
+        $phone = '';
+        if ( preg_match( '/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,24}/i', $text, $m ) && is_email( $m[0] ) ) {
+            $email = substr( strtolower( sanitize_email( $m[0] ) ), 0, 180 );
+        }
+        if ( preg_match( '/(?:^|[^\w+])((?:\+|0)\d[\d\s().\-]{6,20}\d)(?!\w)/', $text, $m ) ) {
+            $digits = preg_replace( '/\D/', '', $m[1] );
+            if ( strlen( $digits ) >= 9 && strlen( $digits ) <= 15 ) {
+                $phone = substr( trim( preg_replace( '/\s+/', ' ', $m[1] ) ), 0, 40 );
+            }
+        }
+        return array( 'email' => $email, 'phone' => $phone );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_channel_lead_save' ) ) {
+    /**
+     * Save (or fill in) the lead of a WhatsApp, Messenger or Instagram chat:
+     * one lead per conversation, empty fields filled in later and never
+     * overwritten. Needs an email or a phone number. Returns the lead id.
+     *
+     * @param string $channel         whatsapp | messenger | instagram.
+     * @param int    $conversation_id Conversation.
+     * @param string $name            Name.
+     * @param string $email           Email.
+     * @param string $phone           Phone.
+     * @return int
+     */
+    function nafcorp_channel_lead_save( $channel, $conversation_id, $name, $email, $phone ) {
+        global $wpdb;
+        $channel         = sanitize_key( (string) $channel );
+        $conversation_id = (int) $conversation_id;
+        $name            = substr( sanitize_text_field( (string) $name ), 0, 191 );
+        $email           = sanitize_email( (string) $email );
+        $email           = is_email( $email ) ? substr( strtolower( $email ), 0, 191 ) : '';
+        $phone           = substr( sanitize_text_field( (string) $phone ), 0, 40 );
+        if ( ! isset( nafcorp_meta_channels()[ $channel ] ) || $conversation_id <= 0 || ( '' === $email && '' === $phone ) ) {
+            return 0;
+        }
+        if ( ( function_exists( 'nafcorp_is_playground' ) && nafcorp_is_playground() ) || ! nafcorp_saving_conversations() ) {
+            return 0;
+        }
+        $leads = nafcorp_table( 'leads' );
+        $now   = nafcorp_now();
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $lead = $wpdb->get_row( $wpdb->prepare( 'SELECT id, name, email, phone FROM %i WHERE conversation_id = %d LIMIT 1', $leads, $conversation_id ), ARRAY_A );
+
+        if ( $lead ) {
+            $fill = array();
+            foreach ( array( 'name' => $name, 'email' => $email, 'phone' => $phone ) as $key => $value ) {
+                if ( '' === trim( (string) $lead[ $key ] ) && '' !== $value ) {
+                    $fill[ $key ] = $value;
+                }
+            }
+            if ( ! $fill ) {
+                return (int) $lead['id'];
+            }
+            $fill['updated_at'] = $now;
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            $wpdb->update( $leads, $fill, array( 'id' => (int) $lead['id'] ) );
+            $lead_id = (int) $lead['id'];
+            $merged  = array_merge( $lead, $fill );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            $wpdb->query( $wpdb->prepare( 'UPDATE %i SET status = %s WHERE id = %d AND qualification = %s', $leads, nafcorp_lead_auto_status( $merged ), $lead_id, '' ) );
+            $new = false;
+        } else {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+            $wpdb->insert(
+                $leads,
+                array(
+                    'conversation_id' => $conversation_id,
+                    'name'            => $name,
+                    'email'           => $email,
+                    'phone'           => $phone,
+                    'source_url'      => '',
+                    'source'          => $channel,
+                    'capture_method'  => 'chat',
+                    'status'          => nafcorp_lead_auto_status( array( 'name' => $name, 'email' => $email, 'phone' => $phone ) ),
+                    'created_at'      => $now,
+                    'updated_at'      => $now,
+                ),
+                array( '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
+            );
+            $lead_id = (int) $wpdb->insert_id;
+            if ( $lead_id <= 0 ) {
+                return 0;
+            }
+            nafcorp_stat_bump( 'lead' );
+            $new = true;
+        }
+
+        // Put the details on the conversation, without overwriting.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $wpdb->query(
+            $wpdb->prepare(
+                "UPDATE %i SET lead_id = %d,
+                    visitor_name = IF(visitor_name = '', %s, visitor_name),
+                    visitor_email = IF(visitor_email = '', %s, visitor_email),
+                    visitor_phone = IF(visitor_phone = '', %s, visitor_phone)
+                 WHERE id = %d",
+                nafcorp_table( 'conversations' ),
+                $lead_id,
+                $name,
+                $email,
+                $phone,
+                $conversation_id
+            )
+        );
+        if ( function_exists( 'nafcorp_update_lead_score' ) ) {
+            nafcorp_update_lead_score( $lead_id ); // Also tells HubSpot.
+        }
+        if ( $new ) {
+            /** This action is documented in includes/data.php */
+            do_action( 'nafcorp_lead_created', $lead_id );
+        }
+        return $lead_id;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_channel_lead_from_message' ) ) {
+    /**
+     * After a chat app message: every WhatsApp chat is a lead (WhatsApp gives
+     * the name and phone); a Messenger or Instagram chat becomes one when
+     * the customer writes an email or phone number.
+     *
+     * @param string $channel Channel.
+     * @param string $contact Customer id on the channel (the phone on WhatsApp).
+     * @param string $name    Profile name, if the channel gives one.
+     * @param string $text    Message.
+     * @return int Lead id or 0.
+     */
+    function nafcorp_channel_lead_from_message( $channel, $contact, $name, $text ) {
+        $conversation_id = nafcorp_current_conversation_id( false );
+        if ( $conversation_id <= 0 ) {
+            return 0;
+        }
+        $found = nafcorp_channel_contact_from_text( $text );
+        $phone = $found['phone'];
+        if ( 'whatsapp' === $channel ) {
+            $digits = preg_replace( '/\D/', '', (string) $contact );
+            $phone  = '' !== $digits ? '+' . $digits : $phone;
+        }
+        return nafcorp_channel_lead_save( $channel, $conversation_id, $name, $found['email'], $phone );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_lead_source_now' ) ) {
+    /**
+     * The lead source for a lead saved now: the chat app, or 'website'.
+     */
+    function nafcorp_lead_source_now() {
+        $channel = function_exists( 'nafcorp_current_channel' ) ? nafcorp_current_channel() : '';
+        return isset( nafcorp_meta_channels()[ $channel ] ) ? $channel : 'website';
+    }
+}

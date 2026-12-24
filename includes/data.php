@@ -838,7 +838,7 @@ if ( ! function_exists( 'nafcorp_record_lead' ) ) {
                     'email'           => $email,
                     'phone'           => $phone,
                     'source_url'      => '' !== $source_url ? $source_url : nafcorp_current_source_url(),
-                    'source'          => 'website',
+                    'source'          => function_exists( 'nafcorp_lead_source_now' ) ? nafcorp_lead_source_now() : 'website',
                     'capture_method'  => nafcorp_lead_capture_method(),
                     'status'          => 'new',
                     'created_at'      => $now,

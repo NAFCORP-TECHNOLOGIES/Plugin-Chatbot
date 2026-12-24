@@ -74,7 +74,7 @@ if ( ! function_exists( 'nafcorp_leads_came_label' ) ) {
         if ( 'manual' === (string) $lead['source'] ) {
             return array( 'manual', $came_from['manual'] );
         }
-        $channel = $map[ (int) $lead['conversation_id'] ] ?? 'website';
+        $channel = $map[ (int) $lead['conversation_id'] ] ?? (string) $lead['source'];
         if ( 'website' !== $channel && function_exists( 'nafcorp_report_channels' ) && isset( nafcorp_report_channels()[ $channel ] ) ) {
             return array( $channel, nafcorp_report_channels()[ $channel ] );
         }

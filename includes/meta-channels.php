@@ -1087,6 +1087,10 @@ if ( ! function_exists( 'nafcorp_meta_handle' ) ) {
                     nafcorp_inbox_add_message( $conversation, 'system', sprintf( __( 'The reply was not delivered on %1$s. %2$s', 'plug-chatbot' ), nafcorp_channel_label( $channel ), $error ) );
                 }
             }
+            // The chat is a lead once there is a phone or email (WhatsApp: always).
+            if ( function_exists( 'nafcorp_channel_lead_from_message' ) ) {
+                nafcorp_channel_lead_from_message( $channel, (string) $row['contact'], (string) $row['name'], 'other' === $row['kind'] ? '' : $text );
+            }
         } finally {
             nafcorp_channel_end( $saved );
         }
