@@ -87,6 +87,10 @@ if ( ! function_exists( 'nafcorp_inbox_where' ) ) {
             $where[]  = 'channel = %s';
             $values[] = $filters['channel'];
         }
+        if ( ! empty( $filters['department'] ) && function_exists( 'nafcorp_routing_departments' ) && isset( nafcorp_routing_departments()[ $filters['department'] ] ) ) {
+            $where[]  = 'department = %s';
+            $values[] = $filters['department'];
+        }
         if ( ! empty( $filters['agent'] ) ) {
             $where[]  = 'assignee_id = %d';
             $values[] = absint( $filters['agent'] );
@@ -314,7 +318,12 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
             'tag'      => isset( $_GET['tag'] ) ? absint( $_GET['tag'] ) : 0,
             'agent'    => isset( $_GET['agent'] ) ? absint( $_GET['agent'] ) : 0,
             'channel'  => isset( $_GET['channel'] ) ? sanitize_key( wp_unslash( $_GET['channel'] ) ) : '',
+            'department' => isset( $_GET['department'] ) ? sanitize_key( wp_unslash( $_GET['department'] ) ) : '',
         );
+        $departments = function_exists( 'nafcorp_routing_departments' ) ? nafcorp_routing_departments() : array();
+        if ( ! isset( $departments[ $filters['department'] ] ) ) {
+            $filters['department'] = '';
+        }
         $page    = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
         $current = isset( $_GET['conversation'] ) ? absint( $_GET['conversation'] ) : 0;
         $view    = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : 'all';
@@ -370,13 +379,14 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
             'tag'      => $filters['tag'],
             'agent'    => $filters['agent'],
             'channel'  => $filters['channel'],
+            'department' => $filters['department'],
         );
         $return    = nafcorp_inbox_url( array_merge( $base_args, array( 'paged' => $page > 1 ? $page : 0, 'conversation' => $current ) ) );
         $counts    = array(
             'waiting' => nafcorp_inbox_count( 'waiting' ),
             'mine'    => nafcorp_inbox_count( 'mine' ),
         );
-        $filtered  = $filters['priority'] || $filters['tag'] || $filters['agent'] || $filters['channel'];
+        $filtered  = $filters['priority'] || $filters['tag'] || $filters['agent'] || $filters['channel'] || $filters['department'];
         $members   = nafcorp_inbox_team_members();
 
         // Tags on the listed conversations, in one query.
@@ -410,6 +420,9 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                 'summary_limit'  => array( 'error', __( 'You have made 20 AI summaries today. Try again tomorrow.', 'plug-chatbot' ) ),
                 'summary_failed' => array( 'error', __( 'Your AI service could not write the summary. Check the AI on the Settings page, then try again.', 'plug-chatbot' ) ),
                 'invalid'        => array( 'error', __( 'Please check what you entered and try again.', 'plug-chatbot' ) ),
+                'away'           => array( 'success', __( 'You are out of office. Your open chats moved to the rest of the team.', 'plug-chatbot' ) ),
+                'back'           => array( 'success', __( 'Welcome back. You get new chats again.', 'plug-chatbot' ) ),
+                'routing_date'   => array( 'error', __( 'Pick a back-on date after today and within a year.', 'plug-chatbot' ) ),
             )
         );
         ?>
@@ -421,6 +434,9 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                         <p><?php esc_html_e( 'Every chat in one inbox', 'plug-chatbot' ); ?></p>
                     </div>
                     <div class="nafcorp-ib-updated">
+                        <?php if ( function_exists( 'nafcorp_routing_render_away' ) ) : ?>
+                            <?php nafcorp_routing_render_away(); ?>
+                        <?php endif; ?>
                         <button type="button" class="nafcorp-ib-icon-btn nafcorp-ib-alerts" data-inbox-alerts hidden aria-pressed="false" title="<?php esc_attr_e( 'Desktop alerts: Off', 'plug-chatbot' ); ?>">
                             <?php echo wp_kses( nafcorp_app_icon( 'bell', 15 ), nafcorp_kses_ui_allowed() ); ?>
                             <span class="screen-reader-text" data-inbox-alerts-label><?php esc_html_e( 'Desktop alerts: Off', 'plug-chatbot' ); ?></span>
@@ -475,6 +491,15 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                                     <option value="<?php echo (int) $tag['id']; ?>" <?php selected( $filters['tag'], (int) $tag['id'] ); ?>><?php echo esc_html( $tag['name'] ); ?></option>
                                 <?php endforeach; ?>
                             </select>
+                            <?php if ( $departments ) : ?>
+                                <label for="nafcorp-conv-department"><?php esc_html_e( 'Department', 'plug-chatbot' ); ?></label>
+                                <select id="nafcorp-conv-department" name="department" data-autosubmit>
+                                    <option value=""><?php esc_html_e( 'All departments', 'plug-chatbot' ); ?></option>
+                                    <?php foreach ( $departments as $dkey => $dname ) : ?>
+                                        <option value="<?php echo esc_attr( $dkey ); ?>" <?php selected( $filters['department'], $dkey ); ?>><?php echo esc_html( $dname ); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            <?php endif; ?>
                             <label for="nafcorp-conv-agent"><?php esc_html_e( 'Assigned to', 'plug-chatbot' ); ?></label>
                             <select id="nafcorp-conv-agent" name="agent" data-autosubmit>
                                 <option value="0"><?php esc_html_e( 'Anyone', 'plug-chatbot' ); ?></option>
@@ -829,6 +854,21 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
                         <noscript><button type="submit" class="nafcorp-ib-btn"><?php esc_html_e( 'Save', 'plug-chatbot' ); ?></button></noscript>
                     </form>
                 </div>
+                <?php $departments = function_exists( 'nafcorp_routing_departments' ) ? nafcorp_routing_departments() : array(); ?>
+                <?php if ( $departments ) : ?>
+                    <div class="nafcorp-ib-section">
+                        <?php nafcorp_inbox_action_form( 'department', $conv_id, $return, 'nafcorp-ib-select-form' ); ?>
+                            <label class="nafcorp-ib-label" for="nafcorp-department"><?php esc_html_e( 'Department', 'plug-chatbot' ); ?></label>
+                            <select id="nafcorp-department" name="department" data-autosubmit>
+                                <option value=""><?php esc_html_e( 'No department', 'plug-chatbot' ); ?></option>
+                                <?php foreach ( $departments as $dkey => $dname ) : ?>
+                                    <option value="<?php echo esc_attr( $dkey ); ?>" <?php selected( (string) ( $conversation['department'] ?? '' ), $dkey ); ?>><?php echo esc_html( $dname ); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <noscript><button type="submit" class="nafcorp-ib-btn"><?php esc_html_e( 'Save', 'plug-chatbot' ); ?></button></noscript>
+                        </form>
+                    </div>
+                <?php endif; ?>
                 <div class="nafcorp-ib-section">
                     <?php nafcorp_inbox_action_form( 'priority', $conv_id, $return, 'nafcorp-ib-select-form' ); ?>
                         <label class="nafcorp-ib-label" for="nafcorp-priority"><?php esc_html_e( 'Priority', 'plug-chatbot' ); ?></label>
@@ -862,7 +902,7 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
                         <?php foreach ( $notes as $note ) : ?>
                             <li>
                                 <div class="nafcorp-ib-note-top">
-                                    <strong><?php echo esc_html( $members[ (int) $note['user_id'] ] ?? nafcorp_inbox_agent_name( (int) $note['user_id'] ) ); ?></strong>
+                                    <strong><?php echo esc_html( 0 === (int) $note['user_id'] ? __( 'Automatic routing', 'plug-chatbot' ) : ( $members[ (int) $note['user_id'] ] ?? nafcorp_inbox_agent_name( (int) $note['user_id'] ) ) ); ?></strong>
                                     <time><?php echo esc_html( nafcorp_app_ago( $note['created_at'] ) ); ?></time>
                                     <?php nafcorp_inbox_action_form( 'delete_note', $conv_id, $notes_return, 'nafcorp-ui-inline-form', __( 'Delete this note?', 'plug-chatbot' ) ); ?>
                                         <input type="hidden" name="note_id" value="<?php echo (int) $note['id']; ?>">
@@ -1054,6 +1094,8 @@ if ( ! function_exists( 'nafcorp_inbox_run_action' ) ) {
                 return array( 'notice' => nafcorp_inbox_assign( $conversation_id, absint( $post['assignee_id'] ?? 0 ) ) ? 'saved' : 'invalid' );
             case 'priority':
                 return array( 'notice' => nafcorp_inbox_set_priority( $conversation_id, $text( 'priority' ) ) ? 'saved' : 'invalid' );
+            case 'department':
+                return array( 'notice' => function_exists( 'nafcorp_routing_set_department' ) && nafcorp_routing_set_department( $conversation_id, $text( 'department' ) ) ? 'saved' : 'invalid' );
             case 'reply':
                 $result = nafcorp_inbox_agent_reply( $conversation_id, $user_id, $text( 'body', true ) );
                 return is_wp_error( $result ) ? array( 'notice' => 'invalid', 'error' => $result->get_error_message() ) : array( 'notice' => 'replied', 'message_id' => $result );
@@ -1100,6 +1142,7 @@ if ( ! function_exists( 'nafcorp_inbox_action_fields' ) ) {
             $source,
             array(
                 'priority'    => 'key',
+                'department'  => 'key',
                 'body'        => 'textarea',
                 'assignee_id' => 'int',
                 'note_id'     => 'int',

@@ -65,6 +65,7 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/trash.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/csat-channels.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/appointment-emails.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/notifications.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/routing.php';
 
 if ( is_admin() ) {
     require_once plugin_dir_path( __FILE__ ) . 'includes/admin/app-pages.php';

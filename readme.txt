@@ -165,6 +165,7 @@ When "Save conversations and leads" is on (the default for new installs), the pl
 * Preview the real Plug ChatBot widget style, AI name, welcome message, brand colour, voice status, and widget position before saving
 * Review human-readable completed conversations
 * Configure one or more team email recipients
+* Route chats that need a person, and tickets, to departments and to the team member with the fewest open chats, with out of office and a department filter (off until you turn it on)
 * Give team members the Chat agent role so they can answer chats, tickets and appointments without managing the site or the chatbot's settings
 * Preserve existing settings during the 2.1.0 upgrade
 * Use capability checks and nonces for administrator settings and AJAX actions
@@ -232,6 +233,10 @@ Yes. Messages and configured instructions are sent to the active AI provider. Bu
 
 Yes. The plugin adds a Chat agent role. Add a user under Users > Add New with that role (or see Email & logs, Email Copies, Team members). Chat agents see only Conversations, Tickets and Appointments, where they can reply, add notes and tags, assign and close chats, and handle tickets and bookings. Deleting, CSV downloads, saved reply and tag management, Settings, the AI Builder, Analytics, Leads and the rest of the site stay with administrators. Uninstalling the plugin removes the role; those users keep their account with no role until you give them another one.
 
+= How does ticket routing work? =
+
+Turn it on in Settings, Ticket routing. Add departments with the words visitors use (for example Sales: price, quote) and the people who answer them. When a visitor asks for a person or leaves a ticket, the chat goes to the department whose words appear most in the visitor's messages (or your default department) and to the available person there with the fewest open chats, up to the limit you set. A private note in the chat says who it went to. Team members can set themselves out of office with a back-on date on the Conversations page; their open chats move to the rest of the team. Chats nobody can take yet are checked again every 5 minutes by a WordPress cron job that runs only while routing is on. No AI is used for this and nothing is sent to another service.
+
 = Can I store conversations in WordPress? =
 
 Yes. New installs save conversations and leads in WordPress so the Dashboard, Conversations and Leads pages work. You can turn this off on the Email & logs page.
@@ -240,6 +245,7 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 
 = 2.2.0 =
 
+* Ticket routing (off until you turn it on in Settings, Ticket routing): departments found from the visitor's words, automatic assignment to the team member with the fewest open chats with a limit per person, out of office with a back-on date, a department filter in Conversations and Tickets, and an auto-assigned note in the chat.
 * Team member role: a Chat agent role for team members who answer chats, tickets and appointments without administrator access. Chat agents open Conversations after logging in and do not see deleting, exports, Settings, the AI Builder, Analytics or Leads.
 * Team notifications (off until you turn them on in Email & logs, Email Copies): emails for new leads, visitors asking for a person, chats assigned to you and Bad ratings, and a weekly summary. The Conversations menu shows how many chats are waiting, the page title shows the count, and each team member can turn on desktop alerts on the Conversations page.
 * Appointment emails (off until you turn them on in AI Builder, Appointments): the visitor gets an email when a booking is received, accepted, declined, changed or cancelled, and a reminder before the time, each with Add to calendar and a change or cancel link; the team gets an email when a visitor books, changes or cancels. The chatbot no longer mentions an email link when these emails are off.

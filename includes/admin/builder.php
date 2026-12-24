@@ -1832,6 +1832,7 @@ if ( ! function_exists( 'nafcorp_app_render_site_settings' ) ) {
             'limits' => array( 'alertCircle', __( 'Limits', 'plug-chatbot' ) ),
             'replies' => array( 'messageCircle', __( 'Saved replies', 'plug-chatbot' ) ),
             'tags'    => array( 'tag', __( 'Conversation tags', 'plug-chatbot' ) ),
+            'routing' => array( 'users', __( 'Ticket routing', 'plug-chatbot' ) ),
         );
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only tab choice.
         $tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'ai';
@@ -1850,6 +1851,7 @@ if ( ! function_exists( 'nafcorp_app_render_site_settings' ) ) {
                 'tag_saved'      => array( 'success', __( 'Tag saved.', 'plug-chatbot' ) ),
                 'tag_deleted'    => array( 'success', __( 'Tag deleted.', 'plug-chatbot' ) ),
                 'invalid'        => array( 'error', nafcorp_inbox_settings_error() ),
+                'routing_date'   => array( 'error', __( 'Routing saved, but an out-of-office date was not: pick a date after today and within a year.', 'plug-chatbot' ) ),
             )
         );
         ?>
@@ -1874,6 +1876,8 @@ if ( ! function_exists( 'nafcorp_app_render_site_settings' ) ) {
                     <?php nafcorp_inbox_render_replies_settings(); ?>
                 <?php elseif ( 'tags' === $tab ) : ?>
                     <?php nafcorp_inbox_render_tags_settings(); ?>
+                <?php elseif ( 'routing' === $tab ) : ?>
+                    <?php nafcorp_routing_render_settings(); ?>
                 <?php else : ?>
                     <form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
                         <input type="hidden" name="action" value="nafcorp_site_settings_save">

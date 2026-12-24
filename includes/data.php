@@ -99,6 +99,7 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 rating_agent bigint(20) unsigned NOT NULL DEFAULT 0,
                 template_id varchar(20) NOT NULL DEFAULT '',
                 handoff_at datetime DEFAULT NULL,
+                department varchar(20) NOT NULL DEFAULT '',
                 PRIMARY KEY  (id),
                 KEY visitor_key (visitor_key),
                 KEY handled_status (handled_by, status, last_message_at),
@@ -112,7 +113,8 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 KEY legacy_log_id (legacy_log_id),
                 KEY rating_rated (rating, rated_at),
                 KEY template_created (template_id, created_at),
-                KEY handoff_at (handoff_at)
+                KEY handoff_at (handoff_at),
+                KEY department_status (department, status, last_message_at)
             ) {$charset};",
             "CREATE TABLE {$messages} (
                 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,

@@ -328,6 +328,12 @@ if ( ! function_exists( 'nafcorp_ticket_create' ) ) {
         }
         nafcorp_ticket_send_received_email( $t );
         nafcorp_ticket_notify_team( $id, $t );
+        /**
+         * A visitor left a ticket (ticket routing).
+         *
+         * @param int $id Conversation.
+         */
+        do_action( 'nafcorp_ticket_created', $id );
 
         return array( 'conversation' => $id, 'message' => nafcorp_ticket_thanks( $t ), 'duplicate' => false );
     }

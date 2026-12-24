@@ -23,11 +23,14 @@ if ( ! function_exists( 'nafcorp_tickets_filters' ) ) {
         };
         $tab      = sanitize_key( $get( 'tab' ) );
         $priority = sanitize_key( $get( 'priority' ) );
+        $dept     = sanitize_key( $get( 'department' ) );
+        $depts    = function_exists( 'nafcorp_routing_departments' ) ? nafcorp_routing_departments() : array();
         return array(
             'tab'      => in_array( $tab, array( 'open', 'replied', 'closed' ), true ) ? $tab : 'open',
             's'        => substr( sanitize_text_field( $get( 's' ) ), 0, 100 ),
             'mine'     => '1' === $get( 'mine' ) ? '1' : '',
             'priority' => isset( nafcorp_inbox_priorities()[ $priority ] ) ? $priority : '',
+            'department' => isset( $depts[ $dept ] ) ? $dept : '',
         );
     }
 }
@@ -42,6 +45,7 @@ if ( ! function_exists( 'nafcorp_tickets_fields' ) ) {
             's'        => 'text',
             'mine'     => 'flag',
             'priority' => 'key',
+            'department' => 'key',
         );
     }
 }
@@ -85,6 +89,10 @@ if ( ! function_exists( 'nafcorp_tickets_where' ) ) {
         if ( '' !== $f['priority'] ) {
             $where[]  = 'priority = %s';
             $values[] = $f['priority'];
+        }
+        if ( '' !== ( $f['department'] ?? '' ) ) {
+            $where[]  = 'department = %s';
+            $values[] = $f['department'];
         }
         return array( implode( ' AND ', $where ), $values );
     }
@@ -197,6 +205,16 @@ if ( ! function_exists( 'nafcorp_app_render_tickets' ) ) {
                             <option value="<?php echo esc_attr( $key ); ?>" <?php selected( $key, $f['priority'] ); ?>><?php echo esc_html( $label ); ?></option>
                         <?php endforeach; ?>
                     </select>
+                    <?php $tk_depts = function_exists( 'nafcorp_routing_departments' ) ? nafcorp_routing_departments() : array(); ?>
+                    <?php if ( $tk_depts ) : ?>
+                        <label class="screen-reader-text" for="nafcorp-tk-department"><?php esc_html_e( 'Department', 'plug-chatbot' ); ?></label>
+                        <select id="nafcorp-tk-department" name="department">
+                            <option value=""><?php esc_html_e( 'All departments', 'plug-chatbot' ); ?></option>
+                            <?php foreach ( $tk_depts as $dkey => $dname ) : ?>
+                                <option value="<?php echo esc_attr( $dkey ); ?>" <?php selected( $dkey, $f['department'] ); ?>><?php echo esc_html( $dname ); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    <?php endif; ?>
                     <noscript><button type="submit" class="nafcorp-ui-btn"><?php esc_html_e( 'Filter', 'plug-chatbot' ); ?></button></noscript>
                 </form>
             </div>
@@ -205,7 +223,7 @@ if ( ! function_exists( 'nafcorp_app_render_tickets' ) ) {
                 <section class="nafcorp-tk-list" aria-label="<?php esc_attr_e( 'Tickets', 'plug-chatbot' ); ?>">
                     <?php if ( ! $tickets ) : ?>
                         <div class="nafcorp-ui-empty">
-                            <strong><?php echo esc_html( '' !== $f['s'] || $f['mine'] || $f['priority'] ? __( 'No tickets match your filters', 'plug-chatbot' ) : __( 'No tickets here', 'plug-chatbot' ) ); ?></strong>
+                            <strong><?php echo esc_html( '' !== $f['s'] || $f['mine'] || $f['priority'] || $f['department'] ? __( 'No tickets match your filters', 'plug-chatbot' ) : __( 'No tickets here', 'plug-chatbot' ) ); ?></strong>
                             <?php esc_html_e( 'Messages visitors leave while your team is offline, and call requests, show here.', 'plug-chatbot' ); ?>
                         </div>
                     <?php else : ?>
@@ -320,6 +338,10 @@ if ( ! function_exists( 'nafcorp_tickets_render_detail' ) ) {
                         <span class="nafcorp-tk-pill is-call"><?php esc_html_e( 'Call request', 'plug-chatbot' ); ?></span>
                     <?php else : ?>
                         <span class="nafcorp-tk-pill"><?php esc_html_e( 'Message left while chat was closed', 'plug-chatbot' ); ?></span>
+                    <?php endif; ?>
+                    <?php $tk_dept = function_exists( 'nafcorp_routing_departments' ) ? ( nafcorp_routing_departments()[ (string) ( $t['department'] ?? '' ) ] ?? '' ) : ''; ?>
+                    <?php if ( '' !== $tk_dept ) : ?>
+                        <span class="nafcorp-tk-pill is-dept"><?php echo esc_html( $tk_dept ); ?></span>
                     <?php endif; ?>
                     <span class="nafcorp-tk-muted"><?php echo esc_html( nafcorp_app_when( $ticket_msg ? $ticket_msg['created_at'] : $t['created_at'] ) ); ?></span>
                 </p>

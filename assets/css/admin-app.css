@@ -8325,3 +8325,35 @@ a.nafcorp-in-next:hover, a.nafcorp-in-next:focus { color: var(--nafcorp-ui-ink);
 	.nafcorp-rd-table td { padding: 0; border: 0; }
 	.nafcorp-rd-actions { justify-content: flex-start; }
 }
+
+/* Ticket routing: your out-of-office switch in the Conversations list head. */
+.nafcorp-ib-away { position: relative; }
+.nafcorp-ib-away > summary { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: 1px solid var(--nafcorp-ui-border, #dcdcde); border-radius: 999px; cursor: pointer; list-style: none; font-size: 11px; color: #1d2327; background: #fff; }
+.nafcorp-ib-away > summary::-webkit-details-marker { display: none; }
+.nafcorp-ib-away > summary i { width: 7px; height: 7px; border-radius: 50%; background: #00a32a; }
+.nafcorp-ib-away.is-away > summary { background: #fcf9e8; border-color: #dba617; }
+.nafcorp-ib-away.is-away > summary i { background: #dba617; }
+.nafcorp-ib-away form { position: absolute; z-index: 20; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); width: 220px; max-width: calc(100vw - 24px); padding: 12px; border: 1px solid var(--nafcorp-ui-border, #dcdcde); border-radius: 10px; background: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .12); white-space: normal; font-size: 12px; color: #1d2327; }
+.nafcorp-ib-away form label { display: block; margin-bottom: 4px; font-weight: 600; }
+.nafcorp-ib-away form input[type="date"] { width: 100%; }
+.nafcorp-ib-away form p { margin: 8px 0; color: var(--nafcorp-ui-muted); }
+.nafcorp-tk-pill.is-dept { background: #f0f0f1; color: #1d2327; }
+
+/* Settings, Ticket routing. */
+.nafcorp-rt h3 { margin: 22px 0 4px; font-size: 14px; }
+.nafcorp-rt-field small { display: block; color: var(--nafcorp-ui-muted); font-size: 12px; }
+.nafcorp-rt-field { margin: 10px 0; }
+.nafcorp-rt-field > label, .nafcorp-rt-label { display: block; margin-bottom: 4px; font-weight: 600; }
+.nafcorp-rt-field input[type="text"], .nafcorp-rt-field textarea { width: 100%; max-width: 520px; }
+.nafcorp-rt-field input[type="number"] { width: 90px; }
+.nafcorp-rt-depts { display: grid; gap: 12px; }
+.nafcorp-rt-dept { margin: 0; padding: 12px 16px; border: 1px solid var(--nafcorp-ui-border, #dcdcde); border-radius: 10px; }
+.nafcorp-rt-dept.is-new { border-style: dashed; }
+.nafcorp-rt-dept legend { padding: 0 6px; font-weight: 600; }
+.nafcorp-rt-people { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.nafcorp-rt-row { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-top: 8px; }
+.nafcorp-rt-remove { color: #b32d2e; }
+.nafcorp-rt-team { width: 100%; max-width: 640px; border-collapse: collapse; }
+.nafcorp-rt-team th, .nafcorp-rt-team td { padding: 8px 6px; border-bottom: 1px solid var(--nafcorp-ui-border, #dcdcde); text-align: left; }
+.nafcorp-rt-status { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #edfaef; color: #007017; font-size: 11px; }
+.nafcorp-rt-status.is-away { background: #fcf9e8; color: #8a6100; }

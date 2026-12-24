@@ -32,6 +32,7 @@ if ( ! function_exists( 'nafcorp_uninstall_site' ) ) {
             'nafcorp_kb_site',
             'nafcorp_hubspot',
             'nafcorp_meta',
+            'nafcorp_routing',
         );
 
         foreach ( $options as $option ) {
@@ -75,6 +76,10 @@ if ( ! function_exists( 'nafcorp_uninstall_site' ) ) {
         wp_unschedule_hook( 'nafcorp_meta_process' );
         wp_unschedule_hook( 'nafcorp_appt_reminders' );
         wp_unschedule_hook( 'nafcorp_notify_weekly' );
+        wp_unschedule_hook( 'nafcorp_routing_sweep' );
+
+        // Ticket routing: out-of-office dates of team members.
+        delete_metadata( 'user', 0, 'nafcorp_away_until', '', true );
 
         // Uploaded audio files and their folder.
         $upload_dir = wp_upload_dir( null, false );
