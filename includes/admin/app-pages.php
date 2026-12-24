@@ -36,6 +36,7 @@ if ( ! function_exists( 'nafcorp_app_pages' ) ) {
             'nafcorp-ai-intake-conversations' => array(
                 'title'  => __( 'Conversations', 'plug-chatbot' ),
                 'render' => 'nafcorp_app_render_conversations',
+                'badge'  => 'nafcorp_inbox_waiting_count',
             ),
             'nafcorp-ai-intake-tickets'       => array(
                 'title'  => __( 'Tickets', 'plug-chatbot' ),
@@ -261,6 +262,7 @@ if ( ! function_exists( 'nafcorp_app_icon' ) ) {
     function nafcorp_app_icon( $name, $size = 18 ) {
         $paths = array(
             'search'        => '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+            'bell'          => '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
             'refresh'       => '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
             'lock'          => '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
             'mail'          => '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',

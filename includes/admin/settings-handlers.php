@@ -100,7 +100,16 @@ if ( ! defined( 'ABSPATH' ) ) {
                 )
             );
             $settings['admin_emails'] = $emails;
+
+            // Team notifications: only known keys are kept.
+            $notify_raw = isset( $_POST['notify'] ) && is_array( $_POST['notify'] ) ? array_map( 'sanitize_key', wp_unslash( $_POST['notify'] ) ) : array();
+            $notify     = array();
+            foreach ( array_keys( nafcorp_notify_kinds() ) as $notify_key ) {
+                $notify[ $notify_key ] = in_array( $notify_key, $notify_raw, true );
+            }
+            $settings['notify'] = $notify;
             update_option( 'nafcorp_ai_intake_settings', $settings );
+            nafcorp_notify_schedule();
         }
 
         if ( 'chatlogs' === $context ) {

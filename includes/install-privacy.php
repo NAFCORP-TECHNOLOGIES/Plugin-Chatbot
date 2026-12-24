@@ -205,6 +205,7 @@ if ( ! function_exists( 'nafcorp_ai_intake_deactivate' ) ) {
         wp_unschedule_hook( 'nafcorp_hubspot_sync' );
         wp_unschedule_hook( 'nafcorp_meta_process' );
         wp_unschedule_hook( 'nafcorp_appt_reminders' );
+        wp_unschedule_hook( 'nafcorp_notify_weekly' );
 
         $upload_dir = wp_upload_dir();
         $audio_dir  = $upload_dir['basedir'] . '/nafcorp-ai/';

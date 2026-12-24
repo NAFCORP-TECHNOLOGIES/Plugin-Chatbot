@@ -291,10 +291,21 @@ if ( ! function_exists( 'nafcorp_inbox_assign' ) ) {
         if ( $user_id > 0 && ! user_can( $user_id, nafcorp_inbox_capability() ) ) {
             return false;
         }
-        if ( ! nafcorp_inbox_get( $id ) ) {
+        $conversation = nafcorp_inbox_get( $id );
+        if ( ! $conversation ) {
             return false;
         }
-        return nafcorp_inbox_update( $id, array( 'assignee_id' => $user_id ) );
+        $done = nafcorp_inbox_update( $id, array( 'assignee_id' => $user_id ) );
+        if ( $done && $user_id > 0 && (int) $conversation['assignee_id'] !== $user_id ) {
+            /**
+             * A chat was assigned to a team member (team notifications).
+             *
+             * @param int $id      Conversation.
+             * @param int $user_id Team member.
+             */
+            do_action( 'nafcorp_conversation_assigned', (int) $id, $user_id );
+        }
+        return $done;
     }
 }
 
@@ -791,6 +802,13 @@ if ( ! function_exists( 'nafcorp_inbox_request_person' ) ) {
                 )
             );
             nafcorp_inbox_add_message( $id, 'system', __( 'The visitor asked to talk to a person.', 'plug-chatbot' ), 0, 'team_only' );
+            nafcorp_inbox_visitor_waiting( $id );
+            /**
+             * A visitor asked to talk to a person (team notifications).
+             *
+             * @param int $id Conversation.
+             */
+            do_action( 'nafcorp_person_requested', $id );
         }
         nafcorp_inbox_visitor_waiting( $id );
         return array(

@@ -630,6 +630,20 @@ if ( ! function_exists( 'nafcorp_admin_render_chat_logs' ) ) {
                         ?></textarea>
                     </div>
                     <div class="nafcorp-callout is-info"><span class="dashicons dashicons-email" aria-hidden="true"></span><div><strong><?php esc_html_e( 'What gets sent', 'plug-chatbot' ); ?></strong><p><?php esc_html_e( 'Configured team addresses receive the completed conversation. When a visitor has shared an email address, they may also receive their own copy for reference.', 'plug-chatbot' ); ?></p></div></div>
+                    <fieldset class="nafcorp-notify-list">
+                        <legend><?php esc_html_e( 'Team notifications', 'plug-chatbot' ); ?></legend>
+                        <p class="nafcorp-notify-intro"><?php esc_html_e( 'Also email the team addresses above when:', 'plug-chatbot' ); ?></p>
+                        <?php
+                        $notify_on = function_exists( 'nafcorp_notify_settings' ) ? nafcorp_notify_settings() : array();
+                        foreach ( ( function_exists( 'nafcorp_notify_kinds' ) ? nafcorp_notify_kinds() : array() ) as $notify_key => $notify_text ) :
+                            ?>
+                            <label class="nafcorp-notify-row" for="nafcorp-notify-<?php echo esc_attr( $notify_key ); ?>">
+                                <span><strong><?php echo esc_html( $notify_text[0] ); ?></strong><small><?php echo esc_html( $notify_text[1] ); ?></small></span>
+                                <span class="nafcorp-switch"><input type="checkbox" id="nafcorp-notify-<?php echo esc_attr( $notify_key ); ?>" name="notify[]" value="<?php echo esc_attr( $notify_key ); ?>" <?php checked( ! empty( $notify_on[ $notify_key ] ) ); ?>><span aria-hidden="true"></span></span>
+                            </label>
+                        <?php endforeach; ?>
+                        <p class="nafcorp-notify-intro"><?php esc_html_e( 'Desktop alerts for waiting chats are turned on by each team member on the Conversations page.', 'plug-chatbot' ); ?></p>
+                    </fieldset>
                     <div class="nafcorp-card-actions"><button type="submit" class="button button-primary nafcorp-primary-button"><?php esc_html_e( 'Save email settings', 'plug-chatbot' ); ?></button></div>
                 </article>
             </form>

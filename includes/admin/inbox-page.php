@@ -421,6 +421,10 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                         <p><?php esc_html_e( 'Every chat in one inbox', 'plug-chatbot' ); ?></p>
                     </div>
                     <div class="nafcorp-ib-updated">
+                        <button type="button" class="nafcorp-ib-icon-btn nafcorp-ib-alerts" data-inbox-alerts hidden aria-pressed="false" title="<?php esc_attr_e( 'Desktop alerts: Off', 'plug-chatbot' ); ?>">
+                            <?php echo wp_kses( nafcorp_app_icon( 'bell', 15 ), nafcorp_kses_ui_allowed() ); ?>
+                            <span class="screen-reader-text" data-inbox-alerts-label><?php esc_html_e( 'Desktop alerts: Off', 'plug-chatbot' ); ?></span>
+                        </button>
                         <span data-inbox-updated><?php esc_html_e( 'Updated now', 'plug-chatbot' ); ?></span>
                         <a class="nafcorp-ib-icon-btn" href="<?php echo esc_url( $return ); ?>" title="<?php esc_attr_e( 'Refresh', 'plug-chatbot' ); ?>">
                             <?php echo wp_kses( nafcorp_app_icon( 'refresh', 15 ), nafcorp_kses_ui_allowed() ); ?>
@@ -983,6 +987,8 @@ if ( ! function_exists( 'nafcorp_inbox_page_assets' ) ) {
                 'lastId'       => $last,
                 'since'        => nafcorp_inbox_latest_activity(),
                 'interval'     => 5000,
+                'waitingSince' => function_exists( 'nafcorp_inbox_waiting_latest' ) ? (string) ( nafcorp_inbox_waiting_latest()['since'] ?? '' ) : '',
+                'chatUrl'      => nafcorp_app_url( 'nafcorp-ai-intake-conversations', array( 'view' => 'waiting' ) ),
                 'text'         => array(
                     'sending' => __( 'Sending…', 'plug-chatbot' ),
                     'sent'    => __( 'Sent', 'plug-chatbot' ),
@@ -994,6 +1000,13 @@ if ( ! function_exists( 'nafcorp_inbox_page_assets' ) ) {
                     'updatedNow'  => __( 'Updated now', 'plug-chatbot' ),
                     /* translators: %d: minutes. */
                     'updatedAgo'  => __( 'Updated %dm ago', 'plug-chatbot' ),
+                    'alertsOn'    => __( 'Desktop alerts: On', 'plug-chatbot' ),
+                    'alertsOff'   => __( 'Desktop alerts: Off', 'plug-chatbot' ),
+                    'alertsHelp'  => __( 'Click to get a desktop notification when a visitor is waiting, also while this tab is in the background.', 'plug-chatbot' ),
+                    'alertsBlocked' => __( 'Desktop alerts are blocked in your browser settings for this site.', 'plug-chatbot' ),
+                    'alertTitle'  => __( 'A visitor is waiting', 'plug-chatbot' ),
+                    /* translators: %s: visitor name. */
+                    'alertBody'   => __( '%s is waiting for a reply.', 'plug-chatbot' ),
                 ),
             )
         );
@@ -1159,6 +1172,9 @@ if ( ! function_exists( 'nafcorp_inbox_poll_payload' ) ) {
         $latest              = nafcorp_inbox_latest_activity();
         $out['since']        = $latest;
         $out['listChanged']  = '' !== $since && '' !== $latest && $latest > $since;
+        // Waiting chats: the page title count and browser alerts.
+        $out['waiting']       = function_exists( 'nafcorp_inbox_waiting_count' ) ? nafcorp_inbox_waiting_count() : 0;
+        $out['waitingLatest'] = $out['waiting'] > 0 && function_exists( 'nafcorp_inbox_waiting_latest' ) ? nafcorp_inbox_waiting_latest() : null;
         return $out;
     }
 }

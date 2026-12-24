@@ -793,6 +793,7 @@ if ( ! function_exists( 'nafcorp_record_lead' ) ) {
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         $lead_id = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE conversation_id = %d AND conversation_id > 0 LIMIT 1', $leads, $conversation_id ) );
+        $new_lead = false;
 
         if ( $lead_id > 0 ) {
             $wpdb->update(
@@ -827,6 +828,7 @@ if ( ! function_exists( 'nafcorp_record_lead' ) ) {
             );
             $lead_id = (int) $wpdb->insert_id;
             nafcorp_stat_bump( 'lead' );
+            $new_lead = $lead_id > 0;
         }
 
         if ( $conversation_id > 0 ) {
@@ -854,6 +856,14 @@ if ( ! function_exists( 'nafcorp_record_lead' ) ) {
 
         if ( $lead_id > 0 && function_exists( 'nafcorp_update_lead_score' ) ) {
             nafcorp_update_lead_score( $lead_id );
+        }
+        if ( $new_lead ) {
+            /**
+             * A new lead was saved from the chat (team notifications).
+             *
+             * @param int $lead_id Lead.
+             */
+            do_action( 'nafcorp_lead_created', $lead_id );
         }
     }
 }

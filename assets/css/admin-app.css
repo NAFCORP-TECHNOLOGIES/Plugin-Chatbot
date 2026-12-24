@@ -4377,6 +4377,13 @@
 	white-space: nowrap;
 }
 
+/* Desktop alerts bell in the Conversations list head. */
+.nafcorp-ib-alerts.is-on {
+	border-color: #00a32a;
+	background: #edfaef;
+	color: #007017;
+}
+
 .nafcorp-ib-icon-btn {
 	display: inline-flex;
 	align-items: center;

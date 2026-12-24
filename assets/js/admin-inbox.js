@@ -157,6 +157,7 @@
 		if ( data.since ) {
 			since = data.since;
 		}
+		showWaiting( data );
 		var typing = document.querySelector( '[data-inbox-typing]' );
 		if ( typing ) {
 			typing.hidden = ! data.visitorTyping;
@@ -190,13 +191,84 @@
 
 	scrollThread();
 
-	/* ---------- live updates (paused while the tab is hidden) */
+	/* ---------- waiting chats: title count + desktop alerts */
+	var baseTitle = document.title;
+	var waitSince = cfg.waitingSince || '';
+	var alertsBtn = document.querySelector( '[data-inbox-alerts]' );
+	var canAlert = 'Notification' in window;
+	function alertsOn() {
+		try {
+			return canAlert && 'granted' === window.Notification.permission && '1' === window.localStorage.getItem( 'nafcorpAlerts' );
+		} catch ( e ) {
+			return false;
+		}
+	}
+	function paintAlerts() {
+		if ( ! alertsBtn ) {
+			return;
+		}
+		alertsBtn.hidden = ! canAlert;
+		var on = alertsOn();
+		var label = on ? cfg.text.alertsOn : cfg.text.alertsOff;
+		var sr = alertsBtn.querySelector( '[data-inbox-alerts-label]' );
+		if ( sr ) {
+			sr.textContent = label;
+		}
+		alertsBtn.title = canAlert && 'denied' === window.Notification.permission ? cfg.text.alertsBlocked : label + '. ' + cfg.text.alertsHelp;
+		alertsBtn.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
+		alertsBtn.classList.toggle( 'is-on', on );
+	}
+	if ( alertsBtn && canAlert ) {
+		alertsBtn.addEventListener( 'click', function () {
+			if ( alertsOn() ) {
+				window.localStorage.setItem( 'nafcorpAlerts', '0' );
+				paintAlerts();
+				return;
+			}
+			if ( 'denied' === window.Notification.permission ) {
+				window.alert( cfg.text.alertsBlocked );
+				return;
+			}
+			Promise.resolve( window.Notification.requestPermission() ).then( function ( p ) {
+				if ( 'granted' === p ) {
+					window.localStorage.setItem( 'nafcorpAlerts', '1' );
+				}
+				paintAlerts();
+			} );
+		} );
+	}
+	paintAlerts();
+	function showWaiting( data ) {
+		if ( 'number' !== typeof data.waiting ) {
+			return;
+		}
+		document.title = data.waiting > 0 ? '(' + data.waiting + ') ' + baseTitle : baseTitle;
+		var latest = data.waitingLatest;
+		if ( ! latest || ! latest.since || latest.since <= waitSince ) {
+			return;
+		}
+		waitSince = latest.since;
+		if ( ! alertsOn() || ( ! document.hidden && String( latest.id ) === String( cfg.conversation ) ) ) {
+			return;
+		}
+		try {
+			var n = new window.Notification( cfg.text.alertTitle, { body: cfg.text.alertBody.replace( '%s', latest.who ), tag: 'nafcorp-wait-' + latest.id } );
+			n.onclick = function () {
+				window.focus();
+				window.location.href = cfg.chatUrl + '&conversation=' + encodeURIComponent( latest.id );
+			};
+		} catch ( e ) {}
+	}
+
+	/* ---------- live updates (every 30 seconds while the tab is hidden) */
 	var busy = false;
+	var lastPoll = 0;
 	function poll() {
-		if ( busy || document.hidden ) {
+		if ( busy || ( document.hidden && Date.now() - lastPoll < 30000 ) ) {
 			return;
 		}
 		busy = true;
+		lastPoll = Date.now();
 		post( 'nafcorp_inbox_poll', {
 			nonce: cfg.nonce,
 			conversation: cfg.conversation,
