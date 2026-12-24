@@ -589,6 +589,7 @@ if ( ! function_exists( 'nafcorp_app_render_templates' ) ) {
                 $s         = array_merge( nafcorp_template_defaults(), (array) $template['settings'] );
                 $is_active = $id === $active_id;
                 $edit_url  = $is_active ? nafcorp_app_url( 'nafcorp-ai-intake-settings' ) : nafcorp_app_url( 'nafcorp-ai-intake-settings', array( 'nafcorp_template' => $id ) );
+                $know_url  = $is_active ? nafcorp_app_knowledge_url() : nafcorp_app_url( 'nafcorp-ai-intake-settings', array( 'nafcorp_template' => $id, 'step' => 'knowledge' ) );
                 ?>
                 <section class="nafcorp-ui-card nafcorp-ui-template<?php echo $is_active ? ' is-active' : ''; ?><?php echo $highlight === $id ? ' is-highlight' : ''; ?>" id="<?php echo esc_attr( $id ); ?>">
                     <div class="nafcorp-ui-template-head">
@@ -657,7 +658,7 @@ if ( ! function_exists( 'nafcorp_app_render_templates' ) ) {
                             ?>
                         <?php endif; ?>
                         <a class="nafcorp-ui-btn<?php echo $is_active ? ' nafcorp-ui-btn-primary' : ''; ?>" href="<?php echo esc_url( $edit_url ); ?>"><?php esc_html_e( 'Edit', 'plug-chatbot' ); ?></a>
-                        <a class="nafcorp-ui-btn" href="<?php echo esc_url( nafcorp_app_knowledge_url() ); ?>"><?php esc_html_e( 'Knowledge', 'plug-chatbot' ); ?></a>
+                        <a class="nafcorp-ui-btn" href="<?php echo esc_url( $know_url ); ?>"><?php esc_html_e( 'Knowledge', 'plug-chatbot' ); ?></a>
                         <?php if ( ! $is_active ) : ?>
                             <?php
                             /* translators: %s: template name. */

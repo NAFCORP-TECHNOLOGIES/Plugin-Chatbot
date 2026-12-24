@@ -383,9 +383,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
         if ( $has_visitor_message ) {
             $lines = array();
+            $names = nafcorp_transcript_names( $settings );
 
             foreach ( $history as $msg ) {
-                $role    = isset( $msg['role'] ) ? ucfirst( sanitize_key( (string) $msg['role'] ) ) : '';
+                $role    = isset( $msg['role'] ) ? sanitize_key( (string) $msg['role'] ) : '';
+                $role    = '' !== $role ? ( $names[ $role ] ?? $names['team'] ) : '';
                 $content = isset( $msg['content'] ) ? wp_strip_all_tags( (string) $msg['content'] ) : '';
 
                 if ( $role !== '' && $content !== '' ) {
@@ -1693,3 +1695,30 @@ if ( ! defined( 'ABSPATH' ) ) {
     }
 
 
+
+if ( ! function_exists( 'nafcorp_transcript_names' ) ) {
+    /**
+     * The names shown in a chat transcript email: the visitor's name (or
+     * "Visitor"), the chatbot's name and "Team" for team replies.
+     *
+     * @param array $settings Chatbot settings.
+     * @return array<string, string> role => name.
+     */
+    function nafcorp_transcript_names( $settings ) {
+        $bot     = trim( (string) ( is_array( $settings ) ? ( $settings['bot_name'] ?? '' ) : '' ) );
+        $visitor = '';
+        if ( function_exists( 'nafcorp_current_conversation_id' ) && function_exists( 'nafcorp_table' ) ) {
+            $id = (int) nafcorp_current_conversation_id( false );
+            if ( $id > 0 ) {
+                global $wpdb;
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+                $visitor = trim( (string) $wpdb->get_var( $wpdb->prepare( 'SELECT visitor_name FROM %i WHERE id = %d', nafcorp_table( 'conversations' ), $id ) ) );
+            }
+        }
+        return array(
+            'user'      => '' !== $visitor ? $visitor : __( 'Visitor', 'plug-chatbot' ),
+            'assistant' => '' !== $bot ? $bot : __( 'Chatbot', 'plug-chatbot' ),
+            'team'      => __( 'Team', 'plug-chatbot' ),
+        );
+    }
+}

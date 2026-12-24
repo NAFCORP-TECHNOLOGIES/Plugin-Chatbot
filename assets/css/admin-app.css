@@ -8385,3 +8385,34 @@ a .nafcorp-ch-chip { text-decoration: none; }
 .nafcorp-ld-chip.nafcorp-ch-chip.is-whatsapp { border-color: #bfe8cf; }
 .nafcorp-ld-chip.nafcorp-ch-chip.is-messenger { border-color: #d6d1fa; }
 .nafcorp-ld-chip.nafcorp-ch-chip.is-instagram { border-color: #f7c9de; }
+
+/* AI Builder: Agent actions list. */
+.nafcorp-ui-agent-actions {
+	display: grid;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.nafcorp-ui-agent-actions li {
+	display: grid;
+	grid-template-columns: 1fr auto auto;
+	gap: 12px;
+	align-items: center;
+	margin: 0;
+	padding: 10px 12px;
+	border: 1px solid var(--nafcorp-ui-line, #ebe7e4);
+	border-radius: 10px;
+}
+
+.nafcorp-ui-agent-actions li div {
+	display: grid;
+	gap: 2px;
+}
+
+.nafcorp-ui-agent-actions li div span,
+.nafcorp-ui-agent-where {
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+}

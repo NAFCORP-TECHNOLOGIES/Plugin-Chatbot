@@ -405,10 +405,12 @@ if ( ! function_exists( 'nafcorp_ticket_send_received_email' ) ) {
 
 if ( ! function_exists( 'nafcorp_ticket_notify_team' ) ) {
     /**
-     * Tell the site admin (and the filter's extra addresses) about a new ticket.
+     * Tell the team about a new ticket: the "Team email addresses" list
+     * (the site email when the list is empty), plus the filter's addresses.
      */
     function nafcorp_ticket_notify_team( $id, $t ) {
-        $to = array_filter( array_unique( array_map( 'sanitize_email', (array) apply_filters( 'nafcorp_ticket_notify_emails', array( get_option( 'admin_email' ) ), $id ) ) ) );
+        $team = function_exists( 'nafcorp_notify_team_emails' ) ? nafcorp_notify_team_emails() : array( get_option( 'admin_email' ) );
+        $to   = array_values( array_filter( array_unique( array_map( 'sanitize_email', (array) apply_filters( 'nafcorp_ticket_notify_emails', $team, $id ) ) ), 'is_email' ) );
         if ( ! $to ) {
             return false;
         }

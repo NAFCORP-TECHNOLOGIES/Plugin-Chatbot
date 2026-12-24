@@ -1191,7 +1191,7 @@ if ( ! function_exists( 'nafcorp_builder_step_actions' ) ) {
         nafcorp_builder_card_close();
 
         nafcorp_builder_card_open( 'mail', __( 'Leave a message and Request a call', 'plug-chatbot' ), __( 'When your team is offline, visitors can leave a message, and anyone can ask for a phone call. Each one becomes a ticket in Tickets, and your reply is emailed to the visitor.', 'plug-chatbot' ), 'blue' );
-        nafcorp_builder_switch( 'offline_messages_enabled', (bool) nafcorp_setting( $s, 'offline_messages_enabled' ), __( 'Let visitors leave a message or request a call', 'plug-chatbot' ), __( 'The visitor gives their name, email or phone and agrees to be contacted. You get an email for each new ticket.', 'plug-chatbot' ) );
+        nafcorp_builder_switch( 'offline_messages_enabled', (bool) nafcorp_setting( $s, 'offline_messages_enabled' ), __( 'Let visitors leave a message or request a call', 'plug-chatbot' ), __( 'The visitor gives their name, email or phone and agrees to be contacted. Your team email addresses (in Settings) get an email for each new ticket.', 'plug-chatbot' ) );
         ?>
         <p class="nafcorp-ui-field" data-show-when="offline_messages_enabled=1">
             <label for="nafcorp-b-offline-text"><?php esc_html_e( 'Text when the team is offline', 'plug-chatbot' ); ?></label>
@@ -1216,16 +1216,43 @@ if ( ! function_exists( 'nafcorp_builder_step_actions' ) ) {
         }
         echo '</div>';
         ?>
-        <p class="nafcorp-ui-help"><?php esc_html_e( 'Offers and product suggestions work when the Store step is on. Offering a person works when "Talk to a person" is on (below). Urgent tickets arrive in a later update; until then that rule asks the visitor for their name and email so your team can follow up.', 'plug-chatbot' ); ?></p>
+        <p class="nafcorp-ui-help"><?php esc_html_e( 'Offers and product suggestions work when the Store step is on. Offering a person works when "Talk to a person" is on (above). Urgent tickets work when "Leave a message or request a call" is on (above): the visitor sends their details and the ticket is marked urgent for your team.', 'plug-chatbot' ); ?></p>
         <?php
         nafcorp_builder_card_close();
 
-        nafcorp_builder_card_open( 'zap', __( 'Agent actions', 'plug-chatbot' ), __( 'Order status, bookings, customer look-up and tickets.', 'plug-chatbot' ), 'amber' );
+        $appt         = function_exists( 'nafcorp_appt_normalize' ) ? nafcorp_appt_normalize( (array) nafcorp_setting( $s, 'appointments' ), $s ) : array();
+        $agent_action = array(
+            array(
+                'name' => __( 'Book a time', 'plug-chatbot' ),
+                'text' => __( 'The visitor picks a free day and time in the chat. Bookings show on the Appointments page.', 'plug-chatbot' ),
+                'on'   => ! empty( $appt['enabled'] ),
+                'url'  => nafcorp_app_url( 'nafcorp-ai-intake-settings', array_filter( array( 'step' => 'behaviour', 'nafcorp_template' => nafcorp_template_editing_id() ) ) ),
+            ),
+            array(
+                'name' => __( 'Leave a message or request a call', 'plug-chatbot' ),
+                'text' => __( 'The visitor sends their details and a ticket opens for your team on the Tickets page.', 'plug-chatbot' ),
+                'on'   => (bool) nafcorp_setting( $s, 'offline_messages_enabled' ),
+                'url'  => '',
+            ),
+        );
+        nafcorp_builder_card_open( 'zap', __( 'Agent actions', 'plug-chatbot' ), __( 'Things the chatbot can do for the visitor. Each one asks the visitor to confirm their details first.', 'plug-chatbot' ), 'amber' );
         ?>
-        <div class="nafcorp-ui-soon">
-            <span class="nafcorp-ui-pill"><?php esc_html_e( 'Coming in a later update', 'plug-chatbot' ); ?></span>
-            <p><?php esc_html_e( 'Actions that change things (create a ticket, book a time) will always ask the visitor to confirm first.', 'plug-chatbot' ); ?></p>
-        </div>
+        <ul class="nafcorp-ui-agent-actions">
+            <?php foreach ( $agent_action as $item ) : ?>
+                <li>
+                    <div>
+                        <strong><?php echo esc_html( $item['name'] ); ?></strong>
+                        <span><?php echo esc_html( $item['text'] ); ?></span>
+                    </div>
+                    <span class="nafcorp-ui-pill<?php echo $item['on'] ? ' is-good' : ''; ?>"><?php echo $item['on'] ? esc_html__( 'On', 'plug-chatbot' ) : esc_html__( 'Off', 'plug-chatbot' ); ?></span>
+                    <?php if ( '' !== $item['url'] ) : ?>
+                        <a class="nafcorp-ui-btn" href="<?php echo esc_url( $item['url'] ); ?>"><?php esc_html_e( 'Change', 'plug-chatbot' ); ?></a>
+                    <?php else : ?>
+                        <span class="nafcorp-ui-agent-where"><?php esc_html_e( 'Switch above', 'plug-chatbot' ); ?></span>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ul>
         <?php
         nafcorp_builder_card_close();
     }
