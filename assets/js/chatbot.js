@@ -503,6 +503,10 @@ jQuery(document).ready(function($) {
     
     // Append to body
     $('body').append(bubbleButton, chatWidget);
+    // A brand colour the business picked also wins over the light theme's green.
+    if (config.primaryColor && String(config.primaryColor).toUpperCase() !== '#1DFF85') {
+        chatWidget[0].style.setProperty('--nafcorp-accent-primary', config.primaryColor);
+    }
 
     // AI Builder: chat size on computers (phones use the full-width CSS).
     if (config.widgetWidth && config.widgetHeight) {
@@ -2022,19 +2026,19 @@ function showTypingIndicator() {
     if (visitorCaptureEnabled && visitorCaptureMode === 'form') {
         visitorCaptureModal = $(
             `<div class="nafcorp-visitor-capture-modal" role="dialog" aria-label="${escAttr(t('visitor_details_form', 'Visitor details form'))}" aria-modal="true">
-                <h4 style="margin:0 0 10px; color:#1DFF85; font-family:'Outfit', sans-serif;">${escapeHtml(t('visitor_details', 'Visitor Details'))}</h4>
-                <p style="color:#888; font-size:12px; margin-bottom:16px; line-height:1.4;">${escapeHtml(visitorCapturePrompt)}</p>
-                <input type="text" id="nafcorp-vc-name" placeholder="${escAttr(t('your_name', 'Your name'))}" 
-                       style="width:100%; padding:12px; background:#111; border:1px solid #333; border-radius:50px; color:#fff; margin-bottom:12px; text-align:center; outline:none; font-family:'Outfit', sans-serif;">
+                <h4 class="nafcorp-modal-title">${escapeHtml(t('visitor_details', 'Visitor Details'))}</h4>
+                <p class="nafcorp-modal-text">${escapeHtml(visitorCapturePrompt)}</p>
+                <input type="text" id="nafcorp-vc-name" placeholder="${escAttr(t('your_name', 'Your name'))}"
+                       class="nafcorp-modal-input" autocomplete="name">
 
-                <input type="email" id="nafcorp-vc-email" placeholder="${escAttr(t('email_address', 'Email address'))}" 
-                       style="width:100%; padding:12px; background:#111; border:1px solid #333; border-radius:50px; color:#fff; margin-bottom:12px; text-align:center; outline:none; font-family:'Outfit', sans-serif;">
+                <input type="email" id="nafcorp-vc-email" placeholder="${escAttr(t('email_address', 'Email address'))}"
+                       class="nafcorp-modal-input" autocomplete="email">
 
-                <input type="tel" id="nafcorp-vc-phone" placeholder="${escAttr(t('phone_number_optional', 'Phone number (optional)'))}" 
-                       style="width:100%; padding:12px; background:#111; border:1px solid #333; border-radius:50px; color:#fff; margin-bottom:18px; text-align:center; outline:none; font-family:'Outfit', sans-serif;">
+                <input type="tel" id="nafcorp-vc-phone" placeholder="${escAttr(t('phone_number_optional', 'Phone number (optional)'))}"
+                       class="nafcorp-modal-input" autocomplete="tel">
 
-                <div style="display:flex; gap:10px; justify-content:center;">
-                    <button class="nafcorp-modal-btn confirm" style="padding:10px 20px; background:#1DFF85; border:none; border-radius:50px; color:#000; font-weight:600; cursor:pointer; font-size:13px; transition:all 0.3s ease;">${escapeHtml(t('submit', 'Submit'))}</button>
+                <div class="nafcorp-modal-btns">
+                    <button type="button" class="nafcorp-modal-btn confirm">${escapeHtml(t('submit', 'Submit'))}</button>
                 </div>
             </div>`
         );
@@ -2119,8 +2123,8 @@ function showTypingIndicator() {
     // 1. Create and Append Modal
     const emailModal = $(`
         <div class="nafcorp-email-modal">
-            <h4 style="margin:0 0 10px; color:#1DFF85; font-family:'Outfit', sans-serif;">${escapeHtml(t('chat_transcript', 'Chat Transcript'))}</h4>
-            <p style="color:#888; font-size:12px; margin-bottom:18px; line-height:1.4;">
+            <h4 class="nafcorp-modal-title">${escapeHtml(t('chat_transcript', 'Chat Transcript'))}</h4>
+            <p class="nafcorp-modal-text">
                 ${escapeHtml(t('transcript_help', 'Enter your email address if you want a copy of this conversation. A copy may also go to the business.'))}
             </p>
 
@@ -2128,12 +2132,13 @@ function showTypingIndicator() {
                 type="email"
                 id="nafcorp-visitor-email"
                 placeholder="name@example.com"
-                style="width:100%; padding:12px; background:#111; border:1px solid #333; border-radius:50px; color:#fff; margin-bottom:20px; text-align:center; outline:none; font-family:'Outfit', sans-serif;"
+                class="nafcorp-modal-input"
+                autocomplete="email"
             />
 
-            <div style="display:flex; gap:10px; justify-content:center;">
-                <button class="nafcorp-modal-btn confirm" style="padding:10px 20px; background:#1DFF85; border:none; border-radius:50px; color:#000; font-weight:600; cursor:pointer; font-size:13px; transition:all 0.3s;">${escapeHtml(t('send_now', 'Send Now'))}</button>
-                <button class="nafcorp-modal-btn cancel" style="padding:10px 20px; background:transparent; border:1px solid #444; border-radius:50px; color:#fff; cursor:pointer; font-size:13px; transition:all 0.3s;">${escapeHtml(t('cancel', 'Cancel'))}</button>
+            <div class="nafcorp-modal-btns">
+                <button type="button" class="nafcorp-modal-btn confirm">${escapeHtml(t('send_now', 'Send Now'))}</button>
+                <button type="button" class="nafcorp-modal-btn cancel">${escapeHtml(t('cancel', 'Cancel'))}</button>
             </div>
         </div>
     `);

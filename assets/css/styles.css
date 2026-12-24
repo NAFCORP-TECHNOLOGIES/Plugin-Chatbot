@@ -793,7 +793,7 @@ body.nafcorp-chat-fullscreen {
     border: none;
 }
 
-.nafcorp-modal-btn.confirm { background: var(--nafcorp-accent-primary); color: #000; }
+.nafcorp-modal-btn.confirm { background: var(--nafcorp-accent-primary); color: var(--nafcorp-ink, #000); }
 .nafcorp-modal-btn.cancel { background: transparent; color: #fff; border: 1px solid #333; }
 
 /* ============================================
@@ -1227,7 +1227,7 @@ body.nafcorp-chat-fullscreen .nafcorp-footer-controls {
 .nafcorp-audio-play-btn {
     border: 1px solid rgba(29, 255, 133, 0.35);
     background: rgba(29, 255, 133, 0.12);
-    color: #1DFF85;
+    color: var(--nafcorp-accent-primary, #1DFF85);
     border-radius: 999px;
     padding: 8px 14px;
     font-size: 12px;
@@ -2136,4 +2136,64 @@ body.nafcorp-chat-fullscreen .nafcorp-footer-controls {
     #nafcorp-chat-widget .nafcorp-message.is-streaming:empty::after {
         animation: none;
     }
+}
+
+/* Visitor details and transcript pop-ups: brand colour, light theme. */
+.nafcorp-modal-title {
+    margin: 0 0 10px;
+    color: var(--nafcorp-accent-primary, #1DFF85);
+    font-family: 'Outfit', sans-serif;
+}
+
+.nafcorp-modal-text {
+    margin: 0 0 16px;
+    color: #888;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+#nafcorp-chat-widget .nafcorp-modal-input {
+    width: 100%;
+    margin: 0 0 12px;
+    padding: 12px;
+    background: #111;
+    border: 1px solid #333;
+    border-radius: 50px;
+    color: #fff;
+    text-align: center;
+    font-family: 'Outfit', sans-serif;
+}
+
+#nafcorp-chat-widget .nafcorp-modal-input:focus {
+    outline: 2px solid var(--nafcorp-accent-primary, #1DFF85);
+    outline-offset: 1px;
+}
+
+.nafcorp-modal-btns .nafcorp-modal-btn {
+    padding: 10px 20px;
+    border-radius: 50px;
+    font-size: 13px;
+    transition: all 0.3s ease;
+}
+
+#nafcorp-chat-widget.light-mode .nafcorp-email-modal,
+#nafcorp-chat-widget.light-mode .nafcorp-visitor-capture-modal {
+    background: #fff;
+    border-color: var(--nafcorp-glass-border);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+}
+
+#nafcorp-chat-widget.light-mode .nafcorp-modal-text {
+    color: #555;
+}
+
+#nafcorp-chat-widget.light-mode .nafcorp-modal-input {
+    background: #f4f5f7;
+    border-color: rgba(0, 0, 0, 0.15);
+    color: #1a1a1a;
+}
+
+#nafcorp-chat-widget.light-mode .nafcorp-modal-btn.cancel {
+    color: #1a1a1a;
+    border-color: rgba(0, 0, 0, 0.2);
 }
