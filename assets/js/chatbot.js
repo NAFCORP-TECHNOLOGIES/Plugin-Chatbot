@@ -1422,6 +1422,7 @@ function showTypingIndicator() {
             botMessage = addMessage(response.data.reply, 'bot');
         }
         addFeedbackButtons(botMessage, response.data.reply_id);
+        renderSources(botMessage, response.data.sources);
         showSuggestions(botMessage, response.data.suggestions);
         if (response.data.lang) setUiLanguage(response.data.lang);
         renderStoreExtras(response.data);
@@ -1579,6 +1580,30 @@ function showTypingIndicator() {
     const THUMB_DOWN_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17 14V3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-3Zm0 0-4 7a2.5 2.5 0 0 1-3-2.6l.6-4.4H5a2 2 0 0 1-2-2.3l1.2-7A2 2 0 0 1 6.2 3H17" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 
     // Pressing the chosen one again takes the mark back.
+    // Web pages behind an answer, as numbered links (as in the app). Only
+    // sources with a web link are sent to visitors; file names never are.
+    function renderSources(messageNode, sources) {
+        if (!messageNode || !messageNode.length || !Array.isArray(sources) || messageNode.find('.nafcorp-sources').length) return;
+        const row = $('<div class="nafcorp-sources"></div>');
+        let n = 0;
+        sources.forEach(function (source) {
+            const url = source && typeof source.url === 'string' ? source.url : '';
+            if (!/^https?:\/\//i.test(url) || n >= 6) return;
+            n++;
+            const title = String(source.title || url).slice(0, 120);
+            const label = t('source_n', 'Source %1$s: %2$s (opens in a new tab)').replace('%1$s', String(n)).replace('%2$s', title);
+            $('<a class="nafcorp-source-link" target="_blank" rel="noopener noreferrer nofollow"></a>')
+                .attr('href', url)
+                .attr('title', title)
+                .attr('aria-label', label)
+                .text(String(n))
+                .appendTo(row);
+        });
+        if (!n) return;
+        row.prepend($('<span class="nafcorp-sources-label"></span>').text(t('sources', 'Sources')));
+        messageNode.append(row);
+    }
+
     function addFeedbackButtons(messageNode, replyId) {
         replyId = parseInt(replyId, 10) || 0;
         if (!config.replyFeedback || !replyId || !messageNode || messageNode.find('.nafcorp-feedback').length) return;

@@ -58,12 +58,15 @@ if ( ! function_exists( 'nafcorp_playground_settings' ) ) {
 if ( ! function_exists( 'nafcorp_response_sources' ) ) {
     /**
      * Files and pages an AI reply cites, for "Sources" under the answer.
+     * A cited file that is a page learned from your site or another website
+     * gets that page's link; uploaded files keep only their name.
      *
      * @return array<int, array{title: string, url: string}>
      */
     function nafcorp_response_sources( $result ) {
-        $out  = array();
-        $seen = array();
+        $out   = array();
+        $seen  = array();
+        $files = array();
         foreach ( (array) ( is_array( $result ) ? ( $result['output'] ?? array() ) : array() ) as $item ) {
             if ( ! is_array( $item ) || 'message' !== ( $item['type'] ?? '' ) ) {
                 continue;
@@ -73,14 +76,22 @@ if ( ! function_exists( 'nafcorp_response_sources' ) ) {
                     if ( ! is_array( $note ) ) {
                         continue;
                     }
-                    $type  = (string) ( $note['type'] ?? '' );
-                    $title = '';
-                    $url   = '';
+                    $type    = (string) ( $note['type'] ?? '' );
+                    $title   = '';
+                    $url     = '';
+                    $file_id = '';
                     if ( 'file_citation' === $type ) {
-                        $title = (string) ( $note['filename'] ?? ( $note['file_id'] ?? '' ) );
+                        $title   = (string) ( $note['filename'] ?? ( $note['file_id'] ?? '' ) );
+                        $file_id = substr( (string) preg_replace( '/[^A-Za-z0-9_\-]/', '', (string) ( $note['file_id'] ?? '' ) ), 0, 100 );
+                        if ( '' !== $file_id ) {
+                            $files[ $file_id ] = true;
+                        }
                     } elseif ( 'url_citation' === $type ) {
                         $url   = esc_url_raw( (string) ( $note['url'] ?? '' ), array( 'http', 'https' ) );
                         $title = (string) ( $note['title'] ?? $url );
+                        if ( '' === $url ) {
+                            continue; // Not a web link.
+                        }
                     }
                     $title = trim( sanitize_text_field( $title ) );
                     $key   = strtolower( $title . '|' . $url );
@@ -91,11 +102,69 @@ if ( ! function_exists( 'nafcorp_response_sources' ) ) {
                     $out[]        = array(
                         'title' => substr( $title, 0, 120 ),
                         'url'   => $url,
+                        'file'  => $file_id,
                     );
                     if ( count( $out ) >= 6 ) {
-                        return $out;
+                        break 3;
                     }
                 }
+            }
+        }
+
+        // Pages learned from your site or other websites: use the page's link and title.
+        $pages = array();
+        $ids   = array_slice( array_keys( $files ), 0, 10 );
+        if ( $ids && function_exists( 'nafcorp_table' ) ) {
+            global $wpdb;
+            $placeholders = implode( ', ', array_fill( 0, count( $ids ), '%s' ) );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            $rows = $wpdb->get_results( $wpdb->prepare( "SELECT file_id, url, title FROM %i WHERE file_id IN ($placeholders) AND url <> '' LIMIT 10", array_merge( array( nafcorp_table( 'kb_items' ) ), $ids ) ), ARRAY_A );
+            foreach ( (array) $rows as $row ) {
+                $pages[ (string) $row['file_id'] ] = $row;
+            }
+        }
+        $final = array();
+        $urls  = array();
+        foreach ( $out as $source ) {
+            if ( '' !== $source['file'] && isset( $pages[ $source['file'] ] ) ) {
+                $page            = $pages[ $source['file'] ];
+                $source['url']   = esc_url_raw( (string) $page['url'], array( 'http', 'https' ) );
+                $source['title'] = '' !== trim( (string) $page['title'] ) ? substr( sanitize_text_field( (string) $page['title'] ), 0, 120 ) : $source['title'];
+            }
+            unset( $source['file'] );
+            if ( '' !== $source['url'] ) {
+                if ( isset( $urls[ $source['url'] ] ) ) {
+                    continue;
+                }
+                $urls[ $source['url'] ] = true;
+            }
+            $final[] = $source;
+        }
+        return $final;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_visitor_sources' ) ) {
+    /**
+     * The sources a visitor may see: only those with a web link. Uploaded
+     * files are never named to visitors (their names can be private); the
+     * Playground shows them, marked "only you see this".
+     *
+     * @param array $sources Output of nafcorp_response_sources().
+     * @param bool  $owner   The site owner is testing (Playground).
+     * @return array<int, array{title: string, url: string, private?: bool}>
+     */
+    function nafcorp_visitor_sources( $sources, $owner = false ) {
+        $out = array();
+        foreach ( (array) $sources as $source ) {
+            if ( ! is_array( $source ) ) {
+                continue;
+            }
+            $url = (string) ( $source['url'] ?? '' );
+            if ( '' !== $url ) {
+                $out[] = array( 'title' => (string) $source['title'], 'url' => $url );
+            } elseif ( $owner ) {
+                $out[] = array( 'title' => (string) $source['title'], 'url' => '', 'private' => true );
             }
         }
         return $out;

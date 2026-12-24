@@ -737,7 +737,7 @@ if ( ! defined( 'ABSPATH' ) ) {
             'offer_person' => function_exists( 'nafcorp_skill_offers_person' ) && nafcorp_skill_offers_person( $user_message, $settings ),
             'offer_ticket' => $ticket_offers['ticket'],
             'offer_call'   => $ticket_offers['call'],
-            'sources'      => function_exists( 'nafcorp_response_sources' ) ? nafcorp_response_sources( $result ) : array(),
+            'sources'      => function_exists( 'nafcorp_response_sources' ) ? nafcorp_visitor_sources( nafcorp_response_sources( $result ), function_exists( 'nafcorp_is_playground' ) && nafcorp_is_playground() ) : array(),
             'no_answer'    => nafcorp_reply_is_unanswered( $assistant_message ),
             'reply_id'     => $reply_id,
             'suggestions'  => nafcorp_reply_is_unanswered( $assistant_message ) ? array() : $suggestions,

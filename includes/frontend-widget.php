@@ -360,6 +360,9 @@ if ( ! function_exists( 'nafcorp_widget_strings' ) ) {
             'chat_transcript'       => __( 'Chat Transcript', 'plug-chatbot' ),
             'transcript_help'       => __( 'Enter your email address if you want a copy of this conversation. A copy may also go to the business.', 'plug-chatbot' ),
             'send_now'              => __( 'Send Now', 'plug-chatbot' ),
+            'sources'               => __( 'Sources', 'plug-chatbot' ),
+            /* translators: 1: number, 2: page title. */
+            'source_n'              => __( 'Source %1$s: %2$s (opens in a new tab)', 'plug-chatbot' ),
             'cancel'                => __( 'Cancel', 'plug-chatbot' ),
             'please_enter_valid_email_or_blank' => __( 'Please enter a valid email address or leave the field blank.', 'plug-chatbot' ),
             'ending_and_sending'    => __( 'Ending chat and sending transcript to ', 'plug-chatbot' ),

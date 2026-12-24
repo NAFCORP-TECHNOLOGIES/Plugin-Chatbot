@@ -343,6 +343,8 @@ if ( ! function_exists( 'nafcorp_app_render_playground' ) ) {
                     'thinking'     => __( 'Thinking…', 'plug-chatbot' ),
                     'source'       => __( 'Source', 'plug-chatbot' ),
                     'sources'      => __( 'Sources', 'plug-chatbot' ),
+                    'onlyYou'      => __( 'only you see this', 'plug-chatbot' ),
+                    'onlyYouHelp'  => __( 'An uploaded file. Visitors see only sources with a web link, never file names.', 'plug-chatbot' ),
                     'noAnswer'     => __( 'Counted as "could not answer"', 'plug-chatbot' ),
                     'offerTicket'  => __( 'The widget shows "Leave a message" here', 'plug-chatbot' ),
                     'offerCall'    => __( 'The widget shows "Request a call" here', 'plug-chatbot' ),

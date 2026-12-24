@@ -8416,3 +8416,8 @@ a .nafcorp-ch-chip { text-decoration: none; }
 	color: var(--nafcorp-ui-muted);
 	font-size: 12px;
 }
+
+.nafcorp-pg-chip.is-private {
+	border-style: dashed;
+	color: var(--nafcorp-ui-muted);
+}

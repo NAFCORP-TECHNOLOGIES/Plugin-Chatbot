@@ -263,7 +263,8 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 KEY source_status (source_id, status),
                 KEY source_key (source_id, url_key),
                 KEY status (status),
-                KEY post_id (post_id)
+                KEY post_id (post_id),
+                KEY file_id (file_id)
             ) {$charset};",
             "CREATE TABLE {$appointments} (
                 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,

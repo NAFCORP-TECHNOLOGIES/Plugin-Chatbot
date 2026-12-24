@@ -92,7 +92,9 @@
                     chip.target = '_blank';
                     chip.rel = 'noopener noreferrer nofollow';
                 } else {
-                    chip = el('span', 'nafcorp-pg-chip', s.title);
+                    // Uploaded files: visitors never see their names.
+                    chip = el('span', 'nafcorp-pg-chip' + (s.private ? ' is-private' : ''), s.title + (s.private ? ' · ' + t.onlyYou : ''));
+                    if (s.private) chip.title = t.onlyYouHelp;
                 }
                 row.appendChild(chip);
             });

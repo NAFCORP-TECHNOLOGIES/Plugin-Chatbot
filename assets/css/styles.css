@@ -2197,3 +2197,38 @@ body.nafcorp-chat-fullscreen .nafcorp-footer-controls {
     color: #1a1a1a;
     border-color: rgba(0, 0, 0, 0.2);
 }
+
+/* Sources under an answer: numbered links to web pages. */
+#nafcorp-chat-widget .nafcorp-sources {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-top: 8px;
+    font-size: 11px;
+}
+
+#nafcorp-chat-widget .nafcorp-sources-label {
+    margin-right: 2px;
+    color: var(--nafcorp-text-muted, rgba(255, 255, 255, 0.5));
+}
+
+#nafcorp-chat-widget .nafcorp-source-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border: 1px solid var(--nafcorp-accent-primary, #1DFF85);
+    border-radius: 999px;
+    color: var(--nafcorp-accent-primary, #1DFF85);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+#nafcorp-chat-widget .nafcorp-source-link:hover,
+#nafcorp-chat-widget .nafcorp-source-link:focus-visible {
+    background: var(--nafcorp-accent-primary, #1DFF85);
+    color: var(--nafcorp-ink, #000);
+}
