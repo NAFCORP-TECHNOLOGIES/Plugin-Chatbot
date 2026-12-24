@@ -410,7 +410,7 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
             </div>
         <?php endif; ?>
 
-        <div class="nafcorp-ui-row<?php echo $d['funnel'] ? '' : ' nafcorp-an-full'; ?>">
+        <div class="nafcorp-ui-row<?php echo $d['funnel'] || $d['funnel_app'] ? '' : ' nafcorp-an-full'; ?>">
             <section class="nafcorp-ui-card nafcorp-an-trend-card">
                 <?php
                 $step_text = 1 === (int) $p['step'] ? __( 'by day', 'plug-chatbot' ) : __( 'by week', 'plug-chatbot' );
@@ -445,10 +445,10 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
                     <span class="is-before"><?php esc_html_e( 'Period before', 'plug-chatbot' ); ?></span>
                 </div>
             </section>
-            <?php if ( $d['funnel'] ) : ?>
+            <?php if ( $d['funnel'] || $d['funnel_app'] ) : ?>
                 <section class="nafcorp-ui-card">
-                    <?php nafcorp_app_card_head( 'filter', __( 'Conversion funnel', 'plug-chatbot' ), $label . ' · ' . __( 'smallest to largest · % of the largest', 'plug-chatbot' ), '', '', 'amber' ); ?>
-                    <?php nafcorp_app_funnel( $d['funnel'], __( 'Nothing recorded in this period.', 'plug-chatbot' ) ); ?>
+                    <?php nafcorp_app_card_head( 'filter', __( 'Conversion funnel', 'plug-chatbot' ), $label . ' · ' . __( 'website visitors · % of the step before', 'plug-chatbot' ), '', '', 'amber' ); ?>
+                    <?php nafcorp_app_funnel( $d['funnel'], $d['funnel_app'] ? nafcorp_web_funnel_note() : __( 'Nothing recorded in this period.', 'plug-chatbot' ) ); ?>
                 </section>
             <?php endif; ?>
         </div>

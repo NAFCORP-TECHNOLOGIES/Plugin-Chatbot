@@ -970,15 +970,76 @@ if ( ! function_exists( 'nafcorp_an_funnel' ) ) {
      * The first two steps are counted for the whole site, so the funnel
      * is only shown for all chatbots.
      */
-    function nafcorp_an_funnel( $p, $totals ) {
+    function nafcorp_an_funnel( $p, $totals = array() ) {
+        return nafcorp_web_funnel( $p );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_web_funnel' ) ) {
+    /**
+     * The website funnel, as in the app: Chat button shown, Chat opened,
+     * Conversation started, Lead captured, Resolved by AI. Only website
+     * visitors are counted: chats on WhatsApp, Messenger or Instagram and
+     * leads the team added by hand are left out. Leads and AI resolutions are
+     * shares of conversations ('of'), the other steps of the step before.
+     *
+     * @param array $p Period: start, end (UTC) and from, to (days).
+     * @return array<int, array{key: string, label: string, value: int, of: string}>
+     */
+    function nafcorp_web_funnel( $p ) {
+        global $wpdb;
         $stats = function_exists( 'nafcorp_dash_stat_sums' ) ? nafcorp_dash_stat_sums( $p['from'], $p['to'] ) : array();
-        return array(
-            array( 'label' => __( 'Chat button shown', 'plug-chatbot' ), 'value' => (int) ( $stats['widget_load'] ?? 0 ) ),
-            array( 'label' => __( 'Chat opened', 'plug-chatbot' ), 'value' => (int) ( $stats['widget_open'] ?? 0 ) ),
-            array( 'label' => __( 'Conversation started', 'plug-chatbot' ), 'value' => (int) $totals['chats'] ),
-            array( 'label' => __( 'Lead captured', 'plug-chatbot' ), 'value' => (int) $totals['with_lead'] ),
-            array( 'label' => __( 'Resolved by AI', 'plug-chatbot' ), 'value' => (int) $totals['resolved'] ),
+        $c     = nafcorp_table( 'conversations' );
+        // "Resolved by AI" is the same rule as nafcorp_an_resolved_sql().
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $chats = $wpdb->get_row(
+            $wpdb->prepare(
+                'SELECT COUNT(*) AS chats,
+                    SUM(c.visitor_message_count > 0 AND c.agent_message_count = 0 AND c.handoff_at IS NULL AND c.handled_by = %s
+                        AND NOT EXISTS (SELECT 1 FROM %i r WHERE r.conversation_id = c.id AND (r.flag = %s OR r.feedback = %s))) AS by_ai
+                 FROM %i c WHERE c.created_at >= %s AND c.created_at < %s AND c.channel = %s',
+                'ai',
+                nafcorp_table( 'messages' ),
+                'unanswered',
+                'down',
+                $c,
+                $p['start'],
+                $p['end'],
+                'website'
+            ),
+            ARRAY_A
         );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $leads = (int) $wpdb->get_var(
+            $wpdb->prepare(
+                'SELECT COUNT(*) FROM %i l WHERE l.created_at >= %s AND l.created_at < %s AND l.source NOT IN (%s, %s, %s, %s) AND (l.conversation_id = 0 OR l.conversation_id IN (SELECT id FROM %i WHERE channel = %s))',
+                nafcorp_table( 'leads' ),
+                $p['start'],
+                $p['end'],
+                'manual',
+                'whatsapp',
+                'messenger',
+                'instagram',
+                $c,
+                'website'
+            )
+        );
+        return array(
+            array( 'key' => 'shown', 'label' => __( 'Chat button shown', 'plug-chatbot' ), 'value' => (int) ( $stats['widget_load'] ?? 0 ), 'of' => '' ),
+            array( 'key' => 'opened', 'label' => __( 'Chat opened', 'plug-chatbot' ), 'value' => (int) ( $stats['widget_open'] ?? 0 ), 'of' => '' ),
+            array( 'key' => 'started', 'label' => __( 'Conversation started', 'plug-chatbot' ), 'value' => (int) ( $chats['chats'] ?? 0 ), 'of' => '' ),
+            array( 'key' => 'lead', 'label' => __( 'Lead captured', 'plug-chatbot' ), 'value' => $leads, 'of' => 'started' ),
+            array( 'key' => 'resolved', 'label' => __( 'Resolved by AI', 'plug-chatbot' ), 'value' => (int) ( $chats['by_ai'] ?? 0 ), 'of' => 'started' ),
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_web_funnel_note' ) ) {
+    /**
+     * Shown instead of the funnel when a chat app is picked.
+     */
+    function nafcorp_web_funnel_note() {
+        return __( 'Website only: the funnel follows visitors on your website, from seeing the chatbot to leaving their details.', 'plug-chatbot' );
     }
 }
 
@@ -1119,7 +1180,9 @@ if ( ! function_exists( 'nafcorp_an_data' ) ) {
         $d['series']      = nafcorp_an_series( $p['start'], $p['end'], $p['from'], $p, $bot );
         $d['series_prev'] = nafcorp_an_series( $p['prev_start'], $p['prev_end'], $p['prev_from'], $p, $bot );
         $d['labels']      = nafcorp_an_series_labels( $p );
-        $d['funnel']      = '' === $bot ? nafcorp_an_funnel( $p, $d['now'] ) : array();
+        list( $f_bot, $f_channel ) = nafcorp_an_scope_parts( $bot );
+        $d['funnel_app']           = '' === $f_bot && '' !== $f_channel && 'website' !== $f_channel;
+        $d['funnel']               = '' === $f_bot && ! $d['funnel_app'] ? nafcorp_web_funnel( $p ) : array();
         $d['bots']        = nafcorp_an_by_bot( $p, nafcorp_an_scope_parts( $bot )[1] );
         $d['channels']    = nafcorp_an_by_channel( $p, $bot );
         $d['health']      = function_exists( 'nafcorp_channel_health' ) ? nafcorp_channel_health() : array();
