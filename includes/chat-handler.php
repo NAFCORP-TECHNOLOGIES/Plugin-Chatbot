@@ -447,6 +447,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 " . $ticket_line;
         }
+        $person_line = function_exists( 'nafcorp_person_offer_prompt_line' ) ? nafcorp_person_offer_prompt_line( $user_message, $settings ) : '';
+        if ( '' !== $person_line && '' === $ticket_line ) {
+            $base_instructions .= "\n\n" . $person_line;
+        }
         $team_block              = function_exists( 'nafcorp_inbox_take_team_context' ) ? nafcorp_inbox_take_team_context() : '';
         if ( '' !== $team_block ) {
             $base_instructions .= "\n\n" . $team_block;
@@ -719,6 +723,8 @@ if ( ! defined( 'ABSPATH' ) ) {
         // Tickets: buttons to show under this reply, and remember an urgent
         // skill so the ticket left next is marked urgent.
         $ticket_offers = function_exists( 'nafcorp_ticket_offers' ) ? nafcorp_ticket_offers( $user_message, $settings ) : array( 'ticket' => false, 'call' => false, 'urgent' => false );
+        // Offer a person by itself (AI Builder, Actions → Talk to a person).
+        $person_offer = function_exists( 'nafcorp_person_offer_decide' ) ? nafcorp_person_offer_decide( $user_message, $assistant_message, $settings ) : array( 'person' => false, 'ticket' => false, 'reason' => '' );
         if ( $ticket_offers['urgent'] ) {
             $ticket_conv = nafcorp_current_conversation_id( false );
             if ( $ticket_conv > 0 ) {
@@ -755,8 +761,9 @@ if ( ! defined( 'ABSPATH' ) ) {
             'appt_slots'   => $store_extras['appt_slots'] ?? null,
             'appt_confirm' => $store_extras['appt_confirm'] ?? null,
             'appt_list'    => $store_extras['appt_list'] ?? array(),
-            'offer_person' => function_exists( 'nafcorp_skill_offers_person' ) && nafcorp_skill_offers_person( $user_message, $settings ),
-            'offer_ticket' => $ticket_offers['ticket'],
+            'offer_person' => ( function_exists( 'nafcorp_skill_offers_person' ) && nafcorp_skill_offers_person( $user_message, $settings ) ) || $person_offer['person'],
+            'offer_ticket' => $ticket_offers['ticket'] || $person_offer['ticket'],
+            'offer_reason' => $person_offer['reason'],
             'offer_call'   => $ticket_offers['call'],
             'sources'      => function_exists( 'nafcorp_response_sources' ) ? nafcorp_visitor_sources( nafcorp_response_sources( $result ), function_exists( 'nafcorp_is_playground' ) && nafcorp_is_playground() ) : array(),
             'no_answer'    => nafcorp_reply_is_unanswered( $assistant_message ),

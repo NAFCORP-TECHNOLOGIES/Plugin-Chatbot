@@ -1205,6 +1205,21 @@ if ( ! function_exists( 'nafcorp_builder_step_actions' ) ) {
             <textarea id="nafcorp-b-person-message" name="person_message" rows="2" maxlength="300" placeholder="<?php echo esc_attr( nafcorp_person_message_default() ); ?>"><?php echo esc_textarea( (string) nafcorp_setting( $s, 'person_message' ) ); ?></textarea>
             <span class="nafcorp-ui-help"><?php esc_html_e( 'Up to 300 characters. Leave empty to use the text shown.', 'plug-chatbot' ); ?></span>
         </p>
+        <?php $offer = nafcorp_person_offer_settings( $s ); ?>
+        <div class="nafcorp-ui-field" data-show-when="person_enabled=1">
+            <span class="nafcorp-ui-label"><?php esc_html_e( 'Offer “Talk to a person” by itself when…', 'plug-chatbot' ); ?></span>
+            <div class="nafcorp-ui-checks">
+                <?php foreach ( nafcorp_person_offer_triggers() as $trigger => $label ) : ?>
+                    <label><input type="checkbox" name="person_offer_triggers[]" value="<?php echo esc_attr( $trigger ); ?>" <?php checked( in_array( $trigger, $offer['triggers'], true ) ); ?>> <?php echo esc_html( $label ); ?></label>
+                <?php endforeach; ?>
+            </div>
+            <p class="nafcorp-ui-field" data-show-when="person_offer_triggers[]=topics">
+                <label for="nafcorp-b-offer-topics"><?php esc_html_e( 'Topics', 'plug-chatbot' ); ?></label>
+                <input type="text" id="nafcorp-b-offer-topics" name="person_offer_topics" maxlength="600" value="<?php echo esc_attr( implode( ', ', $offer['topics'] ) ); ?>" placeholder="<?php echo esc_attr__( 'refund, complaint, cancel my order', 'plug-chatbot' ); ?>">
+                <span class="nafcorp-ui-help"><?php esc_html_e( 'Separate with commas. Up to 20.', 'plug-chatbot' ); ?></span>
+            </p>
+            <span class="nafcorp-ui-help"><?php esc_html_e( 'The button is highlighted under the reply, at most once every 3 messages. When your team is offline, “Leave a message” is offered instead (if it is on below).', 'plug-chatbot' ); ?></span>
+        </div>
         <?php
         $hours = nafcorp_live_chat_hours_clean( nafcorp_setting( $s, 'live_chat_mode' ), nafcorp_setting( $s, 'live_chat_days' ), nafcorp_setting( $s, 'live_chat_start' ), nafcorp_setting( $s, 'live_chat_end' ) );
         ?>
@@ -1492,6 +1507,8 @@ if ( ! function_exists( 'nafcorp_builder_field_names' ) ) {
             'person_enabled',
             'continue_channels',
             'chat_list_enabled',
+            'person_offer_triggers',
+            'person_offer_topics',
             'person_message',
             'position',
             'primary_color',
@@ -1699,6 +1716,9 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $settings['visitor_capture_prompt']  = nafcorp_cut( $area( 'visitor_capture_prompt' ), 1000 );
         $settings['lead_score_enabled']      = $on( 'lead_score_enabled' );
         $settings['person_enabled']          = $on( 'person_enabled' );
+        $triggers                            = isset( $post['person_offer_triggers'] ) && is_array( $post['person_offer_triggers'] ) ? array_map( 'sanitize_key', $post['person_offer_triggers'] ) : array();
+        $settings['person_offer_triggers']   = array_values( array_intersect( array_keys( nafcorp_person_offer_triggers() ), $triggers ) );
+        $settings['person_offer_topics']     = implode( ', ', nafcorp_person_offer_clean_topics( $text( 'person_offer_topics' ) ) );
         $settings['chat_list_enabled']       = $on( 'chat_list_enabled' );
         $continue                            = isset( $post['continue_channels'] ) && is_array( $post['continue_channels'] ) ? array_map( 'sanitize_key', $post['continue_channels'] ) : array();
         $settings['continue_channels']       = array_values( array_intersect( array_keys( nafcorp_meta_channels() ), $continue ) );

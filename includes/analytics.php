@@ -698,6 +698,7 @@ if ( ! function_exists( 'nafcorp_an_reason_labels' ) ) {
             'asked'              => __( 'Visitor asked for a person', 'plug-chatbot' ),
             'low_confidence'     => __( "The AI couldn't answer", 'plug-chatbot' ),
             'negative_sentiment' => __( 'The visitor was upset', 'plug-chatbot' ),
+            'topic'              => __( 'Asked about a chosen topic', 'plug-chatbot' ),
             'offline_message' => __( 'Left a message (team offline)', 'plug-chatbot' ),
             'call_request'    => __( 'Asked for a call', 'plug-chatbot' ),
             'unsure'          => __( 'The AI was not sure', 'plug-chatbot' ),

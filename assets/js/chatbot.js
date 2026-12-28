@@ -1518,6 +1518,7 @@ function showTypingIndicator() {
     text = text.trim();
     isSending = true;
     clearSuggestions();
+    personBar.find('.nafcorp-person-hint').remove();
 
     addMessage(text, 'user');
     inputBox.val('');
@@ -1626,7 +1627,7 @@ function showTypingIndicator() {
         if (response.data.lang) setUiLanguage(response.data.lang);
         renderStoreExtras(response.data);
         renderApptExtras(response.data);
-        if (response.data && response.data.offer_person) offerPerson();
+        if (response.data && response.data.offer_person) offerPerson(response.data.offer_reason);
         if (response.data && response.data.offer_ticket) offerTicket('message');
         if (response.data && response.data.offer_call) offerTicket('call');
         scheduleTeamPoll(teamMode ? 1500 : 8000);
@@ -1973,9 +1974,14 @@ function showTypingIndicator() {
         window.setTimeout(function() { personBar.removeClass('is-offered'); }, 6000);
     }
 
-    // A skill offered a person: show the button and draw the eye to it.
-    function offerPerson() {
+    // A skill, or the chatbot by itself (could not answer, upset, asked,
+    // a chosen topic), offered a person: show the button and draw the eye to it.
+    function offerPerson(reason) {
         if (teamMode || !config.personEnabled) return;
+        personBar.find('.nafcorp-person-hint').remove();
+        if (reason) {
+            personBar.prepend($('<span class="nafcorp-person-hint" role="status"></span>').text(t('offer_person_hint', 'Want to talk to a person?')));
+        }
         personBar.show().addClass('is-offered');
         window.setTimeout(function() { personBar.removeClass('is-offered'); }, 6000);
     }
@@ -2320,6 +2326,7 @@ function showTypingIndicator() {
                 setTeamMode(false);
                 saveTeamSeen(0, 0);
                 currentChatId = 0;
+                personBar.removeClass('is-offered').find('.nafcorp-person-hint').remove();
                 chatBox.find('.nafcorp-message').remove();
                 chatBox.find('.nafcorp-typing').remove();
                 chatBox.find('.nafcorp-starters').remove();

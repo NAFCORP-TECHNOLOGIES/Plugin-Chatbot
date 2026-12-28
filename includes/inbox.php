@@ -778,6 +778,10 @@ if ( ! function_exists( 'nafcorp_handoff_reason_for' ) ) {
         if ( 'negative' === ( $conversation['sentiment'] ?? '' ) ) {
             return 'negative_sentiment';
         }
+        // The chatbot offered a person because of a topic the business chose.
+        if ( 'topic' === nafcorp_state_get( 'person_offer_reason', '' ) ) {
+            return 'topic';
+        }
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         $unanswered = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE conversation_id = %d AND flag = %s LIMIT 1', nafcorp_table( 'messages' ), (int) ( $conversation['id'] ?? 0 ), 'unanswered' ) );
         return $unanswered ? 'low_confidence' : 'asked';

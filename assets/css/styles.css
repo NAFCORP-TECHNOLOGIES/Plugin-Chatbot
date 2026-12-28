@@ -2593,3 +2593,10 @@ a.nafcorp-channel-link:visited {
 .nafcorp-chats-note {
     margin: 8px 0 0;
 }
+
+.nafcorp-person-hint {
+    flex-basis: 100%;
+    color: var(--nafcorp-text-secondary);
+    font-size: 12px;
+    text-align: center;
+}

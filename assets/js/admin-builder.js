@@ -152,7 +152,16 @@
 	function applyConditions() {
 		$all( '[data-show-when]' ).forEach( function ( el ) {
 			var rule = el.getAttribute( 'data-show-when' ).split( '=' );
-			var ok = rule[ 1 ].split( ',' ).indexOf( valueOf( rule[ 0 ] ) ) >= 0;
+			var ok;
+			if ( '[]' === rule[ 0 ].slice( -2 ) ) {
+				// A list of checkboxes: shown when one of the values is ticked.
+				ok = rule[ 1 ].split( ',' ).some( function ( v ) {
+					var box = form.querySelector( '[name="' + rule[ 0 ] + '"][value="' + v + '"]' );
+					return !! ( box && box.checked );
+				} );
+			} else {
+				ok = rule[ 1 ].split( ',' ).indexOf( valueOf( rule[ 0 ] ) ) >= 0;
+			}
 			el.hidden = ! ok;
 		} );
 		var provider = valueOf( 'ai_provider' ) || 'openai';

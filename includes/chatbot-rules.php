@@ -49,6 +49,8 @@ if ( ! function_exists( 'nafcorp_builder_defaults' ) ) {
             'store_show_out_of_stock' => false,
             'store_offers'         => array(),
             'person_enabled'       => false,
+            'person_offer_triggers' => array( 'no_answer', 'asked' ),
+            'person_offer_topics'  => '',
             'continue_channels'    => array(),
             'chat_list_enabled'    => true,
             'person_message'       => '',
