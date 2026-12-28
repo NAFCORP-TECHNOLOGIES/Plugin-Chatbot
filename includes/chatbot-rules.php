@@ -55,6 +55,8 @@ if ( ! function_exists( 'nafcorp_builder_defaults' ) ) {
             'chat_list_enabled'    => true,
             'person_message'       => '',
             'offline_messages_enabled' => true,
+            'action_ticket'            => false,
+            'action_lookup'            => false,
             'offline_text'         => '',
             'live_chat_mode'       => 'always',
             'live_chat_days'       => array( 'mon', 'tue', 'wed', 'thu', 'fri' ),

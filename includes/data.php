@@ -61,6 +61,7 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
         $stock_alerts  = nafcorp_table( 'stock_alerts' );
         $kb_uses       = nafcorp_table( 'knowledge_uses' );
         $conv_memory   = nafcorp_table( 'conversation_memories' );
+        $action_log    = nafcorp_table( 'action_log' );
 
         return array(
             "CREATE TABLE {$conversations} (
@@ -404,6 +405,17 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 PRIMARY KEY  (conversation_id),
                 KEY visitor_updated (visitor_key, updated_at),
                 KEY expires_at (expires_at)
+            ) {$charset};",
+            "CREATE TABLE {$action_log} (
+                id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                conversation_id bigint(20) unsigned NOT NULL DEFAULT 0,
+                action varchar(20) NOT NULL DEFAULT '',
+                status varchar(12) NOT NULL DEFAULT '',
+                detail varchar(255) NOT NULL DEFAULT '',
+                created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                PRIMARY KEY  (id),
+                KEY conversation_id (conversation_id, id),
+                KEY created_at (created_at)
             ) {$charset};",
         );
     }

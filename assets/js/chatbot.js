@@ -936,12 +936,14 @@ jQuery(document).ready(function($) {
     }
 
     function orderCodeBox(c) {
+        // The same box checks a customer look-up code (c.action, c.button).
+        const action = (c && c.action) || 'nafcorp_order_code';
         const box = $('<form class="nafcorp-order-code" novalidate></form>');
         const id = 'nafcorp-order-code-' + Date.now();
         box.append($('<label></label>').attr('for', id).text(storeString('order_code_label', 'Enter the 6-digit code from the email')));
         const row = $('<div class="nafcorp-order-code-row"></div>');
         const input = $('<input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*">').attr('id', id);
-        const button = $('<button type="submit" class="nafcorp-store-btn is-primary"></button>').text(storeString('order_code_check', 'Show my order'));
+        const button = $('<button type="submit" class="nafcorp-store-btn is-primary"></button>').text((c && c.button) || storeString('order_code_check', 'Show my order'));
         row.append(input, button);
         const note = $('<p class="nafcorp-order-note" role="status"></p>');
         box.append(row, note);
@@ -960,7 +962,7 @@ jQuery(document).ready(function($) {
                 return;
             }
             button.prop('disabled', true);
-            postChatAjax({ action: 'nafcorp_order_code', code: code })
+            postChatAjax({ action: action, code: code })
                 .done(function(res) {
                     if (!res || !res.success) {
                         button.prop('disabled', false);
@@ -970,6 +972,7 @@ jQuery(document).ready(function($) {
                     box.remove();
                     if (res.data.message) addMessage(res.data.message, 'bot');
                     if (res.data.order) chatBox.append(orderCard(res.data.order));
+                    if (res.data.customer) chatBox.append(customerCard(res.data.customer));
                     chatBox.animate({ scrollTop: chatBox.prop('scrollHeight') }, 300);
                 })
                 .fail(function(xhr) {
@@ -1126,7 +1129,7 @@ jQuery(document).ready(function($) {
         });
         card.append(rows);
         const actions = $('<div class="nafcorp-store-actions"></div>');
-        const yes = $('<button type="button" class="nafcorp-store-btn is-primary"></button>').text(storeString('appt_confirm', 'Confirm'));
+        const yes = $('<button type="button" class="nafcorp-store-btn is-primary"></button>').text(c.confirm || storeString('appt_confirm', 'Confirm'));
         const no = $('<button type="button" class="nafcorp-store-btn"></button>').text(storeString('appt_cancel', 'Cancel'));
         actions.append(yes, no);
         const note = $('<p class="nafcorp-appt-note" role="status"></p>');
@@ -1140,7 +1143,7 @@ jQuery(document).ready(function($) {
         function send(op) {
             yes.prop('disabled', true);
             no.prop('disabled', true);
-            postChatAjax({ action: 'nafcorp_appt_confirm', token: String(c.token || ''), op: op })
+            postChatAjax({ action: c.endpoint === 'nafcorp_action_confirm' ? 'nafcorp_action_confirm' : 'nafcorp_appt_confirm', token: String(c.token || ''), op: op })
                 .done(function(res) {
                     if (!res || !res.success) { failed(res); return; }
                     card.addClass('is-done');
@@ -1154,11 +1157,21 @@ jQuery(document).ready(function($) {
 
         if (c.test) {
             yes.prop('disabled', true);
-            note.text(storeString('appt_test', 'Test chat: nothing is booked.'));
+            note.text(c.endpoint ? storeString('action_test', 'Test chat: nothing is created.') : storeString('appt_test', 'Test chat: nothing is booked.'));
         }
         yes.on('click', function() { send('confirm'); });
         no.on('click', function() { send('dismiss'); });
         return card;
+    }
+
+    function customerCard(c) {
+        const card = $('<div class="nafcorp-appt-confirm is-done nafcorp-customer-card" role="group"></div>').attr('aria-label', c.title || '');
+        card.append($('<p class="nafcorp-appt-title"></p>').text(c.title || ''));
+        const rows = $('<dl class="nafcorp-appt-rows"></dl>');
+        (Array.isArray(c.rows) ? c.rows : []).slice(0, 8).forEach(function(r) {
+            rows.append($('<dt></dt>').text(r[0] || ''), $('<dd></dd>').text(r[1] || ''));
+        });
+        return card.append(rows);
     }
 
     function renderApptExtras(data) {
@@ -1174,6 +1187,24 @@ jQuery(document).ready(function($) {
         }
         if (data.appt_confirm && data.appt_confirm.token) {
             chatBox.append(apptConfirm(data.appt_confirm));
+            added = true;
+        }
+        // Agent actions: ticket card with Confirm, look-up code box, customer card.
+        if (data.action_confirm && data.action_confirm.token) {
+            chatBox.append(apptConfirm(data.action_confirm));
+            added = true;
+        }
+        if (data.lookup_code && (data.lookup_code.ask || data.lookup_code.test)) {
+            chatBox.append(orderCodeBox({
+                action: 'nafcorp_lookup_code',
+                button: storeString('lookup_code_check', 'Show my details'),
+                ask: data.lookup_code.ask,
+                test: data.lookup_code.test
+            }));
+            added = true;
+        }
+        if (data.customer && Array.isArray(data.customer.rows)) {
+            chatBox.append(customerCard(data.customer));
             added = true;
         }
         if (added) {

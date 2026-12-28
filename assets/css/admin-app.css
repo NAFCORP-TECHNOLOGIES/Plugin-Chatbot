@@ -8531,3 +8531,48 @@ a .nafcorp-ch-chip { text-decoration: none; }
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+
+/* Agent actions: history list */
+.nafcorp-action-log {
+	list-style: none;
+	margin: 6px 0 0;
+	padding: 0;
+	display: grid;
+	gap: 6px;
+}
+
+.nafcorp-action-log li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 10px;
+	padding: 8px 10px;
+	border: 1px solid var(--nafcorp-ui-line, #e5e7eb);
+	border-radius: 10px;
+	font-size: 12.5px;
+}
+
+.nafcorp-action-log li { justify-content: space-between; }
+.nafcorp-action-log li > div { display: flex; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+.nafcorp-action-log li > div > span { overflow-wrap: anywhere; }
+.nafcorp-action-log em {
+	color: var(--nafcorp-ui-muted, #6b7280);
+	font-size: 12px;
+	font-style: normal;
+}
+
+.nafcorp-action-pill {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: var(--nafcorp-ui-ground, #f3f4f6);
+	font-size: 11.5px;
+	font-weight: 600;
+}
+
+.nafcorp-action-pill.is-good { background: #e3f6ea; color: #1d7a3d; }
+.nafcorp-action-pill.is-bad { background: #fde8e8; color: #b42318; }
+.nafcorp-action-pill.is-wait { background: #fff4dc; color: #8a5a00; }
+.nafcorp-tk-pill.is-ai { background: #efe9fd; color: #5b3cc4; }
+.nafcorp-ui-recent-actions { margin-top: 14px; }

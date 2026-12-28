@@ -77,6 +77,8 @@ if ( ! function_exists( 'nafcorp_template_keys' ) ) {
             'person_offer_topics',
             'person_message',
             'offline_messages_enabled',
+            'action_ticket',
+            'action_lookup',
             'offline_text',
             'live_chat_mode',
             'live_chat_days',

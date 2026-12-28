@@ -336,6 +336,8 @@ if ( ! function_exists( 'nafcorp_tickets_render_detail' ) ) {
                 <p>
                     <?php if ( $is_call ) : ?>
                         <span class="nafcorp-tk-pill is-call"><?php esc_html_e( 'Call request', 'plug-chatbot' ); ?></span>
+                    <?php elseif ( ! empty( $meta['aiSuggested'] ) ) : ?>
+                        <span class="nafcorp-tk-pill is-ai"><?php esc_html_e( 'Suggested by the chatbot', 'plug-chatbot' ); ?></span>
                     <?php else : ?>
                         <span class="nafcorp-tk-pill"><?php esc_html_e( 'Message left while chat was closed', 'plug-chatbot' ); ?></span>
                     <?php endif; ?>

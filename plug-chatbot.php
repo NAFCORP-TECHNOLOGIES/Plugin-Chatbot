@@ -48,6 +48,7 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/conversation-memory.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/chat-list.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/person-offer.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/ai-summary.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/agent-actions.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/store.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/store-orders.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/stock-alerts.php';

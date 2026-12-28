@@ -427,6 +427,10 @@ if ( ! defined( 'ABSPATH' ) ) {
         $appt  = nafcorp_appt_chat_context( $settings );
         $tools = array_merge( $tools, nafcorp_appt_tools( $appt ) );
 
+        // Agent actions: support ticket with Confirm, customer look-up.
+        $actions = nafcorp_actions_ctx( $settings );
+        $tools   = array_merge( $tools, nafcorp_actions_tools( $actions ) );
+
         if ( ! empty( $tools ) ) {
             $payload['tools'] = $tools;
             nafcorp_debug_log(
@@ -470,6 +474,10 @@ if ( ! defined( 'ABSPATH' ) ) {
         if ( '' !== $appt_block ) {
             $base_instructions .= "\n\n" . $appt_block;
         }
+        $actions_block = nafcorp_actions_prompt( $actions );
+        if ( '' !== $actions_block ) {
+            $base_instructions .= "\n\n" . $actions_block;
+        }
         $store_block = nafcorp_store_prompt( $store );
         if ( '' !== $store_block ) {
             $base_instructions .= "
@@ -482,7 +490,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
         // Strict mode always searches the knowledge base first (OpenAI),
         // unless the store is on: then the AI picks file or product search.
-        if ( $has_knowledge && ! $store['ready'] && ! $appt['ready'] && ! nafcorp_orders_ready( $store ) && 'openai' === $provider && 'strict' === nafcorp_setting( $settings, 'answer_mode' ) && ! nafcorp_is_small_talk( $user_message ) ) {
+        if ( $has_knowledge && ! $store['ready'] && ! $appt['ready'] && ! $actions['ready'] && ! nafcorp_orders_ready( $store ) && 'openai' === $provider && 'strict' === nafcorp_setting( $settings, 'answer_mode' ) && ! nafcorp_is_small_talk( $user_message ) ) {
             $payload['tool_choice'] = array( 'type' => 'file_search' );
         }
 
@@ -666,7 +674,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
         // Product search, compare and offers run here, then the AI finishes.
         $store_extras = array();
-        if ( $store['ready'] || $appt['ready'] || nafcorp_orders_ready( $store ) ) {
+        if ( $store['ready'] || $appt['ready'] || $actions['ready'] || nafcorp_orders_ready( $store ) ) {
             $result      = nafcorp_store_follow_up( $result, $payload, $provider, $api_key, $store, $user_message, $store_extras );
             $followed_id = nafcorp_validate_remote_resource_id( (string) ( $result['id'] ?? '' ) );
             if ( '' !== $followed_id ) {
@@ -761,6 +769,9 @@ if ( ! defined( 'ABSPATH' ) ) {
             'appt_slots'   => $store_extras['appt_slots'] ?? null,
             'appt_confirm' => $store_extras['appt_confirm'] ?? null,
             'appt_list'    => $store_extras['appt_list'] ?? array(),
+            'action_confirm' => $store_extras['action_confirm'] ?? null,
+            'lookup_code'    => $store_extras['lookup_code'] ?? null,
+            'customer'       => $store_extras['customer'] ?? null,
             'offer_person' => ( function_exists( 'nafcorp_skill_offers_person' ) && nafcorp_skill_offers_person( $user_message, $settings ) ) || $person_offer['person'],
             'offer_ticket' => $ticket_offers['ticket'] || $person_offer['ticket'],
             'offer_reason' => $person_offer['reason'],

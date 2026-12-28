@@ -490,6 +490,9 @@ if ( ! function_exists( 'nafcorp_store_run_tool' ) ) {
         if ( function_exists( 'nafcorp_appt_is_tool' ) && nafcorp_appt_is_tool( $name ) ) {
             return nafcorp_appt_run_tool( $name, $args, nafcorp_appt_chat_context(), $extras );
         }
+        if ( function_exists( 'nafcorp_actions_is_tool' ) && nafcorp_actions_is_tool( $name ) ) {
+            return nafcorp_actions_run_tool( $name, $args, nafcorp_actions_ctx(), $extras );
+        }
         if ( 'order_status' === $name ) {
             if ( ! nafcorp_store_tool_allowed( $name ) ) {
                 return array( 'error' => 'Too many requests right now. Ask the visitor to try again later.' );

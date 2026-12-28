@@ -2600,3 +2600,7 @@ a.nafcorp-channel-link:visited {
     font-size: 12px;
     text-align: center;
 }
+
+#nafcorp-chat-widget .nafcorp-customer-card.is-done {
+    opacity: 1;
+}

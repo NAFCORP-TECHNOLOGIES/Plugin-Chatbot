@@ -945,6 +945,14 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
 
             <?php nafcorp_visitor_appointments_render( nafcorp_visitor_appointments( (int) $conversation['id'], (string) $conversation['visitor_email'] ), 'nafcorp-ib-section' ); ?>
 
+            <?php $chat_actions = function_exists( 'nafcorp_action_log_rows' ) ? nafcorp_action_log_rows( (int) $conversation['id'], 10 ) : array(); ?>
+            <?php if ( $chat_actions ) : ?>
+                <div class="nafcorp-ib-section">
+                    <span class="nafcorp-ib-label"><?php esc_html_e( 'Actions', 'plug-chatbot' ); ?></span>
+                    <?php nafcorp_action_log_render( $chat_actions ); ?>
+                </div>
+            <?php endif; ?>
+
             <?php $chat_summary = function_exists( 'nafcorp_convmem_get' ) ? nafcorp_convmem_get( (int) $conversation['id'] ) : null; ?>
             <?php if ( $chat_summary ) : ?>
                 <div class="nafcorp-ib-section">

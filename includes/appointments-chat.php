@@ -574,7 +574,15 @@ if ( ! function_exists( 'nafcorp_appt_confirm' ) ) {
             return new WP_Error( 'expired', __( 'This card is no longer valid. Please ask again in the chat.', 'plug-chatbot' ) );
         }
         nafcorp_state_set( 'nafcorp_appt_pending', array() ); // One use only.
+        $log_kind = array(
+            'book'   => 'book',
+            'cancel' => 'cancel',
+            'move'   => 'reschedule',
+        )[ (string) ( $pending['kind'] ?? '' ) ] ?? 'book';
         if ( 'confirm' !== $op ) {
+            if ( function_exists( 'nafcorp_action_log_add' ) && empty( $pending['test'] ) ) {
+                nafcorp_action_log_add( $log_kind, 'cancelled' );
+            }
             return array(
                 'message'     => __( 'OK, nothing was changed.', 'plug-chatbot' ),
                 'appointment' => null,
@@ -648,6 +656,10 @@ if ( ! function_exists( 'nafcorp_appt_confirm' ) ) {
             if ( 'pending' === $row['status'] ) {
                 $message .= ' ' . ( ! empty( $a['email_visitor'] ) ? __( 'The business will confirm the new time by email.', 'plug-chatbot' ) : __( 'The business will confirm the new time.', 'plug-chatbot' ) );
             }
+        }
+
+        if ( function_exists( 'nafcorp_action_log_add' ) ) {
+            nafcorp_action_log_add( $log_kind, 'done', (string) $row['ref'] );
         }
 
         // The AI and the team see what happened in the chat.

@@ -234,22 +234,25 @@ if ( ! function_exists( 'nafcorp_ticket_priority' ) ) {
 
 if ( ! function_exists( 'nafcorp_ticket_create' ) ) {
     /**
-     * Save a ticket from the widget form.
+     * Save a ticket from the widget form, or one the visitor confirmed on
+     * the chatbot's ticket card (opts ai = true).
      *
-     * @param array $in Form fields.
+     * @param array $in   Form fields.
+     * @param array $opts ai: suggested by the chatbot (works when the team is online too).
      * @return array|WP_Error conversation, message, duplicate.
      */
-    function nafcorp_ticket_create( $in ) {
+    function nafcorp_ticket_create( $in, $opts = array() ) {
         global $wpdb;
         $settings = get_option( 'nafcorp_ai_intake_settings', array() );
-        if ( ! nafcorp_tickets_enabled( $settings ) ) {
+        $ai       = ! empty( $opts['ai'] );
+        if ( ! $ai && ! nafcorp_tickets_enabled( $settings ) ) {
             return new WP_Error( 'off', __( 'This is not available right now.', 'plug-chatbot' ) );
         }
         $t = nafcorp_ticket_clean_input( $in );
         if ( is_wp_error( $t ) ) {
             return $t;
         }
-        if ( 'message' === $t['kind'] && nafcorp_team_online( $settings ) ) {
+        if ( ! $ai && 'message' === $t['kind'] && nafcorp_team_online( $settings ) ) {
             return new WP_Error( 'online', __( 'Our team is online now. Tap “Talk to a person” to chat with them.', 'plug-chatbot' ) );
         }
 
@@ -275,6 +278,9 @@ if ( ! function_exists( 'nafcorp_ticket_create' ) ) {
             'consentAt'      => $now,
             'sourceUrl'      => nafcorp_current_source_url(),
         );
+        if ( $ai ) {
+            $meta['aiSuggested'] = true;
+        }
         $wpdb->insert(
             $messages,
             array(

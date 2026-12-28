@@ -1337,6 +1337,27 @@ if ( ! function_exists( 'nafcorp_builder_step_actions' ) ) {
             <?php endforeach; ?>
         </ul>
         <?php
+        nafcorp_builder_switch( 'action_ticket', (bool) nafcorp_setting( $s, 'action_ticket' ), __( 'Support ticket with Confirm', 'plug-chatbot' ), __( 'When a visitor reports a problem the chatbot cannot solve, it shows the ticket details in the chat. The ticket opens on the Tickets page only after the visitor presses Confirm.', 'plug-chatbot' ) );
+        $hubspot_on = function_exists( 'nafcorp_hubspot_connected' ) && nafcorp_hubspot_connected();
+        nafcorp_builder_switch(
+            'action_lookup',
+            (bool) nafcorp_setting( $s, 'action_lookup' ),
+            __( 'Customer look-up in HubSpot', 'plug-chatbot' ),
+            $hubspot_on
+                ? __( 'Visitors can see their own details from HubSpot (name, status, last contact). A code is emailed to them first, and HubSpot is asked only after they type the right code.', 'plug-chatbot' )
+                : __( 'Connect HubSpot on the Integrations page first. Then visitors can see their own details from HubSpot after typing a code that is emailed to them.', 'plug-chatbot' )
+        );
+        $recent = function_exists( 'nafcorp_action_log_rows' ) ? nafcorp_action_log_rows( 0, 10 ) : array();
+        ?>
+        <div class="nafcorp-ui-field nafcorp-ui-recent-actions">
+            <span class="nafcorp-ui-label"><?php esc_html_e( 'Recent actions', 'plug-chatbot' ); ?></span>
+            <?php if ( $recent ) : ?>
+                <?php nafcorp_action_log_render( $recent, true ); ?>
+            <?php else : ?>
+                <p class="nafcorp-ui-help"><?php esc_html_e( 'Nothing yet. Tickets, look-ups and bookings the chatbot does will show here.', 'plug-chatbot' ); ?></p>
+            <?php endif; ?>
+        </div>
+        <?php
         nafcorp_builder_card_close();
     }
 }
@@ -1497,6 +1518,8 @@ if ( ! function_exists( 'nafcorp_builder_field_names' ) ) {
             'memory_enabled',
             'memory_retention_days',
             'offline_messages_enabled',
+            'action_ticket',
+            'action_lookup',
             'offline_text',
             'openai_model',
             'opening_message',
@@ -1729,6 +1752,8 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $settings['live_chat_start']         = $live_hours['start'];
         $settings['live_chat_end']           = $live_hours['end'];
         $settings['offline_messages_enabled'] = $on( 'offline_messages_enabled' );
+        $settings['action_ticket']            = $on( 'action_ticket' );
+        $settings['action_lookup']            = $on( 'action_lookup' );
         $settings['offline_text']            = nafcorp_cut( trim( $area( 'offline_text' ) ), 600 );
         $settings['qualifying_questions']    = nafcorp_clean_lines( $area( 'qualifying_questions' ), 3, 160 );
 
