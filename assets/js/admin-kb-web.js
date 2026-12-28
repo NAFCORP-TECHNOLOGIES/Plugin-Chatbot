@@ -132,6 +132,15 @@
                 txt.appendChild(el('small', 'nafcorp-kbs-sub', sub));
                 label.appendChild(txt);
                 li.appendChild(label);
+                if (p.edited) li.appendChild(el('span', 'nafcorp-ui-pill is-high', cfg.i18n.edited));
+                if (usable && window.nafcorpKbText && (p.status === 'synced' || p.status === 'queued' || p.status === 'excluded' || p.status === 'failed')) {
+                    var rb = el('button', 'nafcorp-ui-btn is-quiet', cfg.i18n.read);
+                    rb.type = 'button';
+                    rb.addEventListener('click', function () {
+                        window.nafcorpKbText.open(p.id, function () { kick(); });
+                    });
+                    li.appendChild(rb);
+                }
                 if (!usable) li.className = 'is-off';
                 ul.appendChild(li);
             });

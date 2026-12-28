@@ -239,6 +239,7 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 
 = 2.2.0 =
 
+* Knowledge: an "All knowledge" overview in AI Builder (step Knowledge) shows files, site pages, other websites and written answers with a "Needs attention" list and Try again; "Read or edit" shows the text learned from a site page or website page and lets you change it (kept when the page changes or the website is read again, until you go back to the page's own text); Improve answers can write answers for a template that is not live, into that template's own knowledge library.
 * Conversations: fix the customer's email and phone from the chat panel (the chat's lead and HubSpot follow, and a team-only line says who changed them); private notes can be edited by their writer or an Administrator and show "(edited)"; in a WhatsApp chat after 24 hours without a customer message, pick an approved template, fill its values, see a preview and send it.
 * Chat summaries (AI Builder, Visitor memory): in long chats older messages become a short summary so the chatbot keeps the thread with fewer tokens; with "Returning visitors" the chatbot also knows what a remembered visitor asked last time.
 * Playground: Export downloads the test chat as a text file, End chat shows the rating question (test ratings are not saved), a Dark / Light switch for the test chat, voice replies play under each answer when voice is on, and a Quick edit tab to change the name, opening message, starters, instructions, colour and voice, then "Save & test".

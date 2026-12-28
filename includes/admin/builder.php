@@ -576,6 +576,9 @@ if ( ! function_exists( 'nafcorp_builder_step_look' ) ) {
 if ( ! function_exists( 'nafcorp_builder_step_knowledge' ) ) {
     function nafcorp_builder_step_knowledge( $s ) {
         $editing = '' !== nafcorp_template_editing_id();
+        if ( ! $editing ) {
+            nafcorp_kb_overview_render();
+        }
         nafcorp_builder_card_open( 'lightbulb', __( 'Knowledge library', 'plug-chatbot' ), __( 'The files this chatbot reads before it answers. Each AI service keeps its own library.', 'plug-chatbot' ) );
         foreach ( array( 'openai' => 'OpenAI', 'xai' => 'Grok (xAI)' ) as $provider => $label ) {
             $key     = 'xai' === $provider ? 'xai_collection_id' : 'openai_vector_store_id';
@@ -633,11 +636,14 @@ if ( ! function_exists( 'nafcorp_builder_step_knowledge' ) ) {
 
         if ( ! $editing ) {
             require_once __DIR__ . '/settings-page.php';
-            echo '<div class="nafcorp-kb-embed" data-kb-embed>';
+            echo '<div class="nafcorp-kb-embed" id="nafcorp-kb-files-card" data-kb-embed>';
             nafcorp_admin_render_knowledge( $s, true );
             echo '</div>';
+            echo '<div id="nafcorp-kb-site-card">';
             nafcorp_kbs_render();
+            echo '</div><div id="nafcorp-kb-web-card">';
             nafcorp_kbw_render();
+            echo '</div>';
         }
     }
 }

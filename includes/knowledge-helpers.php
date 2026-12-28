@@ -81,17 +81,14 @@ if ( ! function_exists( 'nafcorp_kb_require_admin_and_nonce' ) ) {
     }
 }
 
-if ( ! function_exists( 'nafcorp_kb_get_vector_store_id' ) ) {
-    function nafcorp_kb_get_vector_store_id( $api_key ) {
-        $settings = get_option( 'nafcorp_ai_intake_settings', [] );
-        $vs_id    = isset( $settings['openai_vector_store_id'] )
-            ? nafcorp_validate_remote_resource_id( (string) $settings['openai_vector_store_id'] )
-            : '';
-
-        if ( '' !== $vs_id ) {
-            return $vs_id;
-        }
-
+if ( ! function_exists( 'nafcorp_kb_new_vector_store' ) ) {
+    /**
+     * Make a new, empty OpenAI vector store with the site's own key.
+     *
+     * @param string $api_key OpenAI key.
+     * @return string Id, or '' on failure.
+     */
+    function nafcorp_kb_new_vector_store( $api_key ) {
         $resp = wp_remote_post(
             'https://api.openai.com/v1/vector_stores',
             array(
@@ -119,6 +116,25 @@ if ( ! function_exists( 'nafcorp_kb_get_vector_store_id' ) ) {
         $new_id = nafcorp_validate_remote_resource_id( (string) ( $data['id'] ?? '' ) );
 
         if ( $code < 200 || $code >= 300 || '' === $new_id ) {
+            return '';
+        }
+        return $new_id;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_kb_get_vector_store_id' ) ) {
+    function nafcorp_kb_get_vector_store_id( $api_key ) {
+        $settings = get_option( 'nafcorp_ai_intake_settings', [] );
+        $vs_id    = isset( $settings['openai_vector_store_id'] )
+            ? nafcorp_validate_remote_resource_id( (string) $settings['openai_vector_store_id'] )
+            : '';
+
+        if ( '' !== $vs_id ) {
+            return $vs_id;
+        }
+
+        $new_id = nafcorp_kb_new_vector_store( $api_key );
+        if ( '' === $new_id ) {
             return '';
         }
 

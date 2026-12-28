@@ -76,6 +76,8 @@ if ( ! function_exists( 'nafcorp_kbs_assets' ) ) {
         $file = dirname( __DIR__, 2 ) . '/assets/js/admin-kb-sources.js';
         $ver  = NAFCORP_AI_INTAKE_VERSION . ( is_readable( $file ) ? '.' . filemtime( $file ) : '' );
         wp_enqueue_script( 'nafcorp-admin-kb-sources', NAFCORP_AI_INTAKE_URL . 'assets/js/admin-kb-sources.js', array(), $ver, true );
+        $mfile = dirname( __DIR__, 2 ) . '/assets/js/admin-kb-more.js';
+        wp_enqueue_script( 'nafcorp-admin-kb-more', NAFCORP_AI_INTAKE_URL . 'assets/js/admin-kb-more.js', array( 'nafcorp-admin-kb-sources' ), NAFCORP_AI_INTAKE_VERSION . ( is_readable( $mfile ) ? '.' . filemtime( $mfile ) : '' ), true );
         $wfile = dirname( __DIR__, 2 ) . '/assets/js/admin-kb-web.js';
         wp_enqueue_script( 'nafcorp-admin-kb-web', NAFCORP_AI_INTAKE_URL . 'assets/js/admin-kb-web.js', array( 'nafcorp-admin-kb-sources' ), NAFCORP_AI_INTAKE_VERSION . ( is_readable( $wfile ) ? '.' . filemtime( $wfile ) : '' ), true );
         wp_localize_script(
@@ -109,6 +111,44 @@ if ( ! function_exists( 'nafcorp_kbs_assets' ) ) {
                     'page'     => __( 'Page %1$s of %2$s', 'plug-chatbot' ),
                     /* translators: %s: number of characters. */
                     'chars'    => __( '%s characters', 'plug-chatbot' ),
+                    'read'     => __( 'Read or edit', 'plug-chatbot' ),
+                    'edited'   => __( 'Edited', 'plug-chatbot' ),
+                    'k'        => array(
+                        'title'     => __( 'What the chatbot learned', 'plug-chatbot' ),
+                        'help'      => __( 'Change the text to fix or add details. This only changes what the chatbot learns; the page itself stays as it is.', 'plug-chatbot' ),
+                        'keep'      => __( 'Your edited text is kept when the page changes or the website is read again.', 'plug-chatbot' ),
+                        /* translators: %s: date. */
+                        'editedOn'  => __( 'Edited %s', 'plug-chatbot' ),
+                        'save'      => __( 'Save text', 'plug-chatbot' ),
+                        'reset'     => __( "Use the page's own text again", 'plug-chatbot' ),
+                        'resetQ'    => __( "Go back to the page's own text? Your edited text is removed.", 'plug-chatbot' ),
+                        'close'     => __( 'Close', 'plug-chatbot' ),
+                        'saved'     => __( 'Saved. The chatbot is learning the new text.', 'plug-chatbot' ),
+                        'resetDone' => __( "Back to the page's own text.", 'plug-chatbot' ),
+                        /* translators: 1: characters used, 2: maximum. */
+                        'count'     => __( '%1$s of %2$s characters', 'plug-chatbot' ),
+                        'open'      => __( 'Open page', 'plug-chatbot' ),
+                        'loading'   => __( 'Loading…', 'plug-chatbot' ),
+                        /* translators: 1: learned, 2: waiting. */
+                        'rowCount'  => __( '%1$s learned · %2$s waiting', 'plug-chatbot' ),
+                        /* translators: %s: number of websites. */
+                        'sites'     => __( '%s websites', 'plug-chatbot' ),
+                        /* translators: %s: number edited. */
+                        'nEdited'   => __( '%s edited', 'plug-chatbot' ),
+                        /* translators: %s: number failed. */
+                        'nFailed'   => __( '%s failed', 'plug-chatbot' ),
+                        /* translators: %s: number of files. */
+                        'files'     => __( '%s files used for answers', 'plug-chatbot' ),
+                        'filesNone' => __( 'No files yet', 'plug-chatbot' ),
+                        /* translators: %s: number of answers. */
+                        'tplAns'    => __( '+ %s for other templates', 'plug-chatbot' ),
+                        /* translators: %s: number of items. */
+                        'attn'      => __( 'Needs attention: %s', 'plug-chatbot' ),
+                        'allGood'   => __( 'Everything is learned. Nothing needs attention.', 'plug-chatbot' ),
+                        'retry'     => __( 'Try again', 'plug-chatbot' ),
+                        'fileErr'   => __( 'A file could not be prepared. Delete it and upload it again.', 'plug-chatbot' ),
+                        'filesWhere' => __( 'Files', 'plug-chatbot' ),
+                    ),
                     'w'        => array(
                         'scanning' => __( 'Reading pages…', 'plug-chatbot' ),
                         'review'   => __( 'Waiting for you', 'plug-chatbot' ),
@@ -193,6 +233,7 @@ if ( ! function_exists( 'nafcorp_kbs_state' ) ) {
                 'chars'    => (int) $row['chars'],
                 'synced'   => $row['synced_at'] ? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $row['synced_at'] . ' UTC' ) ) : '',
                 'excluded' => (bool) $row['excluded'],
+                'edited'   => ! empty( $row['edited'] ),
             );
         }
         return array(
@@ -358,7 +399,7 @@ if ( ! function_exists( 'nafcorp_kbw_ajax' ) ) {
             if ( ! $src ) {
                 wp_send_json_error( array( 'error' => __( 'That website was not found.', 'plug-chatbot' ) ), 404 );
             }
-            $pages = $wpdb->get_results( $wpdb->prepare( "SELECT id, url, title, status, chars, excluded, error FROM %i WHERE source_id = %d AND status IN ('found','queued','synced','excluded','skipped','failed','pending') ORDER BY FIELD(status,'found','queued','synced','excluded','pending','skipped','failed'), id ASC LIMIT %d", nafcorp_table( 'kb_items' ), $id, NAFCORP_WEB_MAX_PAGES * 2 ), ARRAY_A );
+            $pages = $wpdb->get_results( $wpdb->prepare( "SELECT id, url, title, status, chars, excluded, error, (custom_body IS NOT NULL AND custom_body <> '') AS edited FROM %i WHERE source_id = %d AND status IN ('found','queued','synced','excluded','skipped','failed','pending') ORDER BY FIELD(status,'found','queued','synced','excluded','pending','skipped','failed'), id ASC LIMIT %d", nafcorp_table( 'kb_items' ), $id, NAFCORP_WEB_MAX_PAGES * 2 ), ARRAY_A );
             wp_send_json_success( array( 'source' => array( 'id' => $id, 'url' => $src['url'], 'status' => $src['status'] ), 'pages' => $pages ) );
         }
         // phpcs:enable

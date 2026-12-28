@@ -147,19 +147,22 @@ if ( ! function_exists( 'nafcorp_improve_not_helpful' ) ) {
 
 if ( ! function_exists( 'nafcorp_improve_source_id' ) ) {
     /**
-     * The "Answers you wrote" source.
+     * The "Answers you wrote" source of the live chatbot, or of a template
+     * that is not live.
      *
-     * @param bool $create Create if missing.
+     * @param bool   $create      Create if missing.
+     * @param string $template_id Template ('' = live chatbot).
      * @return int
      */
-    function nafcorp_improve_source_id( $create = true ) {
+    function nafcorp_improve_source_id( $create = true, $template_id = '' ) {
         global $wpdb;
-        $t  = nafcorp_table( 'kb_sources' );
-        $id = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE kind = %s ORDER BY id ASC LIMIT 1', $t, 'answers' ) );
+        $tpl = function_exists( 'nafcorp_kb_template_target' ) ? nafcorp_kb_template_target( $template_id ) : '';
+        $t   = nafcorp_table( 'kb_sources' );
+        $id  = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE kind = %s AND template_id = %s ORDER BY id ASC LIMIT 1', $t, 'answers', $tpl ) );
         if ( $id || ! $create ) {
             return $id;
         }
-        $wpdb->insert( $t, array( 'kind' => 'answers', 'title' => 'Answers you wrote', 'status' => 'ready', 'created_at' => nafcorp_now() ) );
+        $wpdb->insert( $t, array( 'kind' => 'answers', 'title' => 'Answers you wrote', 'template_id' => $tpl, 'status' => 'ready', 'created_at' => nafcorp_now() ) );
         return (int) $wpdb->insert_id;
     }
 }
@@ -168,11 +171,12 @@ if ( ! function_exists( 'nafcorp_improve_answers' ) ) {
     /**
      * Answers written so far, keyed by question key.
      *
+     * @param string $template_id Template ('' = live chatbot).
      * @return array<string,array>
      */
-    function nafcorp_improve_answers() {
+    function nafcorp_improve_answers( $template_id = '' ) {
         global $wpdb;
-        $src = nafcorp_improve_source_id( false );
+        $src = nafcorp_improve_source_id( false, $template_id );
         if ( ! $src ) {
             return array();
         }
@@ -191,11 +195,12 @@ if ( ! function_exists( 'nafcorp_improve_save_answer' ) ) {
     /**
      * Add (or replace) the answer to a question in the knowledge library.
      *
-     * @param string $question Question (3-500).
-     * @param string $answer   Answer (2-4000).
+     * @param string $question    Question (3-500).
+     * @param string $answer      Answer (2-4000).
+     * @param string $template_id Template ('' = live chatbot).
      * @return string|WP_Error saved|same
      */
-    function nafcorp_improve_save_answer( $question, $answer ) {
+    function nafcorp_improve_save_answer( $question, $answer, $template_id = '' ) {
         global $wpdb;
         $q = nafcorp_improve_clean_question( $question );
         $a = trim( sanitize_textarea_field( (string) $answer ) );
@@ -209,7 +214,7 @@ if ( ! function_exists( 'nafcorp_improve_save_answer' ) ) {
             return new WP_Error( 'nafcorp_improve_a', __( 'The answer can have at most 4,000 characters.', 'plug-chatbot' ) );
         }
         $t    = nafcorp_table( 'kb_items' );
-        $src  = nafcorp_improve_source_id();
+        $src  = nafcorp_improve_source_id( true, $template_id );
         $key  = nafcorp_improve_key( $q );
         $item = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE source_id = %d AND url_key = %s LIMIT 1', $t, $src, $key ), ARRAY_A );
         // Keep the question as first written, whatever the case now.
@@ -238,7 +243,13 @@ if ( ! function_exists( 'nafcorp_improve_save_answer' ) ) {
         }
         // Learn it now, so the owner sees the result straight away.
         $row    = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', $t, $id ), ARRAY_A );
-        $result = nafcorp_kb_sync_item( $row, nafcorp_kb_live_library() );
+        $lib    = function_exists( 'nafcorp_kb_item_library' ) ? nafcorp_kb_item_library( $row, nafcorp_kb_live_library() ) : nafcorp_kb_live_library();
+        if ( is_wp_error( $lib ) ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            $wpdb->update( $t, array( 'status' => 'failed', 'error' => nafcorp_cut( $lib->get_error_message(), 255 ) ), array( 'id' => $id ) );
+            return new WP_Error( 'nafcorp_improve_upload', $lib->get_error_message() );
+        }
+        $result = nafcorp_kb_sync_item( $row, $lib );
         if ( 'failed' === $result ) {
             $err = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT error FROM %i WHERE id = %d', $t, $id ) );
             return new WP_Error( 'nafcorp_improve_upload', '' !== $err ? $err : __( 'The answer was saved but could not be added to the knowledge library yet.', 'plug-chatbot' ) );
@@ -251,13 +262,14 @@ if ( ! function_exists( 'nafcorp_improve_remove_answer' ) ) {
     /**
      * Take a written answer out of the knowledge library.
      *
-     * @param int $item_id Item.
+     * @param int    $item_id     Item.
+     * @param string $template_id Template ('' = live chatbot).
      * @return bool
      */
-    function nafcorp_improve_remove_answer( $item_id ) {
+    function nafcorp_improve_remove_answer( $item_id, $template_id = '' ) {
         global $wpdb;
         $t    = nafcorp_table( 'kb_items' );
-        $src  = nafcorp_improve_source_id( false );
+        $src  = nafcorp_improve_source_id( false, $template_id );
         $item = $src ? $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d AND source_id = %d', $t, (int) $item_id, $src ), ARRAY_A ) : null;
         if ( ! $item ) {
             return false;

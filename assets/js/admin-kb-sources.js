@@ -73,6 +73,10 @@
             if (it.error) c1.appendChild(el('small', 'nafcorp-kbs-sub is-error', it.error));
             var c2 = el('td');
             c2.appendChild(el('span', 'nafcorp-ui-pill ' + (tone[it.status] || ''), t[it.status] || it.status));
+            if (it.edited) {
+                c2.appendChild(document.createTextNode(' '));
+                c2.appendChild(el('span', 'nafcorp-ui-pill is-high', t.edited));
+            }
             var c3 = el('td', '', it.synced || t.never);
             var c4 = el('td', 'nafcorp-kbs-actions');
             function btn(label, op) {
@@ -85,6 +89,14 @@
                         .catch(function (e) { msg.textContent = e.message; b.disabled = false; });
                 });
                 c4.appendChild(b);
+            }
+            if (window.nafcorpKbText && it.status !== 'remove') {
+                var rb = el('button', 'nafcorp-ui-btn is-quiet', t.read);
+                rb.type = 'button';
+                rb.addEventListener('click', function () {
+                    window.nafcorpKbText.open(it.id, function () { load(); kick(); });
+                });
+                c4.appendChild(rb);
             }
             if (it.excluded) btn(t.useAgain, 'include');
             else {

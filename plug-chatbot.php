@@ -64,6 +64,7 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/streaming.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/knowledge-sources.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/knowledge-web.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/improve-answers.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/knowledge-more.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/analytics.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/appointments.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/appointments-chat.php';

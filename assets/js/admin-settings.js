@@ -345,6 +345,14 @@
         function renderFiles(data) {
             var files = Array.isArray(data.files) ? data.files : [];
             filesContainer.textContent = '';
+            // Tell the "All knowledge" overview how many files are in use.
+            try {
+                var used = files.filter(function (f) { return f.in_vs; });
+                document.dispatchEvent(new CustomEvent('nafcorp-kb-files', { detail: {
+                    used: used.length,
+                    failed: used.filter(function (f) { return fileStatus(f).className === 'is-error'; }).map(function (f) { return String(f.file_name || 'Business file'); })
+                } }));
+            } catch (e) {}
 
             if (!files.length) {
                 var empty = document.createElement('div');

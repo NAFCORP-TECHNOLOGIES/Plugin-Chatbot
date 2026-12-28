@@ -635,16 +635,12 @@ if ( ! defined( 'ABSPATH' ) ) {
         );
     }
 
-    function nafcorp_kb_get_xai_collection_id( $create_if_missing = false ) {
-        $settings      = get_option( 'nafcorp_ai_intake_settings', array() );
-        $collection_id = isset( $settings['xai_collection_id'] )
-            ? nafcorp_validate_remote_resource_id( (string) $settings['xai_collection_id'] )
-            : '';
-
-        if ( '' !== $collection_id || ! $create_if_missing ) {
-            return $collection_id;
-        }
-
+    /**
+     * Make a new, empty Grok collection with the site's own management key.
+     *
+     * @return string Id, or '' on failure.
+     */
+    function nafcorp_kb_new_xai_collection() {
         $management_key = nafcorp_get_xai_management_api_key_plain();
         if ( '' === $management_key ) {
             return '';
@@ -662,10 +658,22 @@ if ( ! defined( 'ABSPATH' ) ) {
             return '';
         }
 
-        $collection_id = nafcorp_validate_remote_resource_id(
+        return nafcorp_validate_remote_resource_id(
             (string) ( $result['data']['collection_id'] ?? '' )
         );
+    }
 
+    function nafcorp_kb_get_xai_collection_id( $create_if_missing = false ) {
+        $settings      = get_option( 'nafcorp_ai_intake_settings', array() );
+        $collection_id = isset( $settings['xai_collection_id'] )
+            ? nafcorp_validate_remote_resource_id( (string) $settings['xai_collection_id'] )
+            : '';
+
+        if ( '' !== $collection_id || ! $create_if_missing ) {
+            return $collection_id;
+        }
+
+        $collection_id = nafcorp_kb_new_xai_collection();
         if ( '' === $collection_id ) {
             return '';
         }
@@ -1375,7 +1383,15 @@ if ( ! defined( 'ABSPATH' ) ) {
      * @param array  $file_data name, size, mime, content.
      * @return array|WP_Error provider, file_id, file_name, upload_date.
      */
-    function nafcorp_kb_upload_data( $provider, array $file_data ) {
+    /**
+     * Upload text as a file and add it to a library.
+     *
+     * @param string $provider  openai | xai.
+     * @param array  $file_data File data.
+     * @param string $library   Library to add it to ('' = the live chatbot's).
+     */
+    function nafcorp_kb_upload_data( $provider, array $file_data, $library = '' ) {
+        $library = nafcorp_validate_remote_resource_id( (string) $library );
         $multipart = nafcorp_kb_build_multipart_payload( $file_data );
 
         if ( 'xai' === $provider ) {
@@ -1390,7 +1406,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                 return new WP_Error( 'nafcorp_kb_upload', __( 'Add the xAI Management API Key in Plug ChatBot → Settings before uploading business files.', 'plug-chatbot' ) );
             }
 
-            $collection_id = nafcorp_kb_get_xai_collection_id( true );
+            $collection_id = '' !== $library ? $library : nafcorp_kb_get_xai_collection_id( true );
             if ( '' === $collection_id ) {
                 return new WP_Error( 'nafcorp_kb_upload', __( 'Could not prepare storage for Grok business files.', 'plug-chatbot' ) );
             }
@@ -1435,7 +1451,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                 return new WP_Error( 'nafcorp_kb_upload', __( 'Connect your OpenAI API key in Plug ChatBot → Settings first.', 'plug-chatbot' ) );
             }
 
-            $store_id = nafcorp_kb_get_vector_store_id( $api_key );
+            $store_id = '' !== $library ? $library : nafcorp_kb_get_vector_store_id( $api_key );
             if ( '' === $store_id ) {
                 return new WP_Error( 'nafcorp_kb_upload', __( 'Could not prepare storage for OpenAI business files.', 'plug-chatbot' ) );
             }

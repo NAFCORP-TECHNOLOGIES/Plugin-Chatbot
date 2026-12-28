@@ -20,6 +20,7 @@ if ( ! function_exists( 'nafcorp_improve_form' ) ) {
      */
     function nafcorp_improve_form( $question, $answer = '', $open = false, $label = '' ) {
         static $n = 0;
+        $template = nafcorp_improve_page_template();
         $n++;
         $label = '' !== $label ? $label : __( 'Write the answer', 'plug-chatbot' );
         ?>
@@ -29,6 +30,7 @@ if ( ! function_exists( 'nafcorp_improve_form' ) ) {
                 <?php wp_nonce_field( 'nafcorp_improve_answer' ); ?>
                 <input type="hidden" name="action" value="nafcorp_improve_answer">
                 <input type="hidden" name="question" value="<?php echo esc_attr( $question ); ?>">
+                <input type="hidden" name="chatbot" value="<?php echo esc_attr( $template ); ?>">
                 <label for="nafcorp-im-a-<?php echo (int) $n; ?>"><?php esc_html_e( 'The right answer', 'plug-chatbot' ); ?></label>
                 <textarea id="nafcorp-im-a-<?php echo (int) $n; ?>" name="answer" rows="5" maxlength="4000" required placeholder="<?php esc_attr_e( 'Write the answer the chatbot should give…', 'plug-chatbot' ); ?>"><?php echo esc_textarea( $answer ); ?></textarea>
                 <p class="nafcorp-im-actions">
@@ -38,6 +40,36 @@ if ( ! function_exists( 'nafcorp_improve_form' ) ) {
             </form>
         </details>
         <?php
+    }
+}
+
+if ( ! function_exists( 'nafcorp_improve_page_template' ) ) {
+    /**
+     * The chatbot the page writes answers for ('' = live chatbot).
+     *
+     * @return string
+     */
+    function nafcorp_improve_page_template() {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only picks which list to show; saving checks its own nonce.
+        $id = isset( $_GET['chatbot'] ) ? sanitize_key( wp_unslash( $_GET['chatbot'] ) ) : '';
+        return nafcorp_kb_template_target( $id );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_improve_back' ) ) {
+    /**
+     * Back to the page, for the same chatbot.
+     *
+     * @param string $notice   Notice key.
+     * @param string $template Template ('' = live).
+     */
+    function nafcorp_improve_back( $notice, $template ) {
+        $args = array( 'nafcorp_notice' => $notice );
+        if ( '' !== $template ) {
+            $args['chatbot'] = $template;
+        }
+        wp_safe_redirect( nafcorp_app_url( 'nafcorp-ai-intake-improve', $args ) );
+        exit;
     }
 }
 
@@ -57,7 +89,9 @@ if ( ! function_exists( 'nafcorp_app_render_improve' ) ) {
         $asked_k  = '' !== $asked ? nafcorp_improve_key( $asked ) : '';
         $missed   = nafcorp_improve_unanswered();
         $unhelp   = nafcorp_improve_not_helpful();
-        $answers  = nafcorp_improve_answers();
+        $template = nafcorp_improve_page_template();
+        $choices  = nafcorp_kb_template_choices();
+        $answers  = nafcorp_improve_answers( $template );
         $in_lists = array_merge( wp_list_pluck( $missed, 'key' ), wp_list_pluck( $unhelp, 'key' ) );
 
         nafcorp_app_open_page(
@@ -79,6 +113,22 @@ if ( ! function_exists( 'nafcorp_app_render_improve' ) ) {
                 echo esc_html( sprintf( __( 'From the last %d days. Write the right answer once and the chatbot learns it.', 'plug-chatbot' ), NAFCORP_IMPROVE_DAYS ) );
                 ?>
             </p>
+
+            <?php if ( count( $choices ) > 1 ) : ?>
+                <form method="get" class="nafcorp-im-pick" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
+                    <input type="hidden" name="page" value="<?php echo esc_attr( $slug ); ?>">
+                    <label for="nafcorp-im-chatbot"><?php esc_html_e( 'Answers for', 'plug-chatbot' ); ?></label>
+                    <select id="nafcorp-im-chatbot" name="chatbot">
+                        <?php foreach ( $choices as $cid => $clabel ) : ?>
+                            <option value="<?php echo esc_attr( $cid ); ?>" <?php selected( $template, $cid ); ?>><?php echo esc_html( $clabel ); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <button type="submit" class="nafcorp-ui-btn"><?php esc_html_e( 'Show', 'plug-chatbot' ); ?></button>
+                </form>
+                <?php if ( '' !== $template ) : ?>
+                    <p class="nafcorp-ui-warn"><?php esc_html_e( 'Answers you write now go into this template\'s own knowledge library. The live chatbot does not use them until you make this template live.', 'plug-chatbot' ); ?></p>
+                <?php endif; ?>
+            <?php endif; ?>
 
             <?php if ( '' !== $asked && ! in_array( $asked_k, $in_lists, true ) ) : ?>
                 <section class="nafcorp-ui-card nafcorp-im-card">
@@ -152,7 +202,7 @@ if ( ! function_exists( 'nafcorp_app_render_improve' ) ) {
             </section>
 
             <section class="nafcorp-ui-card nafcorp-im-card" id="nafcorp-im-written">
-                <?php nafcorp_app_card_head( 'checkCircle', __( 'Answers you added', 'plug-chatbot' ), __( 'In the live chatbot\'s knowledge library.', 'plug-chatbot' ), '', '', 'green' ); ?>
+                <?php nafcorp_app_card_head( 'checkCircle', __( 'Answers you added', 'plug-chatbot' ), '' !== $template ? $choices[ $template ] : __( 'In the live chatbot\'s knowledge library.', 'plug-chatbot' ), '', '', 'green' ); ?>
                 <?php if ( ! $answers ) : ?>
                     <div class="nafcorp-ui-empty"><strong><?php esc_html_e( 'No answers yet', 'plug-chatbot' ); ?></strong><?php esc_html_e( 'Answers you write above show here.', 'plug-chatbot' ); ?></div>
                 <?php else : ?>
@@ -178,6 +228,7 @@ if ( ! function_exists( 'nafcorp_app_render_improve' ) ) {
                                         <?php wp_nonce_field( 'nafcorp_improve_remove' ); ?>
                                         <input type="hidden" name="action" value="nafcorp_improve_remove">
                                         <input type="hidden" name="item" value="<?php echo (int) $a['id']; ?>">
+                                        <input type="hidden" name="chatbot" value="<?php echo esc_attr( $template ); ?>">
                                         <button type="submit" class="nafcorp-ui-btn is-quiet is-danger"><?php esc_html_e( 'Remove', 'plug-chatbot' ); ?></button>
                                     </form>
                                 </div>
@@ -216,14 +267,14 @@ add_action(
         check_admin_referer( 'nafcorp_improve_answer' );
         $q   = isset( $_POST['question'] ) ? sanitize_text_field( wp_unslash( $_POST['question'] ) ) : '';
         $a   = isset( $_POST['answer'] ) ? sanitize_textarea_field( wp_unslash( $_POST['answer'] ) ) : '';
-        $res = nafcorp_improve_save_answer( $q, $a );
+        $tpl = nafcorp_kb_template_target( isset( $_POST['chatbot'] ) ? sanitize_key( wp_unslash( $_POST['chatbot'] ) ) : '' );
+        $res = nafcorp_improve_save_answer( $q, $a, $tpl );
         if ( is_wp_error( $res ) ) {
             $notice = 'nafcorp_improve_upload' === $res->get_error_code() ? 'improve_failed' : 'improve_invalid';
         } else {
             $notice = 'same' === $res ? 'improve_same' : 'improve_saved';
         }
-        wp_safe_redirect( nafcorp_app_url( 'nafcorp-ai-intake-improve', array( 'nafcorp_notice' => $notice ) ) );
-        exit;
+        nafcorp_improve_back( $notice, $tpl );
     }
 );
 
@@ -232,8 +283,8 @@ add_action(
     static function () {
         nafcorp_app_require_cap();
         check_admin_referer( 'nafcorp_improve_remove' );
-        $ok = nafcorp_improve_remove_answer( isset( $_POST['item'] ) ? absint( $_POST['item'] ) : 0 );
-        wp_safe_redirect( nafcorp_app_url( 'nafcorp-ai-intake-improve', array( 'nafcorp_notice' => $ok ? 'improve_removed' : 'error' ) ) );
-        exit;
+        $tpl = nafcorp_kb_template_target( isset( $_POST['chatbot'] ) ? sanitize_key( wp_unslash( $_POST['chatbot'] ) ) : '' );
+        $ok  = nafcorp_improve_remove_answer( isset( $_POST['item'] ) ? absint( $_POST['item'] ) : 0, $tpl );
+        nafcorp_improve_back( $ok ? 'improve_removed' : 'error', $tpl );
     }
 );

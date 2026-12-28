@@ -402,7 +402,13 @@ if ( ! function_exists( 'nafcorp_kb_item_text' ) ) {
             if ( ! $post ) {
                 return new WP_Error( 'nafcorp_kb_gone', 'The page no longer exists.' );
             }
+            if ( isset( $item['custom_body'] ) && '' !== (string) $item['custom_body'] ) {
+                return (string) $item['custom_body']; // Text the owner edited.
+            }
             return nafcorp_kb_post_text( $post );
+        }
+        if ( '' !== (string) $item['url'] && isset( $item['custom_body'] ) && '' !== (string) $item['custom_body'] ) {
+            return (string) $item['custom_body'];
         }
         return (string) apply_filters( 'nafcorp_kb_item_text', '', $item );
     }
@@ -454,7 +460,7 @@ if ( ! function_exists( 'nafcorp_kb_sync_item' ) ) {
             return 'unchanged';
         }
 
-        $uploaded = nafcorp_kb_upload_data( $lib['provider'], nafcorp_kb_item_file( $item, $text ) );
+        $uploaded = nafcorp_kb_upload_data( $lib['provider'], nafcorp_kb_item_file( $item, $text ), $lib['library'] );
         if ( is_wp_error( $uploaded ) ) {
             $wpdb->update( $t, array( 'status' => 'failed', 'error' => nafcorp_cut( sanitize_text_field( $uploaded->get_error_message() ), 255 ), 'updated_at' => nafcorp_now() ), array( 'id' => $id ) );
             return 'failed';
@@ -463,7 +469,8 @@ if ( ! function_exists( 'nafcorp_kb_sync_item' ) ) {
         if ( '' !== (string) $item['file_id'] ) {
             nafcorp_kb_remove_remote_file( (string) $item['provider'], (string) $item['library'], (string) $item['file_id'] );
         }
-        $now_lib = nafcorp_kb_live_library();
+        // A new live library may have been made by the upload.
+        $now_lib = '' !== $lib['library'] ? $lib : nafcorp_kb_live_library();
         $wpdb->update(
             $t,
             array(
@@ -508,7 +515,16 @@ if ( ! function_exists( 'nafcorp_kb_sync_run' ) ) {
         $done  = 0;
         $start = microtime( true );
         foreach ( $rows as $row ) {
-            $result = nafcorp_kb_sync_item( $row, $lib );
+            // Answers written for a template that is not live go to its own library.
+            // (Removing uses the item's own library, so it never waits for this.)
+            $row_lib = 'remove' !== $row['status'] && function_exists( 'nafcorp_kb_item_library' ) ? nafcorp_kb_item_library( $row, $lib ) : $lib;
+            if ( is_wp_error( $row_lib ) ) {
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+                $wpdb->update( $t, array( 'status' => 'failed', 'error' => nafcorp_cut( $row_lib->get_error_message(), 255 ), 'updated_at' => nafcorp_now() ), array( 'id' => (int) $row['id'] ) );
+                $done++;
+                continue;
+            }
+            $result = nafcorp_kb_sync_item( $row, $row_lib );
             $done++;
             // No API key: stop, every other item would fail the same way.
             if ( 'failed' === $result && '' === ( 'xai' === $lib['provider'] ? nafcorp_get_xai_api_key_plain() : nafcorp_get_openai_api_key_plain() ) ) {
@@ -659,7 +675,7 @@ if ( ! function_exists( 'nafcorp_kb_items_page' ) ) {
         }
         $per   = 20;
         $total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE {$where}", array_merge( array( $t ), $args ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where is built from fixed strings above.
-        $items = $wpdb->get_results( $wpdb->prepare( "SELECT id, post_id, url, title, status, error, chars, synced_at, excluded FROM %i WHERE {$where} ORDER BY title ASC, id ASC LIMIT %d OFFSET %d", array_merge( array( $t ), $args, array( $per, ( max( 1, (int) $page ) - 1 ) * $per ) ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $items = $wpdb->get_results( $wpdb->prepare( "SELECT id, post_id, url, title, status, error, chars, synced_at, excluded, (custom_body IS NOT NULL AND custom_body <> '') AS edited FROM %i WHERE {$where} ORDER BY title ASC, id ASC LIMIT %d OFFSET %d", array_merge( array( $t ), $args, array( $per, ( max( 1, (int) $page ) - 1 ) * $per ) ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         return array( 'items' => $items, 'total' => $total, 'per' => $per );
     }
 }
