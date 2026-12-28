@@ -62,6 +62,52 @@ if ( ! function_exists( 'nafcorp_channel_label' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_continue_links' ) ) {
+    /**
+     * "Continue on WhatsApp / Messenger / Instagram" links for the widget:
+     * only channels the business ticked in the AI Builder and connected on
+     * the Integrations page.
+     *
+     * @param array $settings Chatbot settings.
+     * @return array<int, array{channel: string, label: string, url: string}>
+     */
+    function nafcorp_continue_links( $settings ) {
+        $chosen = array_intersect( array_keys( nafcorp_meta_channels() ), (array) nafcorp_setting( $settings, 'continue_channels' ) );
+        if ( ! $chosen ) {
+            return array();
+        }
+        $meta  = nafcorp_meta_settings();
+        $links = array();
+        foreach ( $chosen as $channel ) {
+            if ( ! nafcorp_meta_connected( $channel ) ) {
+                continue;
+            }
+            $url = '';
+            if ( 'whatsapp' === $channel ) {
+                $digits = preg_replace( '/\D/', '', (string) $meta['wa']['number'] );
+                if ( strlen( $digits ) >= 6 && strlen( $digits ) <= 20 ) {
+                    $url = 'https://wa.me/' . $digits . '?text=' . rawurlencode( __( 'Hi! I was chatting on your website.', 'plug-chatbot' ) );
+                }
+            } elseif ( 'messenger' === $channel ) {
+                $page = preg_replace( '/\D/', '', (string) $meta['fb']['page_id'] );
+                $url  = '' !== $page ? 'https://m.me/' . $page : '';
+            } else {
+                $name = (string) $meta['fb']['ig_name'];
+                $url  = preg_match( '/^[A-Za-z0-9._]{1,30}$/', $name ) ? 'https://ig.me/m/' . $name : '';
+            }
+            if ( '' !== $url ) {
+                $links[] = array(
+                    'channel' => $channel,
+                    /* translators: %s: WhatsApp, Messenger or Instagram. */
+                    'label'   => sprintf( __( 'Continue on %s', 'plug-chatbot' ), nafcorp_channel_label( $channel ) ),
+                    'url'     => $url,
+                );
+            }
+        }
+        return $links;
+    }
+}
+
 if ( ! function_exists( 'nafcorp_meta_settings' ) ) {
     /**
      * Saved settings with defaults. Keys and secrets stay encrypted here.

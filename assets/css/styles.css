@@ -2425,3 +2425,16 @@ body.nafcorp-chat-fullscreen .nafcorp-footer-controls {
     border-radius: 50%;
     object-fit: cover;
 }
+
+.nafcorp-person-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+a.nafcorp-channel-link,
+a.nafcorp-channel-link:visited {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none !important;
+    line-height: 1.4;
+}

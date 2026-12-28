@@ -1869,13 +1869,27 @@ function showTypingIndicator() {
     const leaveBtn = $('<button type="button" class="nafcorp-person-btn nafcorp-leave-btn"></button>').text(t('leave_message', 'Leave a message'));
     const callBtn = $('<button type="button" class="nafcorp-person-btn nafcorp-call-btn"></button>').text(t('request_call', 'Request a call')).hide();
     personBar.append(personBtn, leaveBtn, callBtn);
+    // AI Builder: "Continue on WhatsApp / Messenger / Instagram".
+    const channelHosts = { whatsapp: 'https://wa.me/', messenger: 'https://m.me/', instagram: 'https://ig.me/m/' };
+    let hasChannels = false;
+    (Array.isArray(config.continueLinks) ? config.continueLinks : []).forEach(function(link) {
+        const prefix = link && channelHosts[link.channel];
+        if (!prefix || typeof link.url !== 'string' || link.url.indexOf(prefix) !== 0) return;
+        personBar.append(
+            $('<a class="nafcorp-person-btn nafcorp-channel-link" target="_blank" rel="noopener noreferrer"></a>')
+                .addClass('nafcorp-channel-' + link.channel)
+                .attr('href', link.url)
+                .text(String(link.label || ''))
+        );
+        hasChannels = true;
+    });
     chatBox.after(teamBanner);
     personBtn.toggle(!!config.personEnabled);
     leaveBtn.toggle(!!(config.ticketsEnabled && config.teamOffline));
-    if (config.personEnabled || config.ticketsEnabled) {
+    if (config.personEnabled || config.ticketsEnabled || hasChannels) {
         teamBanner.after(personBar);
     }
-    personBar.toggle(!!(config.personEnabled || (config.ticketsEnabled && config.teamOffline)));
+    personBar.toggle(!!(config.personEnabled || hasChannels || (config.ticketsEnabled && config.teamOffline)));
 
     // Leave a message / Request a call: a small form inside the chat.
     let ticketForm = null;
@@ -1968,7 +1982,7 @@ function showTypingIndicator() {
     function setTeamMode(on) {
         teamMode = !!on;
         teamBanner.toggle(teamMode);
-        personBar.toggle(!teamMode && !!(config.personEnabled || (config.ticketsEnabled && (config.teamOffline || callBtn.is(':visible') || leaveBtn.is(':visible')))));
+        personBar.toggle(!teamMode && !!(config.personEnabled || hasChannels || (config.ticketsEnabled && (config.teamOffline || callBtn.is(':visible') || leaveBtn.is(':visible')))));
     }
 
     function addTeamMessage(m) {

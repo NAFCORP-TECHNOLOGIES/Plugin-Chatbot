@@ -1229,6 +1229,31 @@ if ( ! function_exists( 'nafcorp_builder_step_actions' ) ) {
         <?php
         nafcorp_builder_card_close();
 
+        nafcorp_builder_card_open( 'messageCircle', __( 'Continue on other apps', 'plug-chatbot' ), __( 'Buttons in the chat that open WhatsApp, Messenger or Instagram, so visitors can keep talking to you there.', 'plug-chatbot' ), 'green' );
+        $continue = (array) nafcorp_setting( $s, 'continue_channels' );
+        ?>
+        <div class="nafcorp-ui-checks">
+            <?php foreach ( nafcorp_meta_channels() as $channel => $label ) : ?>
+                <?php $ready = nafcorp_meta_connected( $channel ); ?>
+                <label>
+                    <input type="checkbox" name="continue_channels[]" value="<?php echo esc_attr( $channel ); ?>" <?php checked( $ready && in_array( $channel, $continue, true ) ); ?> <?php disabled( ! $ready ); ?>>
+                    <?php
+                    /* translators: %s: WhatsApp, Messenger or Instagram. */
+                    echo esc_html( sprintf( __( 'Continue on %s', 'plug-chatbot' ), $label ) );
+                    ?>
+                    <?php if ( ! $ready ) : ?>
+                        <em><?php esc_html_e( '(not connected)', 'plug-chatbot' ); ?></em>
+                    <?php endif; ?>
+                </label>
+            <?php endforeach; ?>
+        </div>
+        <p class="nafcorp-ui-help">
+            <?php esc_html_e( 'Only connected apps can be shown.', 'plug-chatbot' ); ?>
+            <a href="<?php echo esc_url( nafcorp_app_url( 'nafcorp-ai-intake-integrations' ) ); ?>"><?php esc_html_e( 'Open Integrations', 'plug-chatbot' ); ?></a>
+        </p>
+        <?php
+        nafcorp_builder_card_close();
+
         nafcorp_builder_card_open( 'mail', __( 'Leave a message and Request a call', 'plug-chatbot' ), __( 'When your team is offline, visitors can leave a message, and anyone can ask for a phone call. Each one becomes a ticket in Tickets, and your reply is emailed to the visitor.', 'plug-chatbot' ), 'blue' );
         nafcorp_builder_switch( 'offline_messages_enabled', (bool) nafcorp_setting( $s, 'offline_messages_enabled' ), __( 'Let visitors leave a message or request a call', 'plug-chatbot' ), __( 'The visitor gives their name, email or phone and agrees to be contacted. Your team email addresses (in Settings) get an email for each new ticket.', 'plug-chatbot' ) );
         ?>
@@ -1461,6 +1486,7 @@ if ( ! function_exists( 'nafcorp_builder_field_names' ) ) {
             'teaser_text',
             'launcher_avatar',
             'person_enabled',
+            'continue_channels',
             'person_message',
             'position',
             'primary_color',
@@ -1668,6 +1694,8 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $settings['visitor_capture_prompt']  = nafcorp_cut( $area( 'visitor_capture_prompt' ), 1000 );
         $settings['lead_score_enabled']      = $on( 'lead_score_enabled' );
         $settings['person_enabled']          = $on( 'person_enabled' );
+        $continue                            = isset( $post['continue_channels'] ) && is_array( $post['continue_channels'] ) ? array_map( 'sanitize_key', $post['continue_channels'] ) : array();
+        $settings['continue_channels']       = array_values( array_intersect( array_keys( nafcorp_meta_channels() ), $continue ) );
         $settings['person_message']          = nafcorp_cut( trim( $area( 'person_message' ) ), 300 );
         $live_hours                          = nafcorp_live_chat_hours_clean( $text( 'live_chat_mode', 'always' ), isset( $post['live_chat_days'] ) && is_array( $post['live_chat_days'] ) ? array_map( 'sanitize_key', $post['live_chat_days'] ) : array(), $text( 'live_chat_start', '09:00' ), $text( 'live_chat_end', '18:00' ) );
         $settings['live_chat_mode']          = $live_hours['mode'];

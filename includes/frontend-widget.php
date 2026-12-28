@@ -127,6 +127,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                 'is_logged_in'            => is_user_logged_in(),
                 'avatarUrl'               => esc_url_raw( $avatar_url ),
                 'launcherAvatar'          => (bool) nafcorp_setting( $settings, 'launcher_avatar' ),
+                'continueLinks'           => function_exists( 'nafcorp_continue_links' ) ? nafcorp_continue_links( $settings ) : array(),
                 'widgetWidth'             => $widget_width,
                 'widgetHeight'            => $widget_height,
                 'pageGreeting'            => nafcorp_widget_teaser( $settings, $path ),
