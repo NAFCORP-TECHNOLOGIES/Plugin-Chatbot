@@ -270,6 +270,11 @@ if ( ! function_exists( 'nafcorp_app_render_playground' ) ) {
                             <input type="text" id="nafcorp-pg-message" maxlength="5000" autocomplete="off" placeholder="<?php esc_attr_e( 'Ask what a visitor would ask…', 'plug-chatbot' ); ?>">
                             <button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary" aria-label="<?php esc_attr_e( 'Send', 'plug-chatbot' ); ?>"><?php echo wp_kses( nafcorp_app_icon( 'send', 15 ), nafcorp_kses_ui_allowed() ); ?></button>
                         </form>
+                        <div class="nafcorp-pg-foot" role="group" aria-label="<?php esc_attr_e( 'Test chat tools', 'plug-chatbot' ); ?>">
+                            <button type="button" data-pg-theme aria-pressed="false"><?php esc_html_e( 'Dark', 'plug-chatbot' ); ?></button>
+                            <button type="button" data-pg-export><?php echo wp_kses( nafcorp_app_icon( 'download', 13 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'Export', 'plug-chatbot' ); ?></button>
+                            <button type="button" class="is-end" data-pg-end><?php esc_html_e( 'End chat', 'plug-chatbot' ); ?></button>
+                        </div>
                     </div>
                 </section>
 
@@ -277,6 +282,7 @@ if ( ! function_exists( 'nafcorp_app_render_playground' ) ) {
                     <div class="nafcorp-pg-tabs" role="tablist" aria-label="<?php esc_attr_e( 'Playground panels', 'plug-chatbot' ); ?>">
                         <button type="button" role="tab" id="nafcorp-pg-tab-tests" aria-controls="nafcorp-pg-tests" aria-selected="true" class="is-current" data-pg-tab="tests"><?php esc_html_e( 'Test questions', 'plug-chatbot' ); ?></button>
                         <button type="button" role="tab" id="nafcorp-pg-tab-check" aria-controls="nafcorp-pg-check" aria-selected="false" data-pg-tab="check" tabindex="-1"><?php esc_html_e( 'Checklist', 'plug-chatbot' ); ?></button>
+                        <button type="button" role="tab" id="nafcorp-pg-tab-edit" aria-controls="nafcorp-pg-edit" aria-selected="false" data-pg-tab="edit" tabindex="-1"><?php esc_html_e( 'Quick edit', 'plug-chatbot' ); ?></button>
                     </div>
 
                     <div class="nafcorp-pg-panel" id="nafcorp-pg-tests" role="tabpanel" aria-labelledby="nafcorp-pg-tab-tests">
@@ -319,6 +325,45 @@ if ( ! function_exists( 'nafcorp_app_render_playground' ) ) {
                             <?php endforeach; ?>
                         </ul>
                     </div>
+                    <div class="nafcorp-pg-panel" id="nafcorp-pg-edit" role="tabpanel" aria-labelledby="nafcorp-pg-tab-edit" hidden>
+                        <?php $quick = nafcorp_playground_quick_values( $s ); ?>
+                        <form class="nafcorp-pg-edit" data-pg-edit>
+                            <p class="nafcorp-pg-help">
+                                <?php
+                                echo esc_html(
+                                    $is_live
+                                        ? __( 'Change the basics here and test them right away. This is your live chatbot, so visitors see the changes too.', 'plug-chatbot' )
+                                        : __( 'Change the basics here and test them right away. This template is not live, so visitors do not see the changes.', 'plug-chatbot' )
+                                );
+                                ?>
+                            </p>
+                            <label for="nafcorp-pg-e-name"><?php esc_html_e( 'Chatbot name', 'plug-chatbot' ); ?></label>
+                            <input type="text" id="nafcorp-pg-e-name" name="bot_name" maxlength="120" value="<?php echo esc_attr( $quick['bot_name'] ); ?>">
+                            <label for="nafcorp-pg-e-opening"><?php esc_html_e( 'Opening message', 'plug-chatbot' ); ?></label>
+                            <textarea id="nafcorp-pg-e-opening" name="opening_message" rows="3" maxlength="700"><?php echo esc_textarea( $quick['opening_message'] ); ?></textarea>
+                            <label for="nafcorp-pg-e-starters"><?php esc_html_e( 'Conversation starters (one per line, up to 6)', 'plug-chatbot' ); ?></label>
+                            <textarea id="nafcorp-pg-e-starters" name="starters" rows="4"><?php echo esc_textarea( $quick['starters'] ); ?></textarea>
+                            <label for="nafcorp-pg-e-prompt"><?php esc_html_e( 'Instructions for the chatbot', 'plug-chatbot' ); ?></label>
+                            <textarea id="nafcorp-pg-e-prompt" name="system_prompt" rows="6" maxlength="8000"><?php echo esc_textarea( $quick['system_prompt'] ); ?></textarea>
+                            <label for="nafcorp-pg-e-color"><?php esc_html_e( 'Brand colour', 'plug-chatbot' ); ?></label>
+                            <input type="color" id="nafcorp-pg-e-color" name="primary_color" value="<?php echo esc_attr( $quick['primary_color'] ); ?>">
+                            <label class="nafcorp-pg-check-row" for="nafcorp-pg-e-tts">
+                                <input type="checkbox" id="nafcorp-pg-e-tts" name="enable_tts" value="1" <?php checked( $quick['enable_tts'] ); ?>>
+                                <?php esc_html_e( 'Voice replies (OpenAI only)', 'plug-chatbot' ); ?>
+                            </label>
+                            <label for="nafcorp-pg-e-voice"><?php esc_html_e( 'Voice', 'plug-chatbot' ); ?></label>
+                            <select id="nafcorp-pg-e-voice" name="voice">
+                                <?php foreach ( nafcorp_get_allowed_tts_voices() as $voice ) : ?>
+                                    <option value="<?php echo esc_attr( $voice ); ?>" <?php selected( $quick['voice'], $voice ); ?>><?php echo esc_html( ucfirst( $voice ) ); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <p class="nafcorp-pg-error" role="alert" hidden></p>
+                            <div class="nafcorp-pg-edit-actions">
+                                <button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary"><?php esc_html_e( 'Save & test', 'plug-chatbot' ); ?></button>
+                                <a href="<?php echo esc_url( $editor ); ?>"><?php esc_html_e( 'More settings in AI Builder', 'plug-chatbot' ); ?></a>
+                            </div>
+                        </form>
+                    </div>
                 </aside>
             </div>
         </div>
@@ -338,6 +383,11 @@ if ( ! function_exists( 'nafcorp_app_render_playground' ) ) {
                 'opening'   => sanitize_textarea_field( (string) ( $s['opening_message'] ?? '' ) ),
                 'questions' => $questions,
                 'max'       => NAFCORP_TEST_QUESTIONS_MAX,
+                'pageUrl'   => nafcorp_app_url( $slug, array( 'template' => $id ) ),
+                'rating'    => array(
+                    'on'       => function_exists( 'nafcorp_csat_asked_on' ) && nafcorp_csat_asked_on( $s, 'end' ),
+                    'question' => function_exists( 'nafcorp_csat_question' ) ? nafcorp_csat_question( $s ) : __( 'How was your chat?', 'plug-chatbot' ),
+                ),
                 'i18n'      => array(
                     'you'          => __( 'You', 'plug-chatbot' ),
                     'thinking'     => __( 'Thinking…', 'plug-chatbot' ),
@@ -377,6 +427,20 @@ if ( ! function_exists( 'nafcorp_app_render_playground' ) ) {
                     'formEmail'    => __( 'Email', 'plug-chatbot' ),
                     'formPhone'    => __( 'Phone (optional)', 'plug-chatbot' ),
                     'formSend'     => __( 'Start chat', 'plug-chatbot' ),
+                    'dark'         => __( 'Dark', 'plug-chatbot' ),
+                    'light'        => __( 'Light', 'plug-chatbot' ),
+                    'transcript'   => __( 'Test chat', 'plug-chatbot' ),
+                    'nothing'      => __( 'Nothing to export yet. Send a message first.', 'plug-chatbot' ),
+                    'exported'     => __( 'Transcript downloaded.', 'plug-chatbot' ),
+                    'rateBad'      => __( 'Bad', 'plug-chatbot' ),
+                    'rateOkay'     => __( 'Okay', 'plug-chatbot' ),
+                    'rateGood'     => __( 'Good', 'plug-chatbot' ),
+                    'rateTest'     => __( 'Test chat: this rating is not saved. Visitors see the same question when they end a chat.', 'plug-chatbot' ),
+                    'rateOff'      => __( 'Chat ended. Ratings are off for this chatbot, so visitors are not asked. Turn them on in AI Builder.', 'plug-chatbot' ),
+                    'newChat'      => __( 'Start a new test chat', 'plug-chatbot' ),
+                    'voiceLabel'   => __( 'Voice reply (AI-generated)', 'plug-chatbot' ),
+                    'saving'       => __( 'Saving…', 'plug-chatbot' ),
+                    'saved'        => __( 'Saved. The test chat now uses the new settings.', 'plug-chatbot' ),
                 ),
             )
         );

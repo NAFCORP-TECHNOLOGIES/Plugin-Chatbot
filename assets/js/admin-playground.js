@@ -16,6 +16,8 @@
     var questions = Array.isArray(cfg.questions) ? cfg.questions : [];
     var session = newSession();
     var busy = false;
+    var ended = false;
+    var transcript = [];
 
     function newSession() {
         var a = new Uint8Array(12);
@@ -74,6 +76,9 @@
     function addMessage(kind, text) {
         var li = el('li', 'nafcorp-pg-msg is-' + kind);
         li.appendChild(el('p', '', text));
+        if (kind === 'user' || kind === 'bot') {
+            transcript.push({ who: kind === 'user' ? (t.you || 'You') : (cfg.botName || 'Bot'), text: String(text), at: new Date() });
+        }
         msgs.appendChild(li);
         scrollDown();
         return li;
@@ -187,7 +192,7 @@
 
     function send(text, again) {
         text = String(text || '').trim();
-        if (!text || busy) {
+        if (!text || busy || ended) {
             return;
         }
         busy = true;
@@ -202,6 +207,7 @@
             .then(function (data) {
                 wait.remove();
                 var li = addMessage('bot', data.reply || '…');
+                addVoice(li, data.audio_url);
                 addExtras(li, data);
                 if (data.require_capture && data.capture_step === 'form') {
                     captureForm();
@@ -220,6 +226,10 @@
 
     function reset() {
         session = newSession();
+        ended = false;
+        transcript = [];
+        input.disabled = false;
+        form.querySelector('button').disabled = false;
         msgs.textContent = '';
         if (cfg.opening) {
             addMessage('bot', cfg.opening);
@@ -252,6 +262,111 @@
             input.focus();
         }
     });
+
+    /* ------------------------------------------------------------ voice, export, end chat, theme */
+
+    // Voice reply: the same audio file the widget plays (made only when voice replies are on).
+    function addVoice(li, url) {
+        url = String(url || '');
+        if (!/^(https?:\/\/|data:audio\/[a-z0-9.+-]+;base64,)/i.test(url)) {
+            return;
+        }
+        var audio = el('audio', 'nafcorp-pg-audio');
+        audio.controls = true;
+        audio.preload = 'none';
+        audio.src = url;
+        audio.setAttribute('aria-label', t.voiceLabel);
+        li.appendChild(audio);
+    }
+
+    function pad(n) {
+        return ('0' + n).slice(-2);
+    }
+
+    function exportChat() {
+        if (!transcript.length) {
+            addMessage('note', t.nothing);
+            return;
+        }
+        var now = new Date();
+        var day = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+        var lines = [t.transcript + ' · ' + (cfg.botName || '') + ' · ' + day, ''];
+        transcript.forEach(function (m) {
+            lines.push('[' + pad(m.at.getHours()) + ':' + pad(m.at.getMinutes()) + '] ' + m.who + ': ' + m.text);
+        });
+        var blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/plain;charset=utf-8' });
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = (String(cfg.botName || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'chatbot') + '-test-chat-' + day + '.txt';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+        addMessage('note', t.exported);
+    }
+
+    function newChatButton(li) {
+        var again = el('button', 'nafcorp-ui-btn', t.newChat);
+        again.type = 'button';
+        again.addEventListener('click', function () {
+            reset();
+            input.focus();
+        });
+        li.appendChild(again);
+    }
+
+    // End chat: shows the rating question visitors get. Nothing is saved here.
+    function endChat() {
+        if (busy || ended) {
+            return;
+        }
+        ended = true;
+        input.disabled = true;
+        form.querySelector('button').disabled = true;
+        startersBox.hidden = true;
+        var rating = cfg.rating || {};
+        var li = el('li', 'nafcorp-pg-msg is-bot nafcorp-pg-rate');
+        if (!rating.on) {
+            li.appendChild(el('p', 'nafcorp-pg-hint', t.rateOff));
+            newChatButton(li);
+            msgs.appendChild(li);
+            scrollDown();
+            return;
+        }
+        li.appendChild(el('p', '', rating.question));
+        var row = el('div', 'nafcorp-pg-rate-row');
+        row.setAttribute('role', 'group');
+        row.setAttribute('aria-label', rating.question);
+        [['bad', t.rateBad], ['okay', t.rateOkay], ['good', t.rateGood]].forEach(function (pair) {
+            var b = el('button', 'nafcorp-pg-rate-btn is-' + pair[0], pair[1]);
+            b.type = 'button';
+            b.addEventListener('click', function () {
+                row.querySelectorAll('button').forEach(function (x) {
+                    x.disabled = true;
+                    x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+                });
+                li.appendChild(el('p', 'nafcorp-pg-hint', t.rateTest));
+                newChatButton(li);
+                scrollDown();
+            });
+            row.appendChild(b);
+        });
+        li.appendChild(row);
+        msgs.appendChild(li);
+        scrollDown();
+    }
+
+    var themeBtn = root.querySelector('[data-pg-theme]');
+    function setTheme(dark) {
+        frame.classList.toggle('is-dark', dark);
+        themeBtn.textContent = dark ? t.light : t.dark;
+        themeBtn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+        try { window.localStorage.setItem('nafcorp_pg_theme', dark ? 'dark' : 'light'); } catch (e) { /* private mode */ }
+    }
+    themeBtn.addEventListener('click', function () { setTheme(!frame.classList.contains('is-dark')); });
+    try { setTheme(window.localStorage.getItem('nafcorp_pg_theme') === 'dark'); } catch (e) { setTheme(false); }
+    root.querySelector('[data-pg-export]').addEventListener('click', exportChat);
+    root.querySelector('[data-pg-end]').addEventListener('click', endChat);
 
     root.querySelectorAll('[data-pg-device]').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -293,6 +408,46 @@
             }
         });
     });
+
+    /* ------------------------------------------------------------ quick edit */
+
+    var edit = root.querySelector('[data-pg-edit]');
+    if (edit) {
+        var editErr = edit.querySelector('.nafcorp-pg-error');
+        var editBtn = edit.querySelector('button[type="submit"]');
+        var editLabel = editBtn.textContent;
+        if (/[?#&]pg_saved=1/.test(window.location.href)) {
+            selectTab(tabs.filter(function (x) { return x.getAttribute('data-pg-tab') === 'edit'; })[0]);
+            var ok = el('p', 'nafcorp-pg-saved', t.saved);
+            ok.setAttribute('role', 'status');
+            edit.insertBefore(ok, edit.firstChild);
+        }
+        edit.addEventListener('submit', function (e) {
+            e.preventDefault();
+            editErr.hidden = true;
+            editBtn.disabled = true;
+            editBtn.textContent = t.saving;
+            var f = edit.elements;
+            post({
+                action: 'nafcorp_playground_save',
+                bot_name: f.namedItem('bot_name').value,
+                opening_message: f.namedItem('opening_message').value,
+                starters: f.namedItem('starters').value,
+                system_prompt: f.namedItem('system_prompt').value,
+                primary_color: f.namedItem('primary_color').value,
+                enable_tts: f.namedItem('enable_tts').checked ? '1' : '',
+                voice: f.namedItem('voice').value
+            }).then(function () {
+                // Reload so the header, starters and checklist use the saved settings.
+                window.location.href = cfg.pageUrl + '&pg_saved=1';
+            }).catch(function (err) {
+                editErr.textContent = err.message || t.error;
+                editErr.hidden = false;
+                editBtn.disabled = false;
+                editBtn.textContent = editLabel;
+            });
+        });
+    }
 
     /* ------------------------------------------------------------ test questions */
 

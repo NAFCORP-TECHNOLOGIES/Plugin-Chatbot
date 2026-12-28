@@ -459,3 +459,106 @@ if ( ! function_exists( 'nafcorp_playground_ajax_tests' ) ) {
     }
 }
 add_action( 'wp_ajax_nafcorp_playground_tests', 'nafcorp_playground_ajax_tests' );
+
+/* ------------------------------------------------------------------ quick edit */
+
+if ( ! function_exists( 'nafcorp_playground_quick_values' ) ) {
+    /**
+     * The settings the Quick edit tab shows, from a template's settings.
+     *
+     * @param array $s Template settings.
+     * @return array
+     */
+    function nafcorp_playground_quick_values( $s ) {
+        $color = sanitize_hex_color( (string) ( $s['primary_color'] ?? '' ) );
+        return array(
+            'bot_name'        => (string) ( $s['bot_name'] ?? '' ),
+            'opening_message' => (string) ( $s['opening_message'] ?? '' ),
+            'starters'        => implode( "\n", is_array( $s['starters'] ?? null ) ? array_map( 'strval', $s['starters'] ) : array() ),
+            'system_prompt'   => (string) ( $s['system_prompt'] ?? '' ),
+            'primary_color'   => $color ? $color : '#1DFF85',
+            'enable_tts'      => ! empty( $s['enable_tts'] ),
+            'voice'           => in_array( (string) ( $s['voice'] ?? '' ), nafcorp_get_allowed_tts_voices(), true ) ? (string) $s['voice'] : 'alloy',
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_playground_quick_clean' ) ) {
+    /**
+     * Clean the Quick edit fields with the same rules as the AI Builder.
+     *
+     * @param array $in      Fields (already sanitized at the read).
+     * @param array $current Current template settings (kept when a field is missing).
+     * @return array Changed settings.
+     */
+    function nafcorp_playground_quick_clean( $in, $current ) {
+        $in    = is_array( $in ) ? $in : array();
+        $color = sanitize_hex_color( (string) ( $in['primary_color'] ?? '' ) );
+        $old   = sanitize_hex_color( (string) ( $current['primary_color'] ?? '' ) );
+        return array(
+            'bot_name'        => nafcorp_cut( trim( sanitize_text_field( (string) ( $in['bot_name'] ?? '' ) ) ), 120 ),
+            'opening_message' => nafcorp_cut( trim( sanitize_textarea_field( (string) ( $in['opening_message'] ?? '' ) ) ), 700 ),
+            'starters'        => nafcorp_clean_lines( sanitize_textarea_field( (string) ( $in['starters'] ?? '' ) ), 6, 120 ),
+            'system_prompt'   => nafcorp_cut( trim( sanitize_textarea_field( (string) ( $in['system_prompt'] ?? '' ) ) ), 8000 ),
+            'primary_color'   => $color ? $color : ( $old ? $old : '#1DFF85' ),
+            'enable_tts'      => ! empty( $in['enable_tts'] ),
+            'voice'           => nafcorp_sanitize_allowed_key( (string) ( $in['voice'] ?? '' ), nafcorp_get_allowed_tts_voices(), 'alloy' ),
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_playground_quick_save' ) ) {
+    /**
+     * Save Quick edit changes to a template. The live template is saved to
+     * the live settings (its template copy follows); other templates keep
+     * their own copy and the live chatbot is not touched.
+     *
+     * @param string $template_id Template.
+     * @param array  $in          Fields.
+     * @return array|WP_Error The saved values.
+     */
+    function nafcorp_playground_quick_save( $template_id, $in ) {
+        $template = nafcorp_template_get( $template_id );
+        if ( null === $template ) {
+            return new WP_Error( 'not_found', __( 'Template not found.', 'plug-chatbot' ) );
+        }
+        $changes = nafcorp_playground_quick_clean( $in, nafcorp_playground_settings( $template_id ) );
+        if ( $template_id === nafcorp_template_active_id() ) {
+            update_option( 'nafcorp_ai_intake_settings', array_merge( nafcorp_live_settings_raw(), $changes ) );
+        } else {
+            $list                             = nafcorp_templates();
+            $list[ $template_id ]['settings'] = array_merge( (array) $list[ $template_id ]['settings'], $changes );
+            $list[ $template_id ]['updated']  = gmdate( 'Y-m-d H:i:s' );
+            update_option( 'nafcorp_templates', $list, false );
+        }
+        return nafcorp_playground_quick_values( nafcorp_playground_settings( $template_id ) );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_playground_ajax_save' ) ) {
+    /**
+     * Quick edit "Save & test".
+     */
+    function nafcorp_playground_ajax_save() {
+        check_ajax_referer( 'nafcorp_playground', 'pg_nonce' );
+        $template_id = nafcorp_playground_check();
+        $in          = nafcorp_request_fields(
+            $_POST,
+            array(
+                'bot_name'        => 'text',
+                'opening_message' => 'textarea',
+                'starters'        => 'textarea',
+                'system_prompt'   => 'textarea',
+                'primary_color'   => 'text',
+                'enable_tts'      => 'flag',
+                'voice'           => 'key',
+            )
+        );
+        $saved = nafcorp_playground_quick_save( $template_id, $in );
+        if ( is_wp_error( $saved ) ) {
+            wp_send_json_error( array( 'error' => $saved->get_error_message() ), 404 );
+        }
+        wp_send_json_success( array( 'values' => $saved ) );
+    }
+}
+add_action( 'wp_ajax_nafcorp_playground_save', 'nafcorp_playground_ajax_save' );
