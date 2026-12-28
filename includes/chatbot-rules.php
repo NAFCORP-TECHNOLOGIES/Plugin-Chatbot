@@ -23,6 +23,9 @@ if ( ! function_exists( 'nafcorp_builder_defaults' ) ) {
         return array(
             'avatar_id'            => 0,
             'page_greetings'       => array(),
+            'teaser_enabled'       => true,
+            'teaser_text'          => '',
+            'launcher_avatar'      => true,
             'widget_size'          => 'medium',
             'widget_width'         => 400,
             'widget_height'        => 680,
@@ -340,6 +343,34 @@ if ( ! function_exists( 'nafcorp_path_matches' ) ) {
             return 0 === strpos( $path, rtrim( substr( $rule, 0, -1 ), '/' ) );
         }
         return $path === $rule || 0 === strpos( $path, $rule . '/' );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_default_teaser_text' ) ) {
+    function nafcorp_default_teaser_text() {
+        return __( 'How can I assist you?', 'plug-chatbot' );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_widget_teaser' ) ) {
+    /**
+     * The bubble next to the closed chat button on a page: the greeting for
+     * the page, else the every-page bubble when it is on, else ''.
+     *
+     * @param array  $settings Settings.
+     * @param string $path     Page path.
+     * @return string
+     */
+    function nafcorp_widget_teaser( $settings, $path ) {
+        $page = nafcorp_page_greeting_for_path( nafcorp_setting( $settings, 'page_greetings' ), $path );
+        if ( '' !== $page ) {
+            return $page;
+        }
+        if ( ! nafcorp_setting( $settings, 'teaser_enabled' ) ) {
+            return '';
+        }
+        $text = trim( (string) nafcorp_setting( $settings, 'teaser_text' ) );
+        return '' !== $text ? $text : nafcorp_default_teaser_text();
     }
 }
 

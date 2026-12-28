@@ -521,7 +521,23 @@ jQuery(document).ready(function($) {
             .css('background-image', 'url("' + String(config.avatarUrl).replace(/["\\]/g, '') + '")');
     }
 
-    // AI Builder: greeting for this page, next to the closed chat button.
+    // AI Builder: profile image on the chat button; the chat icon comes back
+    // if the image cannot load.
+    if (config.launcherAvatar && config.avatarUrl && /^https?:\/\//i.test(config.avatarUrl)) {
+        const launcherIcon = bubbleButton.find('.nafcorp-bubble-icon');
+        const iconHtml = launcherIcon.html();
+        const img = $('<img class="nafcorp-launcher-avatar" alt="">');
+        img.on('error', function() {
+            bubbleButton.removeClass('nafcorp-has-avatar');
+            launcherIcon.html(iconHtml);
+        });
+        img.attr('src', String(config.avatarUrl));
+        launcherIcon.empty().append(img);
+        bubbleButton.addClass('nafcorp-has-avatar');
+    }
+
+    // AI Builder: greeting for this page (or the every-page bubble), next to
+    // the closed chat button.
     // Closing it keeps it closed for this visit.
     const greetingKey = 'nafcorpGreetingClosed';
     let pageGreeting = null;
@@ -537,17 +553,25 @@ jQuery(document).ready(function($) {
             .attr('aria-label', t('open_chat', 'Open chat') + ': ' + String(config.pageGreeting));
         const close = $('<button type="button" class="nafcorp-greeting-close">&times;</button>')
             .attr('aria-label', t('dismiss', 'Dismiss'));
-        pageGreeting.append(text, close);
+        pageGreeting.append(text, close).addClass('nafcorp-greeting-wait');
         $('body').append(pageGreeting);
+        setTimeout(function() {
+            if (pageGreeting) pageGreeting.removeClass('nafcorp-greeting-wait');
+        }, 2500);
 
-        text.on('click', function() {
-            if (!isChatOpen) toggleChat();
-        });
-        close.on('click', function() {
+        function hideGreeting() {
+            if (!pageGreeting) return;
             pageGreeting.remove();
             pageGreeting = null;
             try { window.sessionStorage.setItem(greetingKey, '1'); } catch (e) {}
+        }
+        text.on('click', function() {
+            hideGreeting();
+            if (!isChatOpen) toggleChat();
         });
+        close.on('click', hideGreeting);
+        // Opening the chat hides it for the rest of the visit.
+        bubbleButton.on('click keypress', hideGreeting);
     })();
 
     // Fullscreen overlay (once)

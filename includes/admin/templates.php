@@ -59,6 +59,9 @@ if ( ! function_exists( 'nafcorp_template_keys' ) ) {
             // AI Builder fields.
             'avatar_id',
             'page_greetings',
+            'teaser_enabled',
+            'teaser_text',
+            'launcher_avatar',
             'widget_size',
             'widget_width',
             'widget_height',

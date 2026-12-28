@@ -2404,3 +2404,24 @@ body.nafcorp-chat-fullscreen .nafcorp-footer-controls {
     background: var(--nafcorp-accent-primary, #1DFF85);
     color: var(--nafcorp-ink, #000);
 }
+
+#nafcorp-page-greeting.nafcorp-greeting-wait {
+    display: none;
+}
+
+#nafcorp-chat-bubble.nafcorp-has-avatar {
+    overflow: hidden;
+    background: #fff;
+}
+
+#nafcorp-chat-bubble.nafcorp-has-avatar .nafcorp-bubble-icon,
+.nafcorp-launcher-avatar {
+    width: 100%;
+    height: 100%;
+}
+
+.nafcorp-launcher-avatar {
+    display: block;
+    border-radius: 50%;
+    object-fit: cover;
+}

@@ -444,6 +444,7 @@ if ( ! function_exists( 'nafcorp_builder_step_basics' ) ) {
             <span class="nafcorp-ui-help"><?php esc_html_e( 'From your Media Library. A square image works best. Shown in the chat header.', 'plug-chatbot' ); ?></span>
         </div>
         <?php
+        nafcorp_builder_switch( 'launcher_avatar', (bool) nafcorp_setting( $s, 'launcher_avatar' ), __( 'Show the picture on the chat button', 'plug-chatbot' ), __( 'The round button that opens the chat shows your profile image instead of the chat icon.', 'plug-chatbot' ) );
         nafcorp_builder_card_close();
 
         nafcorp_builder_card_open( 'messageCircle', __( 'Greeting', 'plug-chatbot' ), __( 'The first message and the quick questions visitors can tap.', 'plug-chatbot' ), 'blue' );
@@ -462,7 +463,13 @@ if ( ! function_exists( 'nafcorp_builder_step_basics' ) ) {
         nafcorp_builder_card_close();
 
         nafcorp_builder_card_open( 'globe', __( 'Greetings by page', 'plug-chatbot' ), __( 'A short bubble next to the chat button on chosen pages.', 'plug-chatbot' ), 'green' );
+        nafcorp_builder_switch( 'teaser_enabled', (bool) nafcorp_setting( $s, 'teaser_enabled' ), __( 'Greeting bubble on every page', 'plug-chatbot' ), __( 'A short bubble next to the closed chat button invites visitors to ask. A greeting for the page below is shown instead when there is one.', 'plug-chatbot' ) );
         ?>
+        <p class="nafcorp-ui-field" data-show-when="teaser_enabled=1">
+            <label for="nafcorp-b-teaser"><?php esc_html_e( 'Bubble text', 'plug-chatbot' ); ?></label>
+            <input type="text" id="nafcorp-b-teaser" name="teaser_text" maxlength="120" value="<?php echo esc_attr( (string) nafcorp_setting( $s, 'teaser_text' ) ); ?>" placeholder="<?php echo esc_attr( nafcorp_default_teaser_text() ); ?>">
+            <?php nafcorp_builder_count( 'nafcorp-b-teaser', 120 ); ?>
+        </p>
         <p class="nafcorp-ui-field">
             <label for="nafcorp-b-greetings"><?php esc_html_e( 'Page and greeting', 'plug-chatbot' ); ?></label>
             <textarea id="nafcorp-b-greetings" name="page_greetings" rows="4" placeholder="<?php echo esc_attr__( "/pricing | Questions about our plans? Ask me!\n/contact | Want a quick answer instead?", 'plug-chatbot' ); ?>"><?php echo esc_textarea( nafcorp_page_greetings_text( nafcorp_setting( $s, 'page_greetings' ) ) ); ?></textarea>
@@ -1450,6 +1457,9 @@ if ( ! function_exists( 'nafcorp_builder_field_names' ) ) {
             'openai_model',
             'opening_message',
             'page_greetings',
+            'teaser_enabled',
+            'teaser_text',
+            'launcher_avatar',
             'person_enabled',
             'person_message',
             'position',
@@ -1559,6 +1569,9 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $settings['opening_message'] = nafcorp_cut( $area( 'opening_message' ), 700 );
         $settings['starters']        = nafcorp_clean_lines( $area( 'conversation_starters' ), 6, 120 );
         $settings['page_greetings']  = nafcorp_parse_page_greetings( $area( 'page_greetings' ) );
+        $settings['teaser_enabled']  = $on( 'teaser_enabled' );
+        $settings['teaser_text']     = nafcorp_cut( $text( 'teaser_text' ), 120 );
+        $settings['launcher_avatar'] = $on( 'launcher_avatar' );
         $avatar                      = absint( $text( 'avatar_id', '0' ) );
         $settings['avatar_id']       = $avatar > 0 && wp_attachment_is_image( $avatar ) ? $avatar : 0;
 
