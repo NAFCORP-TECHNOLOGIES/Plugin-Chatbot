@@ -465,7 +465,7 @@ if ( ! function_exists( 'nafcorp_inbox_notes' ) ) {
     function nafcorp_inbox_notes( $id ) {
         global $wpdb;
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-        return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, user_id, body, created_at FROM %i WHERE conversation_id = %d ORDER BY id DESC LIMIT 100', nafcorp_table( 'notes' ), absint( $id ) ), ARRAY_A );
+        return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, user_id, body, created_at, updated_at FROM %i WHERE conversation_id = %d ORDER BY id DESC LIMIT 100', nafcorp_table( 'notes' ), absint( $id ) ), ARRAY_A );
     }
 }
 

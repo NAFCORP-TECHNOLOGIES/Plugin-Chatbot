@@ -204,6 +204,7 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 user_id bigint(20) unsigned NOT NULL DEFAULT 0,
                 body text NOT NULL,
                 created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                updated_at datetime DEFAULT NULL,
                 PRIMARY KEY  (id),
                 KEY conversation_id (conversation_id, id)
             ) {$charset};",

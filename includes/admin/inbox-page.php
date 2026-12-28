@@ -198,6 +198,7 @@ if ( ! function_exists( 'nafcorp_inbox_message_view' ) ) {
             'sender' => $sender,
             'who'    => $who,
             'body'   => (string) $message['body'],
+            'tag'    => 'template' === (string) ( $message['flag'] ?? '' ) ? __( 'WhatsApp template', 'plug-chatbot' ) : '',
             'time'   => wp_date( 'M j, g:i A', (int) strtotime( $message['created_at'] . ' UTC' ) ),
             'iso'    => gmdate( 'c', (int) strtotime( $message['created_at'] . ' UTC' ) ),
         );
@@ -216,7 +217,7 @@ if ( ! function_exists( 'nafcorp_inbox_render_message' ) ) {
         <li class="nafcorp-ib-msg is-<?php echo esc_attr( $view['sender'] ); ?>" data-id="<?php echo (int) $view['id']; ?>">
             <div class="nafcorp-ib-bubble">
                 <?php if ( 'agent' === $view['sender'] ) : ?>
-                    <span class="nafcorp-ib-who"><?php echo esc_html( $view['who'] ); ?></span>
+                    <span class="nafcorp-ib-who"><?php echo esc_html( $view['who'] ); ?><?php if ( ! empty( $view['tag'] ) ) : ?> <em class="nafcorp-ib-msg-tag"><?php echo esc_html( $view['tag'] ); ?></em><?php endif; ?></span>
                 <?php endif; ?>
                 <div class="nafcorp-ib-body"><?php echo nl2br( esc_html( $view['body'] ) ); ?></div>
                 <time datetime="<?php echo esc_attr( $view['iso'] ); ?>"><?php echo esc_html( $view['time'] ); ?></time>
@@ -359,7 +360,7 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
         $messages     = array();
         if ( $conversation ) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-            $rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, sender, user_id, body, created_at FROM %i WHERE conversation_id = %d ORDER BY id DESC LIMIT 300', nafcorp_table( 'messages' ), $current ), ARRAY_A );
+            $rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, sender, user_id, body, flag, created_at FROM %i WHERE conversation_id = %d ORDER BY id DESC LIMIT 300', nafcorp_table( 'messages' ), $current ), ARRAY_A );
             foreach ( array_reverse( $rows ) as $row ) {
                 $messages[] = nafcorp_inbox_message_view( $row, $conversation );
             }
@@ -423,6 +424,15 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                 'away'           => array( 'success', __( 'You are out of office. Your open chats moved to the rest of the team.', 'plug-chatbot' ) ),
                 'back'           => array( 'success', __( 'Welcome back. You get new chats again.', 'plug-chatbot' ) ),
                 'routing_date'   => array( 'error', __( 'Pick a back-on date after today and within a year.', 'plug-chatbot' ) ),
+                'contact_saved'  => array( 'success', __( 'Contact details saved.', 'plug-chatbot' ) ),
+                'contact_email'  => array( 'error', __( 'Please enter a valid email address.', 'plug-chatbot' ) ),
+                'contact_phone'  => array( 'error', __( 'Please enter a valid phone number (7 to 20 digits).', 'plug-chatbot' ) ),
+                'note_edited'    => array( 'success', __( 'Note saved.', 'plug-chatbot' ) ),
+                'note_not_yours' => array( 'error', __( 'You can edit only your own notes.', 'plug-chatbot' ) ),
+                'wa_sent'        => array( 'success', __( 'Template sent on WhatsApp.', 'plug-chatbot' ) ),
+                'wa_failed'      => array( 'error', __( 'The template was not delivered. The reason is shown in the chat.', 'plug-chatbot' ) ),
+                'wa_vars'        => array( 'error', __( 'Fill in every value of the template.', 'plug-chatbot' ) ),
+                'wa_refreshed'   => array( 'success', __( 'Templates loaded again.', 'plug-chatbot' ) ),
             )
         );
         ?>
@@ -701,6 +711,10 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
 
                     <p class="nafcorp-ib-typing" data-inbox-typing hidden><span aria-hidden="true"><i></i><i></i><i></i></span> <?php esc_html_e( 'The visitor is typing…', 'plug-chatbot' ); ?></p>
 
+                    <?php if ( $is_open && nafcorp_wa_window_closed( $conversation ) ) : ?>
+                        <?php nafcorp_wa_render_template_box( $conversation, $return ); ?>
+                    <?php endif; ?>
+
                     <?php nafcorp_inbox_action_form( 'reply', $conv_id, $return, 'nafcorp-ui-reply nafcorp-ib-composer' ); ?>
                         <?php if ( ! $is_team ) : ?>
                             <p class="nafcorp-ui-reply-hint"><?php echo wp_kses( nafcorp_app_icon( 'sparkles', 13 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'This is an AI conversation. Sending a reply takes the chat over from the AI.', 'plug-chatbot' ); ?></p>
@@ -816,6 +830,17 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
                 <?php else : ?>
                     <span class="nafcorp-ib-field is-empty"><?php echo wp_kses( nafcorp_app_icon( 'phone', 14 ), nafcorp_kses_ui_allowed() ); ?> <?php esc_html_e( 'No phone number', 'plug-chatbot' ); ?></span>
                 <?php endif; ?>
+                <details class="nafcorp-ib-edit">
+                    <summary><?php esc_html_e( 'Edit contact details', 'plug-chatbot' ); ?></summary>
+                    <?php nafcorp_inbox_action_form( 'contact', (int) $conversation['id'], $return, 'nafcorp-ib-edit-form' ); ?>
+                        <label for="nafcorp-contact-email"><?php esc_html_e( 'Email', 'plug-chatbot' ); ?></label>
+                        <input type="email" id="nafcorp-contact-email" name="email" maxlength="190" value="<?php echo esc_attr( $conversation['visitor_email'] ); ?>" placeholder="<?php esc_attr_e( 'name@example.com', 'plug-chatbot' ); ?>">
+                        <label for="nafcorp-contact-phone"><?php esc_html_e( 'Phone', 'plug-chatbot' ); ?></label>
+                        <input type="tel" id="nafcorp-contact-phone" name="phone" maxlength="40" value="<?php echo esc_attr( $conversation['visitor_phone'] ); ?>" placeholder="<?php esc_attr_e( '+1 555 123 4567', 'plug-chatbot' ); ?>">
+                        <p class="nafcorp-ib-sub"><?php esc_html_e( 'The lead from this chat is updated too. Leave a box empty to remove it.', 'plug-chatbot' ); ?></p>
+                        <p><button type="submit" class="nafcorp-ib-btn is-primary is-small"><?php esc_html_e( 'Save', 'plug-chatbot' ); ?></button></p>
+                    </form>
+                </details>
             </div>
 
             <div class="nafcorp-ib-section">
@@ -909,7 +934,18 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
                                         <button type="submit" class="nafcorp-ib-link is-danger"><?php esc_html_e( 'Delete', 'plug-chatbot' ); ?></button>
                                     </form>
                                 </div>
-                                <p><?php echo nl2br( esc_html( $note['body'] ) ); ?></p>
+                                <p><?php echo nl2br( esc_html( $note['body'] ) ); ?><?php if ( ! empty( $note['updated_at'] ) ) : ?> <span class="nafcorp-ib-edited" title="<?php echo esc_attr( wp_date( 'M j, g:i A', (int) strtotime( $note['updated_at'] . ' UTC' ) ) ); ?>"><?php esc_html_e( '(edited)', 'plug-chatbot' ); ?></span><?php endif; ?></p>
+                                <?php if ( 0 !== (int) $note['user_id'] && nafcorp_inbox_can_edit_note( $note ) ) : ?>
+                                    <details class="nafcorp-ib-edit">
+                                        <summary><?php esc_html_e( 'Edit', 'plug-chatbot' ); ?></summary>
+                                        <?php nafcorp_inbox_action_form( 'edit_note', $conv_id, $notes_return, 'nafcorp-ib-edit-form' ); ?>
+                                            <input type="hidden" name="note_id" value="<?php echo (int) $note['id']; ?>">
+                                            <label class="screen-reader-text" for="nafcorp-note-edit-<?php echo (int) $note['id']; ?>"><?php esc_html_e( 'Edit note', 'plug-chatbot' ); ?></label>
+                                            <textarea id="nafcorp-note-edit-<?php echo (int) $note['id']; ?>" name="body" rows="3" maxlength="<?php echo (int) NAFCORP_INBOX_NOTE_MAX; ?>" required><?php echo esc_textarea( $note['body'] ); ?></textarea>
+                                            <p><button type="submit" class="nafcorp-ib-btn is-primary is-small"><?php esc_html_e( 'Save', 'plug-chatbot' ); ?></button></p>
+                                        </form>
+                                    </details>
+                                <?php endif; ?>
                             </li>
                         <?php endforeach; ?>
                     </ul>
@@ -1123,6 +1159,33 @@ if ( ! function_exists( 'nafcorp_inbox_run_action' ) ) {
             case 'summary':
                 $note = nafcorp_inbox_summarize( $conversation_id, $user_id );
                 return array( 'notice' => is_wp_error( $note ) ? 'summary_' . $note->get_error_code() : 'summary' );
+            case 'contact':
+                $saved = nafcorp_conv_contact_update( $conversation_id, $text( 'email' ), $text( 'phone' ), $user_id );
+                if ( is_wp_error( $saved ) ) {
+                    $code = $saved->get_error_code();
+                    return array( 'notice' => in_array( $code, array( 'email', 'phone' ), true ) ? 'contact_' . $code : 'invalid' );
+                }
+                return array( 'notice' => 'contact_saved' );
+            case 'edit_note':
+                $edited = nafcorp_inbox_edit_note( $conversation_id, absint( $post['note_id'] ?? 0 ), $user_id, $text( 'body', true ) );
+                if ( is_wp_error( $edited ) ) {
+                    return array( 'notice' => 'not_yours' === $edited->get_error_code() ? 'note_not_yours' : 'invalid' );
+                }
+                return array( 'notice' => 'note_edited' );
+            case 'wa_template':
+                $vars = array();
+                for ( $i = 1; $i <= NAFCORP_WA_TEMPLATE_VARS; $i++ ) {
+                    $vars[] = $text( 'var_' . $i );
+                }
+                $sent = nafcorp_wa_send_template( $conversation_id, $user_id, $text( 'template' ), $vars );
+                if ( is_wp_error( $sent ) ) {
+                    $code = $sent->get_error_code();
+                    return array( 'notice' => 'meta' === $code ? 'wa_failed' : ( 'vars' === $code ? 'wa_vars' : 'invalid' ) );
+                }
+                return array( 'notice' => 'wa_sent', 'message_id' => $sent );
+            case 'wa_refresh':
+                nafcorp_wa_templates( true );
+                return array( 'notice' => 'wa_refreshed' );
             case 'delete_note':
                 return array( 'notice' => nafcorp_inbox_delete_note( absint( $post['note_id'] ?? 0 ) ) ? 'saved' : 'error' );
             case 'tags':
@@ -1167,6 +1230,19 @@ if ( ! function_exists( 'nafcorp_inbox_action_fields' ) ) {
                 'note_id'     => 'int',
                 'tag_ids'     => 'ids',
                 'new_tag'     => 'text',
+                'email'       => 'text',
+                'phone'       => 'text',
+                'template'    => 'text',
+                'var_1'       => 'text',
+                'var_2'       => 'text',
+                'var_3'       => 'text',
+                'var_4'       => 'text',
+                'var_5'       => 'text',
+                'var_6'       => 'text',
+                'var_7'       => 'text',
+                'var_8'       => 'text',
+                'var_9'       => 'text',
+                'var_10'      => 'text',
             )
         );
     }

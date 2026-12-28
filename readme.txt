@@ -18,7 +18,6 @@ The administrator can connect OpenAI, Grok, or both, then choose which service p
 
 Current capabilities include:
 
-* OpenAI and xAI Grok customer chat integrations
 * Dashboard with conversations, visitors, leads, conversion funnel and top questions
 * Conversations inbox and Leads list (with status and CSV download), all stored in your own WordPress database
 * Provider-specific business knowledge files
@@ -28,7 +27,6 @@ Current capabilities include:
 * Team email copies of completed conversations
 * Optional OpenAI voice replies with an AI-generated voice disclosure
 * OpenAI-only extra content safety when OpenAI is the active provider
-* Live widget design preview
 * Brand colour, widget position, reply length, and usage protection controls
 * AI Builder with templates, a Playground to test answers, and an Improve answers page
 * Analytics page with trends, funnel, questions, team performance and visitor ratings
@@ -132,12 +130,12 @@ Disconnect HubSpot on the same page to stop this; the key is then deleted. Conta
 
 = WhatsApp, Messenger and Instagram by Meta (optional) =
 
-Only when you connect WhatsApp, or Messenger & Instagram, on the Plug ChatBot > Integrations page with your own Meta app details, your site talks to Meta's Graph API (https://graph.facebook.com) with the WordPress HTTP API. Nothing goes through PluginChatBot or NAFCORP.
+Only when you connect WhatsApp, or Messenger & Instagram, on the Plug ChatBot > Integrations page with your own Meta app details, your site talks to Meta's Graph API (https://graph.facebook.com). Nothing goes through PluginChatBot or NAFCORP.
 
 * When you connect: your site checks the details with Meta (the WhatsApp phone number ID, or the Facebook Page and the Instagram account linked to it) and asks Meta to send that number's or Page's messages to your app.
 * When someone messages your WhatsApp number, Page or Instagram account: Meta sends the message, the sender's ID (for WhatsApp, their phone number and profile name) to your site's webhook (/wp-json/plug-chatbot/v1/meta). Every request must be signed with your App secret, or it is refused.
-* When the chatbot or your team replies: the reply text and the customer's ID are sent to Meta, which delivers it in the app.
-* After a reply: Meta sends delivery and read updates for it to the same webhook; the plugin only saves the status. No extra request is made to Meta.
+* When the chatbot or your team replies: the reply text and the customer's ID are sent to Meta. After 24 hours without a customer message, your team can send an approved WhatsApp template: the template list is loaded from Meta (kept 1 hour), then the template and its values are sent.
+* After a reply: Meta sends delivery and read updates to the same webhook; only the status is saved.
 
 Disconnect on the same page to stop this; the keys are then deleted. Messages already in WhatsApp, Messenger or Instagram stay there.
 
@@ -241,6 +239,7 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 
 = 2.2.0 =
 
+* Conversations: fix the customer's email and phone from the chat panel (the chat's lead and HubSpot follow, and a team-only line says who changed them); private notes can be edited by their writer or an Administrator and show "(edited)"; in a WhatsApp chat after 24 hours without a customer message, pick an approved template, fill its values, see a preview and send it.
 * Chat summaries (AI Builder, Visitor memory): in long chats older messages become a short summary so the chatbot keeps the thread with fewer tokens; with "Returning visitors" the chatbot also knows what a remembered visitor asked last time.
 * Playground: Export downloads the test chat as a text file, End chat shows the rating question (test ratings are not saved), a Dark / Light switch for the test chat, voice replies play under each answer when voice is on, and a Quick edit tab to change the name, opening message, starters, instructions, colour and voice, then "Save & test".
 * Agent actions (AI Builder, off by default): "Support ticket with Confirm" shows the ticket details in the chat and opens the ticket only after the visitor presses Confirm (marked "Suggested by the chatbot" on the Tickets page). "Customer look-up in HubSpot" emails the visitor a code and shows their own HubSpot details only after the right code. A history of these actions and bookings shows in AI Builder and in each conversation.

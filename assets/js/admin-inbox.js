@@ -115,6 +115,13 @@
 				var who = document.createElement( 'span' );
 				who.className = 'nafcorp-ib-who';
 				who.textContent = m.who;
+				if ( m.tag ) {
+					var tag = document.createElement( 'em' );
+					tag.className = 'nafcorp-ib-msg-tag';
+					tag.textContent = m.tag;
+					who.appendChild( document.createTextNode( ' ' ) );
+					who.appendChild( tag );
+				}
 				bubble.appendChild( who );
 			}
 			var body = document.createElement( 'div' );
@@ -405,5 +412,39 @@
 				box.focus();
 			}
 		} );
+	}
+
+	// WhatsApp template: show the picked one, fill the preview as you type.
+	var waPick = document.querySelector( '[data-wa-pick]' );
+	if ( waPick ) {
+		var waSets = document.querySelectorAll( '[data-wa-tpl]' );
+		var waFill = function ( set ) {
+			var preview = set.querySelector( '[data-wa-preview]' );
+			if ( ! preview ) {
+				return;
+			}
+			var text = preview.getAttribute( 'data-wa-text' ) || '';
+			set.querySelectorAll( '[data-wa-var]' ).forEach( function ( input ) {
+				var n = input.getAttribute( 'data-wa-var' );
+				if ( input.value.trim() ) {
+					text = text.split( '{{' + n + '}}' ).join( input.value.trim() );
+				}
+			} );
+			preview.textContent = text;
+		};
+		var waShow = function () {
+			waSets.forEach( function ( set ) {
+				var on = set.getAttribute( 'data-wa-tpl' ) === waPick.value;
+				set.hidden = ! on;
+				set.disabled = ! on;
+			} );
+		};
+		waPick.addEventListener( 'change', waShow );
+		waSets.forEach( function ( set ) {
+			set.addEventListener( 'input', function () {
+				waFill( set );
+			} );
+		} );
+		waShow();
 	}
 }() );
