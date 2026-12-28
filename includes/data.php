@@ -917,7 +917,7 @@ if ( ! function_exists( 'nafcorp_record_lead' ) ) {
 
         // A name the visitor typed is remembered when memory is on.
         if ( function_exists( 'nafcorp_memory_from_form' ) ) {
-            nafcorp_memory_from_form( $name );
+            nafcorp_memory_from_form( $name, $email, $phone );
         }
 
         if ( ! nafcorp_saving_conversations() ) {

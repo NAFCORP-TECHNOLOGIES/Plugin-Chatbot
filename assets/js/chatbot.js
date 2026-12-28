@@ -1205,6 +1205,7 @@ jQuery(document).ready(function($) {
             .done(function(response) {
                 if (response && response.success) {
                     if (response.data.status === 'declined') {
+                        try { window.sessionStorage.removeItem('nafcorpMemoryConsent'); } catch (e) { /* storage blocked */ }
                         $('#nafcorp-memory-bar').remove();
                         addMessage(memoryString('memory_forgotten', 'Done. This chat will not remember you.'), 'system');
                         return;
@@ -1215,6 +1216,31 @@ jQuery(document).ready(function($) {
             .always(function() {
                 $('#nafcorp-memory-bar button').prop('disabled', false);
             });
+    }
+
+    // "Your website decides": the website's consent tool calls
+    // window.PlugChatBot.setMemoryConsent(true | false), or sets
+    // window.PlugChatBot = { memoryConsent: true } before the chat loads.
+    function sendSiteConsent(granted) {
+        let last = null;
+        try { last = window.sessionStorage.getItem('nafcorpMemoryConsent'); } catch (e) { /* storage blocked */ }
+        if (last === (granted ? '1' : '0')) return;
+        postChatAjax({ action: 'nafcorp_memory', op: 'consent', granted: granted ? '1' : '0' })
+            .done(function(response) {
+                if (!response || !response.success) return;
+                try { window.sessionStorage.setItem('nafcorpMemoryConsent', granted ? '1' : '0'); } catch (e) { /* storage blocked */ }
+                if (response.data.status === 'declined') {
+                    $('#nafcorp-memory-bar').remove();
+                } else if (!isFirstOpen) {
+                    renderMemoryBar(response.data);
+                }
+            });
+    }
+
+    const plugChatBotApi = window.PlugChatBot = (window.PlugChatBot && typeof window.PlugChatBot === 'object') ? window.PlugChatBot : {};
+    if (config.memoryEnabled && config.memoryMode === 'site') {
+        plugChatBotApi.setMemoryConsent = function(granted) { sendSiteConsent(!!granted); };
+        if (typeof plugChatBotApi.memoryConsent === 'boolean') sendSiteConsent(plugChatBotApi.memoryConsent);
     }
 
     function loadMemoryBar() {

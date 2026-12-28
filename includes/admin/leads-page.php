@@ -795,7 +795,7 @@ if ( ! function_exists( 'nafcorp_leads_render_details' ) ) {
                         <?php if ( $facts ) : ?>
                             <dl class="nafcorp-ld-facts is-compact">
                                 <?php foreach ( $facts as $type => $fact ) : ?>
-                                    <div><dt><?php echo esc_html( $fact_name[ $type ] ?? ucwords( str_replace( '_', ' ', $type ) ) ); ?></dt><dd><?php echo esc_html( (string) $fact ); ?></dd></div>
+                                    <div><dt><?php echo esc_html( $fact_name[ $type ] ?? ucwords( str_replace( '_', ' ', $type ) ) ); ?></dt><dd><?php echo esc_html( nafcorp_memory_fact_display( $type, (string) $fact ) ); ?></dd></div>
                                 <?php endforeach; ?>
                             </dl>
                         <?php else : ?>
@@ -942,6 +942,9 @@ if ( ! function_exists( 'nafcorp_leads_set_status' ) ) {
             }
             $data['updated_at'] = nafcorp_now();
             $changed           += (int) (bool) $wpdb->update( $table, $data, array( 'id' => $id ), array( '%s', '%s', '%s' ), array( '%d' ) );
+            if ( function_exists( 'nafcorp_memory_from_team' ) ) {
+                nafcorp_memory_from_team( $id );
+            }
         }
         return $changed;
     }

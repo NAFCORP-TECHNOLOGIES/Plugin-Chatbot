@@ -957,7 +957,7 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
                     <span class="nafcorp-ib-label"><?php esc_html_e( 'The chatbot remembers', 'plug-chatbot' ); ?></span>
                     <div class="nafcorp-ib-rows">
                         <?php foreach ( $facts as $type => $value ) : ?>
-                            <div><span><?php echo esc_html( nafcorp_memory_fact_types()[ $type ]['label'] ?? $type ); ?></span><b><?php echo esc_html( $value ); ?></b></div>
+                            <div><span><?php echo esc_html( nafcorp_memory_fact_types()[ $type ]['label'] ?? $type ); ?></span><b><?php echo esc_html( nafcorp_memory_fact_display( $type, (string) $value ) ); ?></b></div>
                         <?php endforeach; ?>
                     </div>
                 </div>

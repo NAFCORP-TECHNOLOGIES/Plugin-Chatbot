@@ -40,7 +40,7 @@ if ( ! function_exists( 'nafcorp_builder_defaults' ) ) {
             'memory_consent_mode'  => 'opt_in',
             'memory_disclosure'    => '',
             'memory_retention_days' => 90,
-            'memory_fact_types'    => array( 'name', 'preferred_contact', 'enquiry_topic' ),
+            'memory_fact_types'    => array( 'name', 'preferred_contact', 'enquiry_topic', 'lead_status' ),
             'store_enabled'        => false,
             'store_add_to_cart'    => true,
             'store_show_out_of_stock' => false,

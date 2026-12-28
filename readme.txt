@@ -242,6 +242,7 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 = 2.2.0 =
 
 * Chat summaries (AI Builder, Visitor memory): in long chats older messages become a short summary so the chatbot keeps the thread with fewer tokens; with "Returning visitors" the chatbot also knows what a remembered visitor asked last time.
+* Visitor memory can also keep the lead status, email and phone, taken only from the details form and the Leads page, never from the chat (email and phone off by default). New consent choice "Your website decides": your consent tool calls `window.PlugChatBot.setMemoryConsent(true)`.
 * Dashboard: lead form funnel (saw the form, started, sent) and an Appointments strip with show rate and a note when many bookings are missed.
 * Dashboard: "Knowledge used in answers" card, and Top questions tabs for chats the AI couldn't answer and upset visitors (found from a word list, no AI). Chats handed to your team show these reasons in Analytics.
 * Back in stock requests (off until you turn it on in AI Builder, Store): "Notify me" on out-of-stock product cards, a confirmation email first, a daily stock check and one email when the product is back, with a link to stop it.

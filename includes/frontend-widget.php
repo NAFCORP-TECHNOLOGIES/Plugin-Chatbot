@@ -130,6 +130,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                 'widgetHeight'            => $widget_height,
                 'pageGreeting'            => nafcorp_page_greeting_for_path( nafcorp_setting( $settings, 'page_greetings' ), $path ),
                 'memoryEnabled'           => nafcorp_memory_settings( $settings )['enabled'],
+                'memoryMode'              => nafcorp_memory_settings( $settings )['mode'],
                 'personEnabled'           => (bool) nafcorp_setting( $settings, 'person_enabled' ) && nafcorp_saving_conversations() && nafcorp_within_live_chat_hours( $settings ),
                 'teamOffline'             => (bool) nafcorp_setting( $settings, 'person_enabled' ) && ! nafcorp_within_live_chat_hours( $settings ),
                 'ticketsEnabled'          => nafcorp_tickets_enabled( $settings ),
