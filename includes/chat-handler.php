@@ -364,6 +364,8 @@ if ( ! defined( 'ABSPATH' ) ) {
         if ( ! empty( $previous_response_id ) ) {
             $payload['previous_response_id'] = $previous_response_id;
         }
+        // Long chats: a fresh AI thread with the last messages and a summary.
+        $convmem_block = function_exists( 'nafcorp_convmem_prepare' ) ? nafcorp_convmem_prepare( $payload ) : '';
 
         if ( nafcorp_provider_model_supports_temperature( $provider, $model ) && isset( $settings['temperature'] ) && '' !== $settings['temperature'] ) {
             $payload['temperature'] = max( 0, min( 1, (float) $settings['temperature'] ) );
@@ -450,6 +452,11 @@ if ( ! defined( 'ABSPATH' ) ) {
             $base_instructions .= "\n\n" . $team_block;
         }
         $memory_block            = nafcorp_memory_prompt_for_visitor( $settings );
+        foreach ( array( $convmem_block, function_exists( 'nafcorp_convmem_returning_block' ) ? nafcorp_convmem_returning_block( $settings ) : '' ) as $convmem_part ) {
+            if ( '' !== $convmem_part ) {
+                $base_instructions .= "\n\n" . $convmem_part;
+            }
+        }
         if ( '' !== $memory_block ) {
             $base_instructions .= "
 
@@ -731,6 +738,9 @@ if ( ! defined( 'ABSPATH' ) ) {
         // Learn the lead's budget, timeline and need in the background.
         nafcorp_queue_lead_details();
         nafcorp_queue_memory_facts();
+        if ( function_exists( 'nafcorp_convmem_queue' ) ) {
+            nafcorp_convmem_queue();
+        }
 
         $reply_data = [
             'reply'       => $assistant_message,

@@ -239,6 +239,9 @@ if ( ! function_exists( 'nafcorp_memory_forget' ) ) {
             return;
         }
         $wpdb->delete( nafcorp_table( 'visitor_facts' ), array( 'visitor_key' => $visitor_key ), array( '%s' ) );
+        if ( function_exists( 'nafcorp_convmem_delete_visitor' ) ) {
+            nafcorp_convmem_delete_visitor( $visitor_key );
+        }
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         $wpdb->query(
@@ -684,6 +687,14 @@ if ( ! function_exists( 'nafcorp_privacy_export_memory' ) ) {
                     'value' => $row['value'],
                 );
             }
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            $summaries = $wpdb->get_col( $wpdb->prepare( 'SELECT summary FROM %i WHERE visitor_key = %s ORDER BY updated_at DESC LIMIT 50', nafcorp_table( 'conversation_memories' ), $key ) );
+            foreach ( (array) $summaries as $summary ) {
+                $data[] = array(
+                    'name'  => __( 'Chat summary', 'plug-chatbot' ),
+                    'value' => $summary,
+                );
+            }
             if ( $data ) {
                 $items[] = array(
                     'group_id'    => 'plug-chatbot-memory',
@@ -707,6 +718,8 @@ if ( ! function_exists( 'nafcorp_privacy_erase_memory' ) ) {
         foreach ( nafcorp_memory_visitor_keys_for_email( $email_address ) as $key ) {
             $removed = (bool) $wpdb->delete( nafcorp_table( 'visitor_facts' ), array( 'visitor_key' => $key ), array( '%s' ) ) || $removed;
             $wpdb->delete( nafcorp_table( 'visitor_memory' ), array( 'visitor_key' => $key ), array( '%s' ) );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            $removed = (bool) $wpdb->delete( nafcorp_table( 'conversation_memories' ), array( 'visitor_key' => $key ), array( '%s' ) ) || $removed;
         }
         return array(
             'items_removed'  => $removed,

@@ -44,6 +44,7 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/data.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/chatbot-rules.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/lead-details.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/visitor-memory.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/conversation-memory.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/store.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/store-orders.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/stock-alerts.php';

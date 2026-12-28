@@ -60,6 +60,7 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
         $trash         = nafcorp_table( 'trash' );
         $stock_alerts  = nafcorp_table( 'stock_alerts' );
         $kb_uses       = nafcorp_table( 'knowledge_uses' );
+        $conv_memory   = nafcorp_table( 'conversation_memories' );
 
         return array(
             "CREATE TABLE {$conversations} (
@@ -390,6 +391,17 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 kind varchar(10) NOT NULL DEFAULT 'file',
                 count int(10) unsigned NOT NULL DEFAULT 0,
                 PRIMARY KEY  (stat_date, item_key)
+            ) {$charset};",
+            "CREATE TABLE {$conv_memory} (
+                conversation_id bigint(20) unsigned NOT NULL,
+                visitor_key char(32) NOT NULL DEFAULT '',
+                summary text NOT NULL,
+                through_id bigint(20) unsigned NOT NULL DEFAULT 0,
+                expires_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                updated_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                PRIMARY KEY  (conversation_id),
+                KEY visitor_updated (visitor_key, updated_at),
+                KEY expires_at (expires_at)
             ) {$charset};",
         );
     }

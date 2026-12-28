@@ -5333,6 +5333,13 @@
 	color: var(--nafcorp-ui-green);
 }
 
+.nafcorp-ib .nafcorp-ib-summary {
+	margin: 4px 0 6px;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--nafcorp-ui-ink, #1f2937);
+}
+
 .nafcorp-ib .nafcorp-ib-history {
 	display: flex;
 	gap: 8px;

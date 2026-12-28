@@ -943,6 +943,15 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
                 </div>
             <?php endif; ?>
 
+            <?php $chat_summary = function_exists( 'nafcorp_convmem_get' ) ? nafcorp_convmem_get( (int) $conversation['id'] ) : null; ?>
+            <?php if ( $chat_summary ) : ?>
+                <div class="nafcorp-ib-section">
+                    <span class="nafcorp-ib-label"><?php esc_html_e( 'Chat summary', 'plug-chatbot' ); ?></span>
+                    <p class="nafcorp-ib-summary"><?php echo nl2br( esc_html( $chat_summary['summary'] ) ); ?></p>
+                    <span class="nafcorp-ui-muted"><?php esc_html_e( 'Written for the chatbot by your AI service.', 'plug-chatbot' ); ?></span>
+                </div>
+            <?php endif; ?>
+
             <?php if ( $facts ) : ?>
                 <div class="nafcorp-ib-section">
                     <span class="nafcorp-ib-label"><?php esc_html_e( 'The chatbot remembers', 'plug-chatbot' ); ?></span>

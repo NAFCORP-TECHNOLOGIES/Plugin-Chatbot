@@ -81,7 +81,7 @@ if ( ! function_exists( 'nafcorp_ai_intake_activate' ) ) {
 }
 
 if ( ! defined( 'NAFCORP_DB_VERSION' ) ) {
-    define( 'NAFCORP_DB_VERSION', 23 );
+    define( 'NAFCORP_DB_VERSION', 24 );
 }
 
 if ( ! function_exists( 'nafcorp_create_tables' ) ) {
@@ -205,6 +205,7 @@ if ( ! function_exists( 'nafcorp_ai_intake_deactivate' ) ) {
         wp_clear_scheduled_hook( 'nafcorp_cleanup_audio_files' );
         wp_unschedule_hook( 'nafcorp_lead_details' );
         wp_unschedule_hook( 'nafcorp_memory_facts' );
+        wp_unschedule_hook( 'nafcorp_convmem_summarize' );
         wp_unschedule_hook( 'nafcorp_kb_sync' );
         wp_unschedule_hook( 'nafcorp_kb_refresh' );
         wp_unschedule_hook( 'nafcorp_hubspot_sync' );

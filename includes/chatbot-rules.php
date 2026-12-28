@@ -36,6 +36,7 @@ if ( ! function_exists( 'nafcorp_builder_defaults' ) ) {
             'install_mode'         => 'all',
             'install_paths'        => array(),
             'memory_enabled'       => false,
+            'conversation_memory'  => 'conversation',
             'memory_consent_mode'  => 'opt_in',
             'memory_disclosure'    => '',
             'memory_retention_days' => 90,

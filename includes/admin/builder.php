@@ -1104,6 +1104,22 @@ if ( ! function_exists( 'nafcorp_builder_step_leads' ) ) {
 
         $memory = nafcorp_memory_settings( array_merge( $s, array( 'memory_enabled' => true ) ) );
         nafcorp_builder_card_open( 'users', __( 'Visitor memory', 'plug-chatbot' ), __( 'With the visitor’s consent, the chatbot remembers a few details they shared and uses them the next time they chat. Visitors can say “Forget me” at any time.', 'plug-chatbot' ), 'amber' );
+        ?>
+        <span class="nafcorp-ui-label"><?php esc_html_e( 'Chat summaries', 'plug-chatbot' ); ?></span>
+        <?php
+        nafcorp_builder_choice(
+            'conversation_memory',
+            array(
+                'off'          => array( __( 'Off', 'plug-chatbot' ), __( 'No summaries.', 'plug-chatbot' ) ),
+                'conversation' => array( __( 'This conversation', 'plug-chatbot' ), __( 'In long chats, older messages become a short summary, so the chatbot keeps the thread and uses fewer tokens.', 'plug-chatbot' ) ),
+                'visitor'      => array( __( 'Returning visitors', 'plug-chatbot' ), __( 'Also tells the chatbot what a returning visitor asked last time. Only for visitors who agreed to be remembered (turn on Remember returning visitors below).', 'plug-chatbot' ) ),
+            ),
+            nafcorp_convmem_mode( $s ),
+            'is-three'
+        );
+        ?>
+        <p class="nafcorp-ui-help"><?php esc_html_e( 'Summaries are written by your AI service, kept in your WordPress database for the days set below, and deleted with the chat or when the visitor says “Forget me”.', 'plug-chatbot' ); ?></p>
+        <?php
         nafcorp_builder_switch( 'memory_enabled', (bool) nafcorp_setting( $s, 'memory_enabled' ), __( 'Remember returning visitors', 'plug-chatbot' ), __( 'Off by default. Details are read from the chat by your AI service and kept in your WordPress database.', 'plug-chatbot' ) );
         ?>
         <div data-show-when="memory_enabled=1">
@@ -1417,6 +1433,7 @@ if ( ! function_exists( 'nafcorp_builder_field_names' ) ) {
             'live_chat_mode',
             'live_chat_start',
             'max_tokens',
+            'conversation_memory',
             'memory_consent_mode',
             'memory_disclosure',
             'memory_enabled',
@@ -1642,6 +1659,7 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $settings['qualifying_questions']    = nafcorp_clean_lines( $area( 'qualifying_questions' ), 3, 160 );
 
         // Memory.
+        $settings['conversation_memory']   = nafcorp_sanitize_allowed_key( $text( 'conversation_memory', 'conversation' ), array( 'off', 'conversation', 'visitor' ), 'conversation' );
         $settings['memory_enabled']        = $on( 'memory_enabled' );
         $settings['memory_consent_mode']   = nafcorp_sanitize_allowed_key( $text( 'memory_consent_mode', 'opt_in' ), array( 'opt_in', 'notice' ), 'opt_in' );
         $settings['memory_disclosure']     = nafcorp_cut( trim( $area( 'memory_disclosure' ) ), 600 );
