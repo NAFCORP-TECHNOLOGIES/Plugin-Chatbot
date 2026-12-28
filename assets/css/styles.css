@@ -2438,3 +2438,158 @@ a.nafcorp-channel-link:visited {
     text-decoration: none !important;
     line-height: 1.4;
 }
+
+/* Your chats */
+.nafcorp-chats-btn {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: 50%;
+    background: var(--nafcorp-glass-bg);
+    color: var(--nafcorp-text-secondary);
+    cursor: pointer;
+}
+
+.nafcorp-chats-btn:hover,
+.nafcorp-chats-btn:focus-visible,
+.nafcorp-chats-btn[aria-expanded="true"] {
+    border-color: var(--nafcorp-accent-primary);
+    color: var(--nafcorp-accent-primary);
+}
+
+.nafcorp-chats-panel {
+    position: absolute;
+    top: 72px;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: 16px;
+    background: var(--nafcorp-bg-secondary, #111);
+    color: var(--nafcorp-text-primary);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+}
+
+.nafcorp-chats-panel[hidden] {
+    display: none;
+}
+
+.nafcorp-chats-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.nafcorp-chats-head strong {
+    flex: 1;
+    font-size: 15px;
+}
+
+.nafcorp-chats-new,
+.nafcorp-chats-close,
+.nafcorp-chats-icon {
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--nafcorp-text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.nafcorp-chats-new {
+    padding: 6px 12px;
+}
+
+.nafcorp-chats-close,
+.nafcorp-chats-icon {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 auto;
+    padding: 0;
+    font-size: 14px;
+}
+
+.nafcorp-chats-new:hover,
+.nafcorp-chats-close:hover,
+.nafcorp-chats-icon:hover,
+.nafcorp-chats-open:hover {
+    border-color: var(--nafcorp-accent-primary);
+    color: var(--nafcorp-accent-primary);
+}
+
+.nafcorp-chats-list {
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.nafcorp-chats-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 0;
+}
+
+.nafcorp-chats-open {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: var(--nafcorp-glass-bg);
+    color: var(--nafcorp-text-primary);
+    text-align: left;
+    cursor: pointer;
+}
+
+.nafcorp-chats-item.is-current .nafcorp-chats-open {
+    border-color: var(--nafcorp-accent-primary);
+}
+
+.nafcorp-chats-title {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.nafcorp-chats-date,
+.nafcorp-chats-note,
+.nafcorp-chats-empty {
+    color: var(--nafcorp-text-secondary);
+    font-size: 11px;
+}
+
+.nafcorp-chats-rename {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--nafcorp-accent-primary);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--nafcorp-text-primary);
+    font-size: 13px;
+}
+
+.nafcorp-chats-note {
+    margin: 8px 0 0;
+}

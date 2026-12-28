@@ -72,6 +72,7 @@ if ( ! function_exists( 'nafcorp_template_keys' ) ) {
             'lead_score_enabled',
             'person_enabled',
             'continue_channels',
+            'chat_list_enabled',
             'person_message',
             'offline_messages_enabled',
             'offline_text',

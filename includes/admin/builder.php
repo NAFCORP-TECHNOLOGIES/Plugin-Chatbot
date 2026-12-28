@@ -1254,6 +1254,10 @@ if ( ! function_exists( 'nafcorp_builder_step_actions' ) ) {
         <?php
         nafcorp_builder_card_close();
 
+        nafcorp_builder_card_open( 'clock', __( 'Your chats', 'plug-chatbot' ), __( 'A list of the visitor’s past chats in the chat window, where they can start a new chat, rename one or remove it from the list.', 'plug-chatbot' ), 'blue' );
+        nafcorp_builder_switch( 'chat_list_enabled', (bool) nafcorp_setting( $s, 'chat_list_enabled' ), __( 'Show “Your chats”', 'plug-chatbot' ), __( 'The list is kept in the visitor’s own browser. It needs “Save conversations and leads” on (Settings).', 'plug-chatbot' ) );
+        nafcorp_builder_card_close();
+
         nafcorp_builder_card_open( 'mail', __( 'Leave a message and Request a call', 'plug-chatbot' ), __( 'When your team is offline, visitors can leave a message, and anyone can ask for a phone call. Each one becomes a ticket in Tickets, and your reply is emailed to the visitor.', 'plug-chatbot' ), 'blue' );
         nafcorp_builder_switch( 'offline_messages_enabled', (bool) nafcorp_setting( $s, 'offline_messages_enabled' ), __( 'Let visitors leave a message or request a call', 'plug-chatbot' ), __( 'The visitor gives their name, email or phone and agrees to be contacted. Your team email addresses (in Settings) get an email for each new ticket.', 'plug-chatbot' ) );
         ?>
@@ -1487,6 +1491,7 @@ if ( ! function_exists( 'nafcorp_builder_field_names' ) ) {
             'launcher_avatar',
             'person_enabled',
             'continue_channels',
+            'chat_list_enabled',
             'person_message',
             'position',
             'primary_color',
@@ -1694,6 +1699,7 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $settings['visitor_capture_prompt']  = nafcorp_cut( $area( 'visitor_capture_prompt' ), 1000 );
         $settings['lead_score_enabled']      = $on( 'lead_score_enabled' );
         $settings['person_enabled']          = $on( 'person_enabled' );
+        $settings['chat_list_enabled']       = $on( 'chat_list_enabled' );
         $continue                            = isset( $post['continue_channels'] ) && is_array( $post['continue_channels'] ) ? array_map( 'sanitize_key', $post['continue_channels'] ) : array();
         $settings['continue_channels']       = array_values( array_intersect( array_keys( nafcorp_meta_channels() ), $continue ) );
         $settings['person_message']          = nafcorp_cut( trim( $area( 'person_message' ) ), 300 );

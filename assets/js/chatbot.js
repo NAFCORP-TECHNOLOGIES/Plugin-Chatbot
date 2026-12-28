@@ -1621,6 +1621,7 @@ function showTypingIndicator() {
         }
         addFeedbackButtons(botMessage, response.data.reply_id);
         renderSources(botMessage, response.data.sources);
+        rememberChat(response.data.chat_ref);
         showSuggestions(botMessage, response.data.suggestions);
         if (response.data.lang) setUiLanguage(response.data.lang);
         renderStoreExtras(response.data);
@@ -2145,6 +2146,164 @@ function showTypingIndicator() {
     });
     
     // Reset chat
+    // ============================================
+    // YOUR CHATS (past chats, kept in this browser)
+    // ============================================
+
+    const CHATS_KEY = 'nafcorp_chats_v1';
+    let currentChatId = 0;
+
+    function storedChats() {
+        try {
+            const list = JSON.parse(window.localStorage.getItem(CHATS_KEY) || '[]');
+            return Array.isArray(list) ? list.filter(function(c) {
+                return c && parseInt(c.id, 10) > 0 && /^[a-f0-9]{32}$/.test(String(c.token || ''));
+            }).slice(0, 20) : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function saveChats(list) {
+        try { window.localStorage.setItem(CHATS_KEY, JSON.stringify(list.slice(0, 20))); } catch (e) { /* storage blocked */ }
+    }
+
+    // A chat the server signed for this browser goes to the top of the list.
+    function rememberChat(ref) {
+        if (!config.chatListEnabled || !ref || !(parseInt(ref.id, 10) > 0) || !/^[a-f0-9]{32}$/.test(String(ref.token || ''))) return;
+        const id = parseInt(ref.id, 10);
+        currentChatId = id;
+        const list = storedChats();
+        const old = list.filter(function(c) { return parseInt(c.id, 10) === id; })[0] || {};
+        saveChats([{ id: id, token: ref.token, title: old.title || '' }].concat(list.filter(function(c) { return parseInt(c.id, 10) !== id; })));
+    }
+
+    const chatsButton = $('<button type="button" class="nafcorp-chats-btn"></button>')
+        .attr({ 'aria-label': t('your_chats', 'Your chats'), title: t('your_chats', 'Your chats'), 'aria-expanded': 'false' })
+        .html('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>');
+    const chatsPanel = $('<div class="nafcorp-chats-panel" role="region" hidden></div>').attr('aria-label', t('your_chats', 'Your chats'));
+    if (config.chatListEnabled) {
+        chatWidget.find('.nafcorp-chat-header').append(chatsButton);
+        chatWidget.append(chatsPanel);
+    }
+
+    function closeChats() {
+        chatsPanel.attr('hidden', true);
+        chatsButton.attr('aria-expanded', 'false').trigger('focus');
+    }
+
+    function renderChats(rows) {
+        const list = storedChats();
+        const titles = {};
+        list.forEach(function(c) { titles[parseInt(c.id, 10)] = String(c.title || ''); });
+        // Chats that no longer exist drop out of the list.
+        const alive = {};
+        rows.forEach(function(r) { alive[r.id] = true; });
+        saveChats(list.filter(function(c) { return alive[parseInt(c.id, 10)]; }));
+
+        const head = $('<div class="nafcorp-chats-head"></div>').append(
+            $('<strong></strong>').text(t('your_chats', 'Your chats')),
+            $('<button type="button" class="nafcorp-chats-new"></button>').text('+ ' + t('new_chat', 'New chat')).on('click', function() {
+                closeChats();
+                resetButton.trigger('click');
+            }),
+            $('<button type="button" class="nafcorp-chats-close">&times;</button>').attr('aria-label', t('close_list', 'Close list')).on('click', closeChats)
+        );
+        const ul = $('<ul class="nafcorp-chats-list"></ul>');
+        rows.forEach(function(r) {
+            const li = $('<li class="nafcorp-chats-item"></li>').toggleClass('is-current', r.id === currentChatId);
+            const open = $('<button type="button" class="nafcorp-chats-open"></button>')
+                .append($('<span class="nafcorp-chats-title"></span>').text(titles[r.id] || r.title))
+                .append($('<span class="nafcorp-chats-date"></span>').text(r.id === currentChatId ? t('current_chat', 'Current') : r.at))
+                .on('click', function() { openChat(r.id); });
+            const rename = $('<button type="button" class="nafcorp-chats-icon">&#9998;</button>').attr('aria-label', t('rename_chat', 'Rename')).attr('title', t('rename_chat', 'Rename'));
+            const remove = $('<button type="button" class="nafcorp-chats-icon">&times;</button>').attr('aria-label', t('remove_chat', 'Remove from list')).attr('title', t('remove_chat', 'Remove from list'));
+            rename.on('click', function() {
+                const input = $('<input type="text" class="nafcorp-chats-rename" maxlength="60">').val(titles[r.id] || r.title).attr('aria-label', t('rename_chat', 'Rename'));
+                open.replaceWith(input);
+                input.trigger('focus').trigger('select');
+                function done(save) {
+                    const value = String(input.val() || '').trim().slice(0, 60);
+                    if (save) {
+                        saveChats(storedChats().map(function(c) {
+                            if (parseInt(c.id, 10) === r.id) c.title = value;
+                            return c;
+                        }));
+                    }
+                    loadChats();
+                }
+                input.on('keydown', function(e) {
+                    if (e.key === 'Enter') { e.preventDefault(); done(true); }
+                    if (e.key === 'Escape') { e.preventDefault(); done(false); }
+                }).on('blur', function() { done(true); });
+            });
+            remove.on('click', function() {
+                if (!window.confirm(t('remove_chat_confirm', 'Remove this chat from your list? The business keeps its copy.'))) return;
+                saveChats(storedChats().filter(function(c) { return parseInt(c.id, 10) !== r.id; }));
+                loadChats();
+            });
+            ul.append(li.append(open, rename, remove));
+        });
+        chatsPanel.empty().append(head);
+        chatsPanel.append(rows.length ? ul : $('<p class="nafcorp-chats-empty"></p>').text(t('no_chats', 'No past chats yet.')));
+        chatsPanel.append($('<p class="nafcorp-chats-note"></p>').text(t('chats_note', 'Kept in this browser only.')));
+    }
+
+    function loadChats(again) {
+        const refs = storedChats().map(function(c) { return { id: parseInt(c.id, 10), token: c.token }; });
+        postChatAjax({ action: 'nafcorp_chat_list', op: 'list', refs: JSON.stringify(refs) })
+            .done(function(response) {
+                if (!response || !response.success) return;
+                if (response.data.current) {
+                    const known = refs.some(function(c) { return c.id === parseInt(response.data.current.id, 10); });
+                    rememberChat(response.data.current);
+                    if (!known && !again) { loadChats(true); return; }
+                }
+                renderChats(response.data.chats || []);
+            });
+    }
+
+    function openChat(id) {
+        const ref = storedChats().filter(function(c) { return parseInt(c.id, 10) === id; })[0];
+        if (!ref) return;
+        postChatAjax({ action: 'nafcorp_chat_list', op: 'open', id: id, token: ref.token })
+            .done(function(response) {
+                if (!response || !response.success) {
+                    addMessage(t('chat_unavailable', 'This chat is no longer available.'), 'system');
+                    return;
+                }
+                const d = response.data;
+                stopTeamPoll();
+                setTeamMode(false);
+                chatBox.find('.nafcorp-message, .nafcorp-typing, .nafcorp-starters').remove();
+                (d.messages || []).forEach(function(m) {
+                    if (m.role === 'team') {
+                        addTeamMessage({ id: m.id, sender: 'agent', who: m.who, body: m.text });
+                    } else {
+                        addMessage(m.text, m.role === 'user' ? 'user' : 'bot');
+                    }
+                });
+                rememberChat(d.ref);
+                saveTeamSeen(id, d.lastId || 0);
+                scheduleTeamPoll(500);
+                closeChats();
+                chatBox.scrollTop(chatBox.prop('scrollHeight'));
+            })
+            .fail(function() {
+                addMessage(t('chat_unavailable', 'This chat is no longer available.'), 'system');
+            });
+    }
+
+    chatsButton.on('click', function() {
+        if (!chatsPanel.attr('hidden')) { closeChats(); return; }
+        chatsPanel.removeAttr('hidden').empty().append($('<p class="nafcorp-chats-empty"></p>').text('…'));
+        chatsButton.attr('aria-expanded', 'true');
+        loadChats();
+    });
+    chatsPanel.on('keydown', function(e) {
+        if (e.key === 'Escape' && !$(e.target).is('.nafcorp-chats-rename')) closeChats();
+    });
+
     resetButton.on('click', function() {
         // Stop any playing audio
         if (currentAudio) {
@@ -2160,6 +2319,7 @@ function showTypingIndicator() {
                 stopTeamPoll();
                 setTeamMode(false);
                 saveTeamSeen(0, 0);
+                currentChatId = 0;
                 chatBox.find('.nafcorp-message').remove();
                 chatBox.find('.nafcorp-typing').remove();
                 chatBox.find('.nafcorp-starters').remove();

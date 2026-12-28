@@ -763,6 +763,7 @@ if ( ! defined( 'ABSPATH' ) ) {
             'reply_id'     => $reply_id,
             'suggestions'  => nafcorp_reply_is_unanswered( $assistant_message ) ? array() : $suggestions,
             'lang'         => $visitor_lang,
+            'chat_ref'     => function_exists( 'nafcorp_chat_ref' ) ? nafcorp_chat_ref( nafcorp_current_conversation_id( false ) ) : null,
         ];
         if ( function_exists( 'nafcorp_record_knowledge_uses' ) && function_exists( 'nafcorp_response_sources' ) ) {
             nafcorp_record_knowledge_uses( nafcorp_response_sources( $result ) );
