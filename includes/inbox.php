@@ -992,6 +992,21 @@ if ( ! function_exists( 'nafcorp_inbox_summarize' ) ) {
      * @return int|WP_Error Note ID.
      */
     function nafcorp_inbox_summarize( $id, $user_id ) {
+        $summary = nafcorp_inbox_summary_text( $id );
+        if ( is_wp_error( $summary ) ) {
+            return $summary;
+        }
+        return nafcorp_inbox_add_note( $id, $user_id, __( 'AI summary', 'plug-chatbot' ) . "\n" . $summary );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_summary_text' ) ) {
+    /**
+     * Ask the AI for a handoff summary of a chat (counts toward the 20 a day).
+     *
+     * @return string|WP_Error "- " bullet lines.
+     */
+    function nafcorp_inbox_summary_text( $id ) {
         $transcript = nafcorp_inbox_summary_transcript( $id );
         if ( '' === $transcript ) {
             return new WP_Error( 'empty', __( 'There is nothing to summarize yet.', 'plug-chatbot' ) );
@@ -1020,6 +1035,6 @@ if ( ! function_exists( 'nafcorp_inbox_summarize' ) ) {
         if ( '' === $summary ) {
             return new WP_Error( 'failed', __( 'Your AI service could not write the summary. Check the AI on the Settings page, then try again.', 'plug-chatbot' ) );
         }
-        return nafcorp_inbox_add_note( $id, $user_id, __( 'AI summary', 'plug-chatbot' ) . "\n" . $summary );
+        return $summary;
     }
 }

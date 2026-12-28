@@ -943,6 +943,8 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
                 </div>
             <?php endif; ?>
 
+            <?php nafcorp_visitor_appointments_render( nafcorp_visitor_appointments( (int) $conversation['id'], (string) $conversation['visitor_email'] ), 'nafcorp-ib-section' ); ?>
+
             <?php $chat_summary = function_exists( 'nafcorp_convmem_get' ) ? nafcorp_convmem_get( (int) $conversation['id'] ) : null; ?>
             <?php if ( $chat_summary ) : ?>
                 <div class="nafcorp-ib-section">

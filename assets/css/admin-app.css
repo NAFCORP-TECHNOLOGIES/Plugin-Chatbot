@@ -8450,3 +8450,84 @@ a .nafcorp-ch-chip { text-decoration: none; }
 .nafcorp-ui-stock-table { margin-top: 12px; }
 .nafcorp-ui-link-danger { color: var(--nafcorp-ui-red); text-decoration: none; font-weight: 600; }
 .nafcorp-ui-link-danger:hover, .nafcorp-ui-link-danger:focus { text-decoration: underline; }
+
+/* AI summary + visitor appointments (tickets, leads, conversations) */
+.nafcorp-tk-section {
+	padding: 14px 16px;
+	border: 1px solid var(--nafcorp-ui-line);
+	border-radius: 10px;
+	background: #fff;
+}
+
+.nafcorp-tk-section h3 {
+	margin: 0 0 8px;
+	font-size: 13.5px;
+}
+
+.nafcorp-ib-section.nafcorp-visitor-appts h3 {
+	margin: 0 0 6px;
+	color: var(--nafcorp-ui-muted);
+	font-size: 10.5px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.nafcorp-ai-summary-text {
+	margin: 0 0 6px;
+	color: var(--nafcorp-ui-ink, #1d1d1f);
+	font-size: 13px;
+	line-height: 1.55;
+}
+
+.nafcorp-ai-summary-foot {
+	margin: 0 0 10px;
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+}
+
+.nafcorp-ai-summary form {
+	margin: 0;
+}
+
+.nafcorp-ai-summary .nafcorp-ui-btn svg {
+	vertical-align: -2px;
+}
+
+.nafcorp-visitor-appts ul {
+	display: grid;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.nafcorp-visitor-appts li {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin: 0;
+	font-size: 12.5px;
+}
+
+.nafcorp-visitor-appts li a {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	color: inherit;
+	text-decoration: none;
+}
+
+.nafcorp-visitor-appts li a:hover b,
+.nafcorp-visitor-appts li a:focus b {
+	color: var(--nafcorp-ui-red);
+}
+
+.nafcorp-visitor-appts li a span {
+	overflow: hidden;
+	color: var(--nafcorp-ui-muted);
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

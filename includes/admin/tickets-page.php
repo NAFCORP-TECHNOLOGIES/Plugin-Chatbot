@@ -179,7 +179,7 @@ if ( ! function_exists( 'nafcorp_app_render_tickets' ) ) {
                 'ticket_resent'   => array( 'success', __( 'Email sent again.', 'plug-chatbot' ) ),
                 'ticket_unsent'   => array( 'error', __( 'Your reply was saved, but the email was not sent. See the note under the reply.', 'plug-chatbot' ) ),
                 'ticket_empty'    => array( 'error', __( 'Write a reply first.', 'plug-chatbot' ) ),
-            )
+            ) + nafcorp_ai_summary_notices()
         );
         ?>
         <div class="nafcorp-tk">
@@ -416,6 +416,17 @@ if ( ! function_exists( 'nafcorp_tickets_render_detail' ) ) {
                 </div>
             <?php endif; ?>
 
+            <?php
+            nafcorp_ai_summary_render(
+                $id,
+                'nafcorp-tk-section',
+                static function () use ( $id, $back ) {
+                    nafcorp_tickets_hidden( 'nafcorp_ticket_summary', $id, $back );
+                }
+            );
+            nafcorp_visitor_appointments_render( nafcorp_visitor_appointments( $id, (string) $t['visitor_email'] ), 'nafcorp-tk-section' );
+            ?>
+
             <?php if ( $earlier ) : ?>
                 <details class="nafcorp-tk-earlier">
                     <summary>
@@ -586,6 +597,19 @@ add_action(
         $id     = nafcorp_tickets_post_id();
         $status = isset( $_POST['status'] ) ? sanitize_key( wp_unslash( $_POST['status'] ) ) : '';
         nafcorp_tickets_return( $id && nafcorp_inbox_set_status( $id, $status ) ? 'ticket_saved' : 'error' );
+    }
+);
+
+add_action(
+    'admin_post_nafcorp_ticket_summary',
+    static function () {
+        nafcorp_app_require_cap( true );
+        check_admin_referer( 'nafcorp_ticket_summary' );
+        $id = nafcorp_tickets_post_id();
+        if ( ! $id ) {
+            nafcorp_tickets_return( 'error' );
+        }
+        nafcorp_tickets_return( nafcorp_ai_summary_notice_for( nafcorp_ai_summary_write( $id ) ) );
     }
 );
 

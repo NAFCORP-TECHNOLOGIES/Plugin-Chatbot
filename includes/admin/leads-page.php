@@ -443,7 +443,7 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
                 'lead_deleted'   => array( 'success', __( 'Lead moved to Recently deleted. Its chat stays in Conversations.', 'plug-chatbot' ), nafcorp_trash_undo_link() ),
                 'leads_deleted'  => array( 'success', __( 'Leads moved to Recently deleted. You can restore them for 30 days.', 'plug-chatbot' ), array( nafcorp_app_url( 'nafcorp-ai-intake-deleted', array( 'kind' => 'lead' ) ), __( 'Open Recently deleted', 'plug-chatbot' ) ) ),
                 'restored'       => array( 'success', __( 'Restored. The lead is back as it was.', 'plug-chatbot' ) ),
-            )
+            ) + nafcorp_ai_summary_notices()
         );
         ?>
         <div class="nafcorp-ld">
@@ -745,6 +745,26 @@ if ( ! function_exists( 'nafcorp_leads_render_details' ) ) {
                     ?>
                 </div>
 
+                <?php
+                if ( $conversation ) {
+                    nafcorp_ai_summary_render(
+                        (int) $conversation['id'],
+                        'nafcorp-ld-section',
+                        static function () use ( $lead, $args ) {
+                            ?>
+                            <input type="hidden" name="action" value="nafcorp_app_lead_summary">
+                            <input type="hidden" name="lead_id" value="<?php echo esc_attr( (int) $lead['id'] ); ?>">
+                            <?php foreach ( array_merge( $args, array( 'lead' => (int) $lead['id'] ) ) as $k => $value ) : ?>
+                                <input type="hidden" name="return_<?php echo esc_attr( $k ); ?>" value="<?php echo esc_attr( $value ); ?>">
+                            <?php endforeach; ?>
+                            <?php
+                            wp_nonce_field( 'nafcorp_app_lead_summary' );
+                        }
+                    );
+                }
+                nafcorp_visitor_appointments_render( nafcorp_visitor_appointments( (int) $lead['conversation_id'], (string) $lead['email'] ), 'nafcorp-ld-section' );
+                ?>
+
                 <section class="nafcorp-ld-section">
                     <h3><?php esc_html_e( 'Lead score', 'plug-chatbot' ); ?></h3>
                     <p class="nafcorp-ld-score"><?php echo wp_kses( nafcorp_leads_band_pill( $lead ), nafcorp_kses_ui_allowed() ); ?>
@@ -1015,6 +1035,26 @@ if ( ! function_exists( 'nafcorp_app_handle_lead_delete' ) ) {
     }
 }
 add_action( 'admin_post_nafcorp_app_lead_delete', 'nafcorp_app_handle_lead_delete' );
+
+if ( ! function_exists( 'nafcorp_app_handle_lead_summary' ) ) {
+    /**
+     * Write or rewrite the AI summary of the lead's chat.
+     */
+    function nafcorp_app_handle_lead_summary() {
+        global $wpdb;
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_app_lead_summary' );
+
+        $lead_id = isset( $_POST['lead_id'] ) ? absint( $_POST['lead_id'] ) : 0;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $conv   = $lead_id ? (int) $wpdb->get_var( $wpdb->prepare( 'SELECT conversation_id FROM %i WHERE id = %d', nafcorp_table( 'leads' ), $lead_id ) ) : 0;
+        $notice = $conv ? nafcorp_ai_summary_notice_for( nafcorp_ai_summary_write( $conv ) ) : 'error';
+
+        wp_safe_redirect( nafcorp_app_url( 'nafcorp-ai-intake-leads', array_merge( nafcorp_leads_return_args(), array( 'nafcorp_notice' => $notice ) ) ) );
+        exit;
+    }
+}
+add_action( 'admin_post_nafcorp_app_lead_summary', 'nafcorp_app_handle_lead_summary' );
 
 if ( ! function_exists( 'nafcorp_leads_add' ) ) {
     /**

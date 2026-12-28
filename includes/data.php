@@ -105,6 +105,8 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 handoff_at datetime DEFAULT NULL,
                 department varchar(20) NOT NULL DEFAULT '',
                 sentiment varchar(10) NOT NULL DEFAULT '',
+                ai_summary text NULL,
+                ai_summary_at datetime DEFAULT NULL,
                 PRIMARY KEY  (id),
                 KEY visitor_key (visitor_key),
                 KEY handled_status (handled_by, status, last_message_at),
@@ -1286,6 +1288,7 @@ if ( ! function_exists( 'nafcorp_privacy_export_conversations' ) ) {
                     array( 'name' => __( 'Messages', 'plug-chatbot' ), 'value' => implode( "\n", $lines ) ),
                     array( 'name' => __( 'Rating', 'plug-chatbot' ), 'value' => trim( (string) ( $conversation['rating'] ?? '' ) . ' ' . (string) ( $conversation['rating_reason'] ?? '' ) ) ),
                     array( 'name' => __( 'Rating comment', 'plug-chatbot' ), 'value' => (string) ( $conversation['rating_comment'] ?? '' ) ),
+                    array( 'name' => __( 'AI summary', 'plug-chatbot' ), 'value' => (string) ( $conversation['ai_summary'] ?? '' ) ),
                 ),
             );
         }
