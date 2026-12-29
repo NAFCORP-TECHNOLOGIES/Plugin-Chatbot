@@ -113,7 +113,7 @@ HubSpot receives:
 * About a minute after a lead is saved or changed (and again when its chat ends): the lead's name, email address, phone number, country and city, to create or update a HubSpot contact
 * When "Add the chat as a note" is on (the default): a note on that contact with the page the chat started on, the start time, the lead score, what the visitor asked about, the budget, timeline and need, and the chat messages
 * When "Add an AI summary to the note" is on (off by default): a short summary of the ended chat, written by your own AI service (see OpenAI or xAI above)
-* When "Add appointments and tickets as notes" is on (the default): a note when a booking is made, moved, accepted, declined or cancelled, or a ticket is created, with its details
+* When "Add appointments and tickets as notes" is on (the default): a note with the details when a booking or ticket is made or changed
 * When you click "Send all leads now": the same data for your newest 1,000 leads
 * When "Customer look-up in HubSpot" is on and a visitor typed the code emailed to them: their email address, to show them their own contact's name, stage and dates
 
@@ -132,7 +132,7 @@ Only when you connect WhatsApp, or Messenger & Instagram, on the Plug ChatBot > 
 * When someone messages your WhatsApp number, Page or Instagram account: Meta sends the message, the sender's ID (for WhatsApp, their phone number and profile name) to your site's webhook (/wp-json/plug-chatbot/v1/meta). Every request must be signed with your App secret, or it is refused.
 * When the chatbot or your team replies: the reply text and the customer's ID are sent to Meta. After 24 hours without a customer message, your team can send an approved WhatsApp template: the template list is loaded from Meta (kept 1 hour), then the template and its values are sent.
 * After a reply: Meta sends delivery and read updates to the same webhook; only the status is saved.
-* When you click "Send a test message" on the WhatsApp page: the number you type and the chosen template or text.
+* "Send a test message": the number you type and the chosen template or text.
 
 Disconnect on the same page to stop this; the keys are then deleted. Messages already in WhatsApp, Messenger or Instagram stay there.
 
@@ -251,6 +251,7 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 
 = 2.2.0 =
 
+* Saved replies: use {customer_name}, {agent_name} and {business_name} (buttons add them; the older {name}, {first_name} and {email} still work), up to 200 replies. Visitor details form mode: the first question is answered, then the form opens.
 * Integrations: connect GoHighLevel with your own Private Integration token to send leads as contacts with chat notes; HubSpot and GoHighLevel can add appointment and ticket notes; Leads shows "Synced to HubSpot" with a filter; leads you add can have a country and city (also sent as contact details); WhatsApp has "Send a test message".
 * AI Builder: change the "Talk to a person" button text, choose the voice model for spoken answers, and mark a day "Open 24 hours" in business hours.
 * Knowledge: an "All knowledge" overview in AI Builder (step Knowledge) shows files, site pages, other websites and written answers with a "Needs attention" list and Try again; "Read or edit" shows the text learned from a site page or website page and lets you change it (kept when the page changes or the website is read again, until you go back to the page's own text); Improve answers can write answers for a template that is not live, into that template's own knowledge library.
@@ -293,7 +294,7 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 * New: every chat message is saved as it arrives, in new conversation, message and lead tables in your WordPress database.
 * New Dashboard for the last 7, 30, 90 or 180 days or your own dates: conversations, leads, team reply time, resolved by AI, helpful replies, time saved by AI, trends, a daily chart of new and returning visitors, conversion funnel, top questions, questions the chatbot could not answer, chats passed to your team, topics, busiest hours, where leads came from, starter questions, campaigns (utm_campaign), visitor languages and countries, and recent leads. Export it as CSV.
 * New Conversations inbox: reply to visitors yourself, take a chat over from the AI and hand it back, assign chats, set priority, add private notes and tags, use saved replies, see the visitor's details, lead score and earlier chats, and get new messages without reloading. Views for Waiting, Mine, Unassigned, Open and Closed. Your replies show up in the visitor's chat within a few seconds, and while your team has a chat the AI does not answer. Optional "Talk to a person" button in the chat (AI Builder → Actions).
-* New Settings tabs for Saved replies (up to 100) and Conversation tags (up to 50, 8 colours): add, edit and delete them, and see how many chats use each tag.
+* New Settings tabs for Saved replies (up to 200) and Conversation tags (up to 50, 8 colours): add, edit and delete them, and see how many chats use each tag.
 * New "Write an AI summary" in a conversation's Private notes: your AI service reads the chat and saves a short summary for your team as a note (up to 20 a day).
 * Conversations inbox now looks like the PluginChatBot app: full-width, chat bubbles, notes and status in the right panel, filter by agent, and "is typing…" both ways (team and visitor).
 * After your team hands a chat back to the AI, the AI knows what your team said.

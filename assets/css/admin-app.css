@@ -8795,3 +8795,5 @@ dialog.nafcorp-kbt::backdrop { background: rgba(15, 23, 42, .45); }
 
 .nafcorp-in .is-teal { --nafcorp-in-tone: #0d9488; --nafcorp-in-tone-2: #2dd4bf; }
 .nafcorp-in-icon.is-teal:not(.is-solid) { background: #e6f7f5; color: #0d9488; }
+
+.nafcorp-ui-reply-insert { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }

@@ -233,12 +233,18 @@ if ( ! defined( 'ABSPATH' ) ) {
             }
         }
 
-        // Form mode: the capture form must be completed before chatting.
-        // Enforced here too, so posting to the endpoint directly can't skip it.
+        // Form mode (same as the app): the first question is answered, then the
+        // details form opens; after that the form must be completed before
+        // chatting. Enforced here too, so posting to the endpoint directly
+        // can't skip it.
+        $form_after_answer = false;
         if ( $visitor_capture_enabled && 'form' === $visitor_capture_mode ) {
             $form_visitor = nafcorp_get_visitor_profile();
+            $form_needed  = empty( $form_visitor['email'] ) || ! is_email( $form_visitor['email'] );
 
-            if ( empty( $form_visitor['email'] ) || ! is_email( $form_visitor['email'] ) ) {
+            if ( $form_needed && ! nafcorp_state_get( 'nafcorp_form_answered', false ) && '' !== trim( $user_message ) ) {
+                $form_after_answer = true;
+            } elseif ( $form_needed ) {
                 wp_send_json_success(
                     array(
                         'reply'           => sanitize_textarea_field( nafcorp_vl_capture_prompt( (string) ( $settings['visitor_capture_prompt'] ?? '' ) ) ),
@@ -783,6 +789,11 @@ if ( ! defined( 'ABSPATH' ) ) {
             'lang'         => $visitor_lang,
             'chat_ref'     => function_exists( 'nafcorp_chat_ref' ) ? nafcorp_chat_ref( nafcorp_current_conversation_id( false ) ) : null,
         ];
+        if ( $form_after_answer ) {
+            // The first question got its answer: now the details form.
+            nafcorp_state_set( 'nafcorp_form_answered', true );
+            $reply_data['capture_form'] = true;
+        }
         if ( function_exists( 'nafcorp_record_knowledge_uses' ) && function_exists( 'nafcorp_response_sources' ) ) {
             nafcorp_record_knowledge_uses( nafcorp_response_sources( $result ) );
         }

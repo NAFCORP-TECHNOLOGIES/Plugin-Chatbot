@@ -744,10 +744,8 @@ jQuery(document).ready(function($) {
                 setTimeout(pollTeam, 700);
             }
 
-            // Visitor Capture (Popup Form mode): on open, ensure visitor is identified before enabling chat
-            if (visitorCaptureEnabled && visitorCaptureMode === 'form') {
-                checkVisitorCaptureStatusAndMaybeShow();
-            }
+            // Visitor Capture (Popup Form mode): like the app, the form opens
+            // after the first answer (capture_form), never on open.
             
             // Welcome message and starters on first open
             if (isFirstOpen) {
@@ -1667,6 +1665,11 @@ function showTypingIndicator() {
             playTtsAudio(response.data.audio_url);
         }
 
+        // Form mode: the first question was answered, now the details form.
+        if (response.data.capture_form && visitorCaptureEnabled && visitorCaptureMode === 'form') {
+            showVisitorCaptureModal();
+        }
+
         return;
     }
 
@@ -2449,24 +2452,6 @@ function showTypingIndicator() {
         visitorCaptureModal.removeClass('active');
         setChatInputEnabled(true);
         setTimeout(() => inputBox.focus(), 50);
-    }
-
-    async function checkVisitorCaptureStatusAndMaybeShow() {
-        if (!visitorCaptureEnabled || visitorCaptureMode !== 'form') return;
-
-        try {
-            const resp = await postChatAjax({
-                action: 'nafcorp_visitor_capture_status'
-            });
-
-            if (resp && resp.success && resp.data && resp.data.identified) {
-                return;
-            }
-            showVisitorCaptureModal();
-        } catch (e) {
-            // If status check fails, we still show the form to keep behavior strict.
-            showVisitorCaptureModal();
-        }
     }
 
     // Create modal (only when enabled + form mode)

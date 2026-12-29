@@ -350,17 +350,31 @@ if ( ! function_exists( 'nafcorp_inbox_set_status' ) ) {
 
 if ( ! function_exists( 'nafcorp_inbox_fill_placeholders' ) ) {
     /**
-     * {name}, {first_name} and {email} in a reply (saved replies use them).
+     * Placeholders in a reply (saved replies use them), as in the app:
+     * {customer_name}, {agent_name} and {business_name}. The older {name},
+     * {first_name} and {email} still work in replies saved before.
+     *
+     * @param string $text         Reply.
+     * @param array  $conversation Conversation row.
+     * @param int    $user_id      Team member who sends it (0 = current user).
+     * @return string
      */
-    function nafcorp_inbox_fill_placeholders( $text, $conversation ) {
-        $name  = trim( (string) ( $conversation['visitor_name'] ?? '' ) );
-        $first = '' !== $name ? strtok( $name, ' ' ) : '';
+    function nafcorp_inbox_fill_placeholders( $text, $conversation, $user_id = 0 ) {
+        $name     = trim( (string) ( $conversation['visitor_name'] ?? '' ) );
+        $first    = '' !== $name ? strtok( $name, ' ' ) : '';
+        $there    = __( 'there', 'plug-chatbot' );
+        $settings = get_option( 'nafcorp_ai_intake_settings', array() );
+        $business = trim( sanitize_text_field( (string) nafcorp_setting( is_array( $settings ) ? $settings : array(), 'bot_name' ) ) );
+        $business = '' !== $business ? $business : wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
         return strtr(
             (string) $text,
             array(
-                '{name}'       => '' !== $name ? $name : __( 'there', 'plug-chatbot' ),
-                '{first_name}' => '' !== $first ? $first : __( 'there', 'plug-chatbot' ),
-                '{email}'      => (string) ( $conversation['visitor_email'] ?? '' ),
+                '{customer_name}' => '' !== $name ? $name : $there,
+                '{agent_name}'    => nafcorp_inbox_agent_name( $user_id > 0 ? $user_id : get_current_user_id() ),
+                '{business_name}' => $business,
+                '{name}'          => '' !== $name ? $name : $there,
+                '{first_name}'    => '' !== $first ? $first : $there,
+                '{email}'         => (string) ( $conversation['visitor_email'] ?? '' ),
             )
         );
     }
@@ -385,13 +399,13 @@ if ( ! function_exists( 'nafcorp_inbox_agent_reply' ) ) {
             return new WP_Error( 'too_long', __( 'The reply is too long.', 'plug-chatbot' ) );
         }
         nafcorp_inbox_take_over( $id, $user_id );
-        $message_id = nafcorp_inbox_add_message( $id, 'agent', nafcorp_inbox_fill_placeholders( $body, $conversation ), $user_id );
+        $message_id = nafcorp_inbox_add_message( $id, 'agent', nafcorp_inbox_fill_placeholders( $body, $conversation, $user_id ), $user_id );
         if ( $message_id <= 0 ) {
             return new WP_Error( 'failed', __( 'The reply could not be saved.', 'plug-chatbot' ) );
         }
         nafcorp_inbox_update( $id, array( 'waiting_since' => null, 'team_seen_id' => $message_id ) );
         // WhatsApp, Messenger and Instagram chats send the reply to the app.
-        do_action( 'nafcorp_inbox_agent_replied', (int) $id, $message_id, nafcorp_inbox_fill_placeholders( $body, $conversation ) );
+        do_action( 'nafcorp_inbox_agent_replied', (int) $id, $message_id, nafcorp_inbox_fill_placeholders( $body, $conversation, $user_id ) );
         return $message_id;
     }
 }
@@ -563,7 +577,7 @@ if ( ! function_exists( 'nafcorp_inbox_saved_replies' ) ) {
     function nafcorp_inbox_saved_replies() {
         global $wpdb;
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-        return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, title, body FROM %i ORDER BY title ASC LIMIT 100', nafcorp_table( 'saved_replies' ) ), ARRAY_A );
+        return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, title, body FROM %i ORDER BY title ASC LIMIT 200', nafcorp_table( 'saved_replies' ) ), ARRAY_A );
     }
 }
 
@@ -590,8 +604,8 @@ if ( ! function_exists( 'nafcorp_inbox_save_reply' ) ) {
             return false === $done ? new WP_Error( 'failed', __( 'Could not save.', 'plug-chatbot' ) ) : absint( $reply_id );
         }
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-        if ( (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) ) >= 100 ) {
-            return new WP_Error( 'limit', __( 'You can have up to 100 saved replies.', 'plug-chatbot' ) );
+        if ( (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) ) >= 200 ) {
+            return new WP_Error( 'limit', __( 'You can have up to 200 saved replies.', 'plug-chatbot' ) );
         }
         $wpdb->insert( $table, array( 'title' => $title, 'body' => $body, 'created_at' => $now, 'updated_at' => $now ), array( '%s', '%s', '%s', '%s' ) );
         return (int) $wpdb->insert_id;

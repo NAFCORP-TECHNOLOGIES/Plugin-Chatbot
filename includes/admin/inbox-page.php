@@ -1404,8 +1404,13 @@ if ( ! function_exists( 'nafcorp_inbox_reply_fields' ) ) {
         </p>
         <p class="nafcorp-ui-field">
             <label for="<?php echo esc_attr( $prefix ); ?>-body"><?php esc_html_e( 'Reply', 'plug-chatbot' ); ?></label>
-            <textarea id="<?php echo esc_attr( $prefix ); ?>-body" name="body" rows="3" maxlength="2000" required placeholder="<?php esc_attr_e( 'Hi {first_name}, we are open Monday to Friday, 9am to 5pm.', 'plug-chatbot' ); ?>"><?php echo esc_textarea( $body ); ?></textarea>
-            <span class="nafcorp-ui-help"><?php esc_html_e( 'Up to 2,000 characters. {first_name}, {name} and {email} are filled in with the visitor’s details.', 'plug-chatbot' ); ?></span>
+            <textarea id="<?php echo esc_attr( $prefix ); ?>-body" name="body" rows="3" maxlength="2000" required placeholder="<?php esc_attr_e( 'Hi {customer_name}, you can ask for a refund within 30 days.', 'plug-chatbot' ); ?>" data-reply-body><?php echo esc_textarea( $body ); ?></textarea>
+            <span class="nafcorp-ui-reply-insert">
+                <button type="button" class="button button-small" data-insert-placeholder="customer_name"><?php esc_html_e( 'Customer name', 'plug-chatbot' ); ?></button>
+                <button type="button" class="button button-small" data-insert-placeholder="agent_name"><?php esc_html_e( 'Your name', 'plug-chatbot' ); ?></button>
+                <button type="button" class="button button-small" data-insert-placeholder="business_name"><?php esc_html_e( 'Business name', 'plug-chatbot' ); ?></button>
+            </span>
+            <span class="nafcorp-ui-help"><?php esc_html_e( 'Up to 2,000 characters. {customer_name}, {agent_name} and {business_name} are filled in when the reply is sent.', 'plug-chatbot' ); ?></span>
         </p>
         <?php
     }
@@ -1432,7 +1437,7 @@ if ( ! function_exists( 'nafcorp_inbox_render_replies_settings' ) ) {
                 <p class="nafcorp-ui-help">
                     <?php
                     /* translators: %s: number of saved replies. */
-                    echo esc_html( sprintf( __( '%s of 100 saved replies', 'plug-chatbot' ), number_format_i18n( count( $replies ) ) ) );
+                    echo esc_html( sprintf( __( '%s of 200 saved replies', 'plug-chatbot' ), number_format_i18n( count( $replies ) ) ) );
                     ?>
                 </p>
                 <ul class="nafcorp-ui-reply-list">

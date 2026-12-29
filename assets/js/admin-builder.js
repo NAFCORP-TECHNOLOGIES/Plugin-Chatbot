@@ -305,6 +305,27 @@
 		} );
 	}
 
+	/* ------------------------------------------------------------ saved replies */
+
+	$all( '[data-insert-placeholder]' ).forEach( function ( button ) {
+		button.addEventListener( 'click', function () {
+			var field = button.closest( '.nafcorp-ui-field' );
+			var box   = field ? field.querySelector( '[data-reply-body]' ) : null;
+			if ( ! box ) {
+				return;
+			}
+			var tag   = '{' + button.getAttribute( 'data-insert-placeholder' ) + '}';
+			var start = typeof box.selectionStart === 'number' ? box.selectionStart : box.value.length;
+			var end   = typeof box.selectionEnd === 'number' ? box.selectionEnd : box.value.length;
+			if ( box.value.length - ( end - start ) + tag.length > box.maxLength && box.maxLength > 0 ) {
+				return;
+			}
+			box.value = box.value.slice( 0, start ) + tag + box.value.slice( end );
+			box.focus();
+			box.setSelectionRange( start + tag.length, start + tag.length );
+		} );
+	} );
+
 	/* ------------------------------------------------------------ business hours */
 
 	$all( '[data-allday]' ).forEach( function ( box ) {
