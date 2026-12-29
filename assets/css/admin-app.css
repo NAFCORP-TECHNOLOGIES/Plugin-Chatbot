@@ -8797,3 +8797,10 @@ dialog.nafcorp-kbt::backdrop { background: rgba(15, 23, 42, .45); }
 .nafcorp-in-icon.is-teal:not(.is-solid) { background: #e6f7f5; color: #0d9488; }
 
 .nafcorp-ui-reply-insert { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+
+/* Stays in view while a tall side menu scrolls the page (admin-inbox.js). */
+.nafcorp-ib.is-sticky {
+	position: sticky;
+	top: var(--nafcorp-ib-top, 32px);
+	z-index: 1;
+}

@@ -56,20 +56,69 @@
 	} );
 
 	/* ---------- fill the screen down to the bottom */
-	var shell = document.querySelector( '.nafcorp-ib' );
+	// The inbox always fits the window, so the reply box stays in view. When
+	// the side menu is taller than the window, WordPress makes the page as
+	// tall as the menu: then the inbox stays stuck under the admin bar while
+	// the page scrolls (only the menu moves), so no empty area shows under it.
+	var shell  = document.querySelector( '.nafcorp-ib' );
+	var marker = null;
+	if ( shell ) {
+		marker = document.createElement( 'div' );
+		marker.setAttribute( 'aria-hidden', 'true' );
+		shell.parentNode.insertBefore( marker, shell );
+	}
+	var wide = window.matchMedia ? window.matchMedia( '(min-width: 1401px)' ) : null;
 	function fitHeight() {
-		if ( ! shell ) {
+		if ( ! shell || ! marker ) {
 			return;
 		}
-		var top = shell.getBoundingClientRect().top + window.scrollY;
-		var h = Math.max( 520, window.innerHeight - top );
-		shell.style.setProperty( '--nafcorp-ib-h', h + 'px' );
+		var gap    = parseFloat( window.getComputedStyle( shell ).marginTop ) || 0;
+		var natTop = marker.getBoundingClientRect().top + window.scrollY + gap;
+		var bar    = document.getElementById( 'wpadminbar' );
+		var barH   = bar && 'fixed' === window.getComputedStyle( bar ).position ? bar.offsetHeight : 0;
+		var sticky = !! ( wide && wide.matches );
+		var parent = shell.parentNode;
+		var h;
+		shell.classList.toggle( 'is-sticky', sticky );
+		if ( sticky ) {
+			var menu       = document.getElementById( 'adminmenuwrap' );
+			var menuBottom = menu ? menu.getBoundingClientRect().bottom + window.scrollY : 0;
+			var parentTop  = parent.getBoundingClientRect().top + window.scrollY;
+			parent.style.minHeight = Math.max( 0, Math.round( menuBottom - parentTop ) ) + 'px';
+			shell.style.setProperty( '--nafcorp-ib-top', barH + 'px' );
+			h = window.innerHeight - Math.max( barH, natTop - window.scrollY );
+		} else {
+			parent.style.minHeight = '';
+			h = window.innerHeight - natTop;
+		}
+		h = Math.max( 520, Math.round( h ) ) + 'px';
+		if ( shell.style.getPropertyValue( '--nafcorp-ib-h' ) !== h ) {
+			shell.style.setProperty( '--nafcorp-ib-h', h );
+		}
+	}
+	var fitQueued = false;
+	function fitSoon() {
+		if ( fitQueued ) {
+			return;
+		}
+		fitQueued = true;
+		window.requestAnimationFrame( function () {
+			fitQueued = false;
+			fitHeight();
+		} );
 	}
 	fitHeight();
-	window.addEventListener( 'resize', fitHeight );
-	// Anything above the inbox that changes size (notices from other plugins too) refits it.
+	window.addEventListener( 'resize', fitSoon );
+	window.addEventListener( 'scroll', fitSoon, { passive: true } );
+	window.addEventListener( 'load', fitHeight );
+	// Anything above the inbox that changes size (notices from other plugins
+	// too), or the side menu folding, refits it.
 	if ( shell && window.ResizeObserver ) {
-		new window.ResizeObserver( fitHeight ).observe( document.querySelector( '#wpbody-content' ) || document.body );
+		var watch = new window.ResizeObserver( fitSoon );
+		watch.observe( document.querySelector( '#wpbody-content' ) || document.body );
+		if ( document.getElementById( 'adminmenuwrap' ) ) {
+			watch.observe( document.getElementById( 'adminmenuwrap' ) );
+		}
 	}
 
 	// Our notices are toasts: they go away by themselves after 5 seconds.

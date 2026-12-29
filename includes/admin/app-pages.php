@@ -113,7 +113,7 @@ if ( ! function_exists( 'nafcorp_app_register_menu' ) ) {
             NAFCORP_APP_DASHBOARD === $parent ? 'manage_options' : $agent_cap,
             $parent,
             NAFCORP_APP_DASHBOARD === $parent ? 'nafcorp_app_render_dashboard' : 'nafcorp_app_render_conversations',
-            NAFCORP_AI_INTAKE_URL . 'assets/images/admin-menu-icon.png',
+            NAFCORP_AI_INTAKE_URL . 'assets/images/admin-menu-icon.png?ver=' . (int) filemtime( plugin_dir_path( NAFCORP_CHATBOT_FILE ) . 'assets/images/admin-menu-icon.png' ),
             58
         );
 
