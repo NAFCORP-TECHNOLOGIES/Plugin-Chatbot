@@ -1,15 +1,26 @@
 /* Plug ChatBot admin pages. Everything is scoped to .nafcorp-ui-wrap so no
    other admin screen is touched. Colours follow the PluginChatBot app design. */
 .nafcorp-ui-wrap {
+	/* Same values as the PluginChatBot app (colors_and_type.css). */
 	--nafcorp-ui-red: #d92f24;
-	--nafcorp-ui-red-dark: #b8241b;
-	--nafcorp-ui-red-soft: #fcebea;
-	--nafcorp-ui-ink: #17171a;
-	--nafcorp-ui-muted: #6b6a72;
-	--nafcorp-ui-line: #ebe7e6;
+	--nafcorp-ui-red-dark: #bd281f;
+	--nafcorp-ui-red-soft: #fceeed;
+	--nafcorp-ui-ink: #111111;
+	--nafcorp-ui-muted: rgba(17, 17, 17, 0.58);
+	--nafcorp-ui-dim: rgba(17, 17, 17, 0.42);
+	--nafcorp-ui-line: rgba(16, 24, 40, 0.1);
+	--nafcorp-ui-line-strong: rgba(16, 24, 40, 0.24);
+	--nafcorp-ui-track: #e6e8ee;
 	--nafcorp-ui-card: #ffffff;
-	--nafcorp-ui-ground: #f7f5f4;
-	--nafcorp-ui-green: #1e9e5a;
+	--nafcorp-ui-soft: #f7f8fa;
+	--nafcorp-ui-ground: #f5f6f8;
+	--nafcorp-ui-inverse: #161616;
+	--nafcorp-ui-green: #15803d;
+	--nafcorp-ui-green-soft: #edf6f0;
+	--nafcorp-ui-amber: #b45309;
+	--nafcorp-ui-amber-soft: #f8efe9;
+	--nafcorp-ui-shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 1px rgba(16, 24, 40, 0.03);
+	--nafcorp-ui-shadow-hover: 0 6px 16px rgba(16, 24, 40, 0.07), 0 1px 2px rgba(16, 24, 40, 0.05);
 	--nafcorp-ui-radius: 14px;
 	max-width: none;
 	margin-right: 20px;
@@ -42,7 +53,7 @@
 }
 
 .nafcorp-ui-wrap .nafcorp-ui-btn:hover {
-	border-color: #d6d0ce;
+	border-color: var(--nafcorp-ui-line-strong);
 	color: var(--nafcorp-ui-ink);
 }
 
@@ -119,7 +130,7 @@
 	border: 1px solid var(--nafcorp-ui-line);
 	border-radius: var(--nafcorp-ui-radius);
 	background: var(--nafcorp-ui-card);
-	box-shadow: 0 1px 2px rgba(23, 23, 26, 0.04);
+	box-shadow: var(--nafcorp-ui-shadow);
 }
 
 .nafcorp-ui-card-head {
@@ -211,12 +222,12 @@
 
 .nafcorp-ui-stat-icon.is-success {
 	background: rgba(22, 128, 60, 0.1);
-	color: #16803c;
+	color: var(--nafcorp-ui-green);
 }
 
 .nafcorp-ui-stat-icon.is-warning {
 	background: rgba(217, 119, 6, 0.12);
-	color: #b45309;
+	color: var(--nafcorp-ui-amber);
 }
 
 .nafcorp-ui-stat-body {
@@ -242,14 +253,14 @@
 	margin-top: 6px;
 	padding: 2px 8px;
 	border-radius: 999px;
-	background: #f1efee;
+	background: var(--nafcorp-ui-ground);
 	color: var(--nafcorp-ui-muted);
 	font-size: 11px;
 	font-weight: 700;
 }
 
 .nafcorp-ui-delta.is-up {
-	background: rgba(30, 158, 90, 0.12);
+	background: rgba(21, 128, 61, 0.12);
 	color: var(--nafcorp-ui-green);
 }
 
@@ -312,7 +323,7 @@
 	height: 9px;
 	overflow: hidden;
 	border-radius: 999px;
-	background: #f1efee;
+	background: var(--nafcorp-ui-ground);
 }
 
 .nafcorp-ui-funnel-bar span {
@@ -431,7 +442,7 @@
 	margin-left: 4px;
 	padding: 1px 7px;
 	border-radius: 999px;
-	background: rgba(23, 23, 26, 0.06);
+	background: rgba(16, 24, 40, 0.06);
 	font-size: 11px;
 }
 
@@ -467,7 +478,7 @@
 	display: inline-block;
 	padding: 2px 9px;
 	border-radius: 999px;
-	background: #f1efee;
+	background: var(--nafcorp-ui-ground);
 	color: var(--nafcorp-ui-muted);
 	font-size: 11px;
 	font-weight: 700;
@@ -475,7 +486,7 @@
 }
 
 .nafcorp-ui-pill.is-good {
-	background: rgba(30, 158, 90, 0.12);
+	background: rgba(21, 128, 61, 0.12);
 	color: var(--nafcorp-ui-green);
 }
 
@@ -758,7 +769,7 @@
 	height: 8px;
 	overflow: hidden;
 	border-radius: 999px;
-	background: #e7e3e2;
+	background: var(--nafcorp-ui-track);
 }
 
 .nafcorp-ui-progress span {
@@ -1169,7 +1180,7 @@
 	height: 8px;
 	overflow: hidden;
 	border-radius: 999px;
-	background: #efebea;
+	background: var(--nafcorp-ui-ground);
 }
 
 .nafcorp-ui-bar-track span {
@@ -1195,7 +1206,7 @@
 }
 
 .nafcorp-ui-table .is-mid {
-	color: #b45309;
+	color: var(--nafcorp-ui-amber);
 	font-weight: 700;
 }
 
@@ -1260,11 +1271,11 @@
 .nafcorp-ui-heat td {
 	height: 20px;
 	border-radius: 4px;
-	background: #f1eeed;
+	background: var(--nafcorp-ui-ground);
 }
 
 .nafcorp-ui-heat td.is-open {
-	box-shadow: inset 0 0 0 1px #d8d2d0;
+	box-shadow: inset 0 0 0 1px var(--nafcorp-ui-line-strong);
 }
 
 .nafcorp-ui-heat .l1,
@@ -1295,8 +1306,8 @@
 
 .nafcorp-ui-heat-legend .is-open-key {
 	margin-left: 12px;
-	background: #f1eeed;
-	box-shadow: inset 0 0 0 1px #d8d2d0;
+	background: var(--nafcorp-ui-ground);
+	box-shadow: inset 0 0 0 1px var(--nafcorp-ui-line-strong);
 }
 
 @media (max-width: 1100px) {
@@ -1359,7 +1370,7 @@
 	border: 1px solid var(--nafcorp-ui-line);
 	border-radius: 18px;
 	background: #fff;
-	box-shadow: 0 1px 2px rgba(23, 23, 26, 0.04);
+	box-shadow: var(--nafcorp-ui-shadow);
 }
 
 .nafcorp-ui-hero > * {
@@ -1493,7 +1504,7 @@
 	border: 1px solid var(--nafcorp-ui-line);
 	border-radius: 12px;
 	background: #fff;
-	box-shadow: 0 12px 32px -12px rgba(23, 23, 26, 0.25);
+	box-shadow: 0 12px 32px -12px rgba(16, 24, 40, 0.25);
 }
 
 .nafcorp-ui-custom-range .nafcorp-ui-custom label {
@@ -1527,7 +1538,7 @@
 	flex: 1 1 40px;
 	align-self: center;
 	height: 1px;
-	background: linear-gradient(90deg, #e6dfdd, rgba(230, 223, 221, 0));
+	background: linear-gradient(90deg, var(--nafcorp-ui-track), rgba(230, 223, 221, 0));
 	content: "";
 }
 
@@ -1556,14 +1567,14 @@
 }
 
 .nafcorp-ui-wrap .nafcorp-ui-card:hover {
-	box-shadow: 0 1px 2px rgba(23, 23, 26, 0.04), 0 10px 28px -18px rgba(23, 23, 26, 0.3);
+	box-shadow: var(--nafcorp-ui-shadow-hover);
 }
 
 /* Icon colours for card headings. */
 .nafcorp-ui-card-icon.is-blue { background: rgba(37, 99, 235, 0.1); color: #2563eb; }
 .nafcorp-ui-card-icon.is-violet { background: rgba(124, 58, 237, 0.1); color: #7c3aed; }
-.nafcorp-ui-card-icon.is-amber { background: rgba(217, 119, 6, 0.12); color: #b45309; }
-.nafcorp-ui-card-icon.is-green { background: rgba(22, 128, 60, 0.1); color: #16803c; }
+.nafcorp-ui-card-icon.is-amber { background: rgba(217, 119, 6, 0.12); color: var(--nafcorp-ui-amber); }
+.nafcorp-ui-card-icon.is-green { background: rgba(22, 128, 60, 0.1); color: var(--nafcorp-ui-green); }
 .nafcorp-ui-card-icon.is-teal { background: rgba(13, 148, 136, 0.11); color: #0f766e; }
 .nafcorp-ui-card-icon.is-pink { background: rgba(219, 39, 119, 0.1); color: #be185d; }
 
@@ -1755,14 +1766,14 @@
 	width: 24px;
 	height: 24px;
 	border-radius: 7px;
-	background: #f4f1f0;
+	background: var(--nafcorp-ui-ground);
 	color: var(--nafcorp-ui-muted);
 	font-size: 12px;
 	font-weight: 700;
 }
 
 .nafcorp-ui-questions.is-ranked li:nth-child(1) .nafcorp-ui-rank { background: #fde7c2; color: #a16207; }
-.nafcorp-ui-questions.is-ranked li:nth-child(2) .nafcorp-ui-rank { background: #e7e9ee; color: #475569; }
+.nafcorp-ui-questions.is-ranked li:nth-child(2) .nafcorp-ui-rank { background: var(--nafcorp-ui-track); color: var(--nafcorp-ui-muted); }
 .nafcorp-ui-questions.is-ranked li:nth-child(3) .nafcorp-ui-rank { background: #f6dfcf; color: #9a3412; }
 
 .nafcorp-ui-questions.is-ranked li span:nth-child(2) {
@@ -1961,7 +1972,7 @@
 
 .nafcorp-ui-pill.is-live {
 	background: rgba(22, 128, 60, 0.12);
-	color: #16803c;
+	color: var(--nafcorp-ui-green);
 }
 
 .nafcorp-ui-pill.is-live::before {
@@ -2127,8 +2138,8 @@
 }
 
 .nafcorp-ui-template-bar .nafcorp-ui-btn-primary {
-	border-color: #d92f24;
-	background: #d92f24;
+	border-color: var(--nafcorp-ui-red);
+	background: var(--nafcorp-ui-red);
 	color: #fff;
 }
 
@@ -2742,7 +2753,7 @@
 	min-height: 560px;
 	padding: 14px;
 	border-radius: 12px;
-	background: repeating-linear-gradient(45deg, #f7f5f4, #f7f5f4 10px, #f2efee 10px, #f2efee 20px);
+	background: repeating-linear-gradient(45deg, var(--nafcorp-ui-ground), var(--nafcorp-ui-ground) 10px, var(--nafcorp-ui-ground) 10px, var(--nafcorp-ui-ground) 20px);
 	overflow: hidden;
 }
 
@@ -2765,7 +2776,7 @@
 	max-height: 500px;
 	border-radius: 14px;
 	background: #fff;
-	box-shadow: 0 10px 30px rgba(23, 23, 26, 0.16);
+	box-shadow: 0 10px 30px rgba(16, 24, 40, 0.16);
 	overflow: hidden;
 	transition: width 0.2s, height 0.2s;
 }
@@ -2776,7 +2787,7 @@
 	gap: 9px;
 	padding: 11px 12px;
 	background: var(--pv-color);
-	color: var(--pv-ink, #111);
+	color: var(--pv-ink, var(--nafcorp-ui-ink));
 }
 
 .nafcorp-ui-pv-avatar {
@@ -2818,7 +2829,7 @@
 	gap: 8px;
 	padding: 12px;
 	overflow: auto;
-	background: #fafafa;
+	background: var(--nafcorp-ui-soft);
 }
 
 .nafcorp-ui-pv-msg {
@@ -2854,7 +2865,7 @@
 	align-items: center;
 	justify-content: space-between;
 	padding: 10px 12px;
-	border-top: 1px solid #eee;
+	border-top: 1px solid var(--nafcorp-ui-line);
 	color: #999;
 	font-size: 12px;
 }
@@ -2872,7 +2883,7 @@
 	height: 44px;
 	border-radius: 50%;
 	background: var(--pv-color);
-	box-shadow: 0 6px 16px rgba(23, 23, 26, 0.2);
+	box-shadow: 0 6px 16px rgba(16, 24, 40, 0.2);
 }
 
 /* Sticky save bar */
@@ -2889,7 +2900,7 @@
 	border: 1px solid var(--nafcorp-ui-line);
 	border-radius: var(--nafcorp-ui-radius) var(--nafcorp-ui-radius) 0 0;
 	background: rgba(255, 255, 255, 0.96);
-	box-shadow: 0 -4px 14px rgba(23, 23, 26, 0.06);
+	box-shadow: 0 -4px 14px rgba(16, 24, 40, 0.06);
 }
 
 .nafcorp-ui-builder-status {
@@ -2899,7 +2910,7 @@
 }
 
 .nafcorp-ui-builder-status.is-dirty {
-	color: #b45309;
+	color: var(--nafcorp-ui-amber);
 }
 
 .nafcorp-ui-builder-status.is-dirty::before {
@@ -3021,18 +3032,18 @@
 }
 
 .nafcorp-ui-score.is-hot {
-	background: #fcebea;
-	color: #b8241b;
+	background: var(--nafcorp-ui-red-soft);
+	color: var(--nafcorp-ui-red-dark);
 }
 
 .nafcorp-ui-score.is-warm {
 	background: #fff4e5;
-	color: #b45309;
+	color: var(--nafcorp-ui-amber);
 }
 
 .nafcorp-ui-score.is-cold {
-	background: #eef2f7;
-	color: #475569;
+	background: var(--nafcorp-ui-track);
+	color: var(--nafcorp-ui-muted);
 }
 
 .nafcorp-ui-lead-detail {
@@ -3175,8 +3186,8 @@
 
 .nafcorp-ui-platform-option.is-active {
 	border-color: var(--nafcorp-ui-green);
-	background: #f1faf5;
-	box-shadow: 0 0 0 3px rgba(30, 158, 90, 0.12);
+	background: var(--nafcorp-ui-green-soft);
+	box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.12);
 }
 
 .nafcorp-ui-platform-option-head {
@@ -3314,7 +3325,7 @@
 	display: grid;
 	gap: 4px;
 	padding: 10px;
-	border: 1px solid var(--nafcorp-ui-border, #e4e4e7);
+	border: 1px solid var(--nafcorp-ui-border, var(--nafcorp-ui-line));
 	border-radius: 14px;
 	background: #fff;
 }
@@ -3341,17 +3352,17 @@
 }
 
 .nafcorp-ui-settings-nav a.is-active {
-	background: #fdecea;
-	color: #d63027;
+	background: var(--nafcorp-ui-red-soft);
+	color: var(--nafcorp-ui-red);
 	font-weight: 600;
 }
 
 .nafcorp-ui-settings-nav a.is-active svg {
-	color: #d63027;
+	color: var(--nafcorp-ui-red);
 }
 
 .nafcorp-ui-settings-nav a:focus-visible {
-	outline: 2px solid #d63027;
+	outline: 2px solid var(--nafcorp-ui-red);
 	outline-offset: 1px;
 	box-shadow: none;
 }
@@ -3423,7 +3434,7 @@
 }
 
 .nafcorp-ui-setup-check li.is-done .nafcorp-ui-setup-dot {
-	border-color: #1e8a4c;
+	border-color: var(--nafcorp-ui-green);
 	background: #1e8a4c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 9px no-repeat;
 }
 
@@ -3487,7 +3498,7 @@
 	min-width: 18px;
 	padding: 1px 6px;
 	border-radius: 999px;
-	background: #eceaea;
+	background: var(--nafcorp-ui-ground);
 	color: var(--nafcorp-ui-ink);
 	font-size: 11px;
 	font-weight: 700;
@@ -3720,7 +3731,7 @@
 }
 
 .nafcorp-ui-msg.is-agent .nafcorp-ui-msg-body {
-	background: #1f2937;
+	background: var(--nafcorp-ui-inverse);
 	color: #fff;
 }
 
@@ -4449,7 +4460,7 @@
 	padding: 0 10px 0 32px;
 	border: 1px solid var(--nafcorp-ui-line);
 	border-radius: 9px;
-	background: #fafafa;
+	background: var(--nafcorp-ui-soft);
 	font-size: 12.5px;
 }
 
@@ -4510,7 +4521,7 @@
 	border: 1px solid var(--nafcorp-ui-line);
 	border-radius: 10px;
 	background: #fff;
-	box-shadow: 0 12px 30px rgba(20, 20, 30, 0.12);
+	box-shadow: 0 12px 30px rgba(16, 24, 40, 0.12);
 }
 
 .nafcorp-ib-filter-body label {
@@ -4547,8 +4558,8 @@
 }
 
 .nafcorp-ib-pills a:hover {
-	border-color: #d6d1d0;
-	background: #fafafa;
+	border-color: var(--nafcorp-ui-line-strong);
+	background: var(--nafcorp-ui-soft);
 }
 
 .nafcorp-ib-pills a.is-current {
@@ -4561,7 +4572,7 @@
 	min-width: 16px;
 	padding: 0 5px;
 	border-radius: 999px;
-	background: #efedec;
+	background: var(--nafcorp-ui-ground);
 	color: var(--nafcorp-ui-ink);
 	font-size: 10.5px;
 	font-weight: 700;
@@ -4601,7 +4612,7 @@
 }
 
 .nafcorp-ib-items a:hover {
-	background: #faf8f8;
+	background: var(--nafcorp-ui-soft);
 }
 
 .nafcorp-ib-items li.is-current a {
@@ -4618,7 +4629,7 @@
 	width: 36px;
 	height: 36px;
 	border-radius: 50%;
-	background: #141416;
+	background: var(--nafcorp-ui-inverse);
 	color: #fff;
 	font-size: 13px;
 	font-weight: 700;
@@ -4640,7 +4651,7 @@
 }
 
 .nafcorp-ib-avatar.is-brand i {
-	background: #141416;
+	background: var(--nafcorp-ui-inverse);
 }
 
 .nafcorp-ib-avatar.is-large {
@@ -4700,7 +4711,7 @@
 	align-items: center;
 	padding: 1px 8px;
 	border-radius: 999px;
-	background: #f1efee;
+	background: var(--nafcorp-ui-ground);
 	color: var(--nafcorp-ui-muted);
 	font-size: 11px;
 	font-weight: 600;
@@ -4713,7 +4724,7 @@
 }
 
 .nafcorp-ib-state.is-team {
-	background: #e7f6ee;
+	background: var(--nafcorp-ui-green-soft);
 	color: var(--nafcorp-ui-green);
 }
 
@@ -4724,7 +4735,7 @@
 
 .nafcorp-ib-state.is-urgent,
 .nafcorp-ib-state.is-high {
-	background: #fde8e7;
+	background: var(--nafcorp-ui-red-soft);
 	color: var(--nafcorp-ui-red-dark);
 }
 
@@ -4767,7 +4778,7 @@
 	flex-direction: column;
 	min-width: 0;
 	min-height: 0;
-	background: #fcfbfb;
+	background: var(--nafcorp-ui-soft);
 }
 
 .nafcorp-ib-thread-head {
@@ -4828,8 +4839,8 @@
 
 .nafcorp-ib-btn:hover,
 .nafcorp-ib-btn:focus-visible {
-	border-color: #d4cecd;
-	background: #faf8f8;
+	border-color: var(--nafcorp-ui-line-strong);
+	background: var(--nafcorp-ui-soft);
 }
 
 .nafcorp-ib-btn.is-primary {
@@ -4851,7 +4862,7 @@
 }
 
 .nafcorp-ib-btn.is-quiet:hover {
-	background: #f3f1f0;
+	background: var(--nafcorp-ui-ground);
 	color: var(--nafcorp-ui-ink);
 }
 
@@ -4882,7 +4893,7 @@
 	gap: 4px;
 	align-items: center;
 	padding: 2px 10px;
-	border: 1px dashed #cfc9c8;
+	border: 1px dashed var(--nafcorp-ui-line-strong);
 	border-radius: 999px;
 	color: var(--nafcorp-ui-muted);
 	font-size: 11.5px;
@@ -4911,7 +4922,7 @@
 	border: 1px solid var(--nafcorp-ui-line);
 	border-radius: 10px;
 	background: #fff;
-	box-shadow: 0 12px 30px rgba(20, 20, 30, 0.12);
+	box-shadow: 0 12px 30px rgba(16, 24, 40, 0.12);
 }
 
 .nafcorp-ib-tag-pop .nafcorp-ui-tag-picks {
@@ -4959,7 +4970,7 @@
 	border: 1px solid var(--nafcorp-ui-line);
 	border-radius: 12px;
 	background: #fff;
-	box-shadow: 0 1px 2px rgba(20, 20, 30, 0.04);
+	box-shadow: var(--nafcorp-ui-shadow);
 	overflow-wrap: anywhere;
 }
 
@@ -4971,7 +4982,7 @@
 
 .nafcorp-ib-msg.is-agent .nafcorp-ib-bubble {
 	border-color: #141416;
-	background: #141416;
+	background: var(--nafcorp-ui-inverse);
 	color: #fff;
 }
 
@@ -5008,7 +5019,7 @@
 .nafcorp-ib-msg.is-system span {
 	padding: 3px 12px;
 	border-radius: 999px;
-	background: #efedec;
+	background: var(--nafcorp-ui-ground);
 	color: var(--nafcorp-ui-muted);
 	font-size: 11.5px;
 }
@@ -5067,7 +5078,7 @@
 	align-items: center;
 	margin: 0;
 	padding: 6px 8px;
-	border-top: 1px solid #f1eeed;
+	border-top: 1px solid var(--nafcorp-ui-line);
 }
 
 .nafcorp-ib-composer .nafcorp-ui-reply-status {
@@ -5127,7 +5138,7 @@
 }
 
 .nafcorp-ib-mini.is-team {
-	background: #e7f6ee;
+	background: var(--nafcorp-ui-green-soft);
 	color: var(--nafcorp-ui-green);
 }
 
@@ -5168,7 +5179,7 @@
 }
 
 .nafcorp-ib-section.is-note {
-	background: #f8f7f7;
+	background: var(--nafcorp-ui-soft);
 }
 
 .nafcorp-ib-section.is-waiting {
@@ -5337,7 +5348,7 @@
 	margin: 4px 0 6px;
 	font-size: 13px;
 	line-height: 1.5;
-	color: var(--nafcorp-ui-ink, #1f2937);
+	color: var(--nafcorp-ui-ink, var(--nafcorp-ui-ink));
 }
 
 .nafcorp-ib .nafcorp-ib-history {
@@ -5511,7 +5522,7 @@ body:has(.nafcorp-ib) #wpcontent {
 	border: 0;
 	border-top: 1px solid var(--nafcorp-ui-line);
 	border-radius: 0;
-	background: #f7f6f3;
+	background: var(--nafcorp-ui-soft);
 }
 
 .nafcorp-ui-wrap:has(.nafcorp-ib) .nafcorp-ib.is-empty {
@@ -5560,7 +5571,7 @@ body:has(.nafcorp-ib) #wpcontent {
 }
 
 .nafcorp-ib-items a:hover {
-	background: rgba(23, 23, 26, 0.04);
+	background: rgba(16, 24, 40, 0.04);
 }
 
 .nafcorp-ib-items li.is-current a {
@@ -5590,7 +5601,7 @@ body:has(.nafcorp-ib) #wpcontent {
 }
 
 .nafcorp-ib-items li.is-current .nafcorp-ib-avatar i {
-	background: #141416;
+	background: var(--nafcorp-ui-inverse);
 }
 
 .nafcorp-ib-avatar i {
@@ -5600,7 +5611,7 @@ body:has(.nafcorp-ib) #wpcontent {
 
 .nafcorp-ib-thread {
 	border-right: 0;
-	background: #f7f6f3;
+	background: var(--nafcorp-ui-soft);
 }
 
 .nafcorp-ib-thread-head {
@@ -5658,7 +5669,7 @@ body:has(.nafcorp-ib) #wpcontent {
 	width: min(290px, calc(100vw - 40px));
 	margin: 0;
 	border-radius: 10px;
-	box-shadow: 0 14px 40px rgba(20, 20, 30, 0.18);
+	box-shadow: 0 14px 40px rgba(16, 24, 40, 0.18);
 	transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
@@ -5824,7 +5835,7 @@ body:has(.nafcorp-ib) #wpcontent {
 	border: 1px solid var(--nafcorp-ui-line);
 	border-radius: 12px;
 	background: #fff;
-	box-shadow: 0 16px 40px rgba(20, 20, 30, 0.14);
+	box-shadow: 0 16px 40px rgba(16, 24, 40, 0.14);
 }
 
 .nafcorp-ld-add .nafcorp-ld-menu {
@@ -6029,7 +6040,7 @@ body:has(.nafcorp-ib) #wpcontent {
 
 .nafcorp-ld-table tbody tr:hover,
 .nafcorp-ld-table tbody tr.is-selected {
-	background: #fbf7f6;
+	background: var(--nafcorp-ui-soft);
 }
 
 .nafcorp-ld-table tbody tr.is-open {
@@ -6097,7 +6108,7 @@ body:has(.nafcorp-ib) #wpcontent {
 }
 
 .nafcorp-ld-avatar.is-0 { background: #fee2e2; color: #b91c1c; }
-.nafcorp-ld-avatar.is-1 { background: #fef3c7; color: #b45309; }
+.nafcorp-ld-avatar.is-1 { background: #fef3c7; color: var(--nafcorp-ui-amber); }
 .nafcorp-ld-avatar.is-2 { background: #d1fae5; color: #047857; }
 .nafcorp-ld-avatar.is-3 { background: #dbeafe; color: #1d4ed8; }
 .nafcorp-ld-avatar.is-4 { background: #e0e7ff; color: #4338ca; }
@@ -6200,7 +6211,7 @@ body:has(.nafcorp-ib) #wpcontent {
 	position: fixed;
 	z-index: 9990;
 	inset: 0;
-	background: rgba(20, 20, 30, 0.28);
+	background: rgba(16, 24, 40, 0.28);
 }
 
 .nafcorp-ld-drawer {
@@ -6213,7 +6224,7 @@ body:has(.nafcorp-ib) #wpcontent {
 	flex-direction: column;
 	width: min(480px, 100vw);
 	background: #fff;
-	box-shadow: -16px 0 40px rgba(20, 20, 30, 0.16);
+	box-shadow: -16px 0 40px rgba(16, 24, 40, 0.16);
 }
 
 .nafcorp-ld-drawer-head {
@@ -6387,7 +6398,7 @@ body:has(.nafcorp-ib) #wpcontent {
 }
 
 .nafcorp-ld-chat li.is-agent {
-	background: #17171a;
+	background: var(--nafcorp-ui-inverse);
 	color: #fff;
 }
 
@@ -6594,7 +6605,7 @@ body:has(.nafcorp-ib) #wpcontent {
 .nafcorp-tk-pill.is-call { background: #e8f0fd; color: #2459b8; }
 .nafcorp-tk-pill.is-waiting { background: #fff4dc; color: #8a5a00; }
 .nafcorp-tk-pill.is-urgent { background: var(--nafcorp-ui-red); color: #fff; }
-.nafcorp-tk-pill.is-high { background: #fdeceb; color: var(--nafcorp-ui-red); }
+.nafcorp-tk-pill.is-high { background: var(--nafcorp-ui-red-soft); color: var(--nafcorp-ui-red); }
 .nafcorp-tk-pill.is-low { color: var(--nafcorp-ui-muted); }
 
 .nafcorp-tk-list .nafcorp-ui-empty,
@@ -6882,7 +6893,7 @@ body:has(.nafcorp-ib) #wpcontent {
 	border: 1px solid var(--nafcorp-ui-line);
 	border-radius: 18px;
 	background: var(--nafcorp-ui-card);
-	box-shadow: 0 12px 30px rgba(23, 23, 26, 0.08);
+	box-shadow: 0 12px 30px rgba(16, 24, 40, 0.08);
 	transition: max-width 0.2s ease;
 }
 
@@ -6968,7 +6979,7 @@ body:has(.nafcorp-ib) #wpcontent {
 
 .nafcorp-pg-msg.is-error {
 	align-self: center;
-	background: #fdeceb;
+	background: var(--nafcorp-ui-red-soft);
 	color: var(--nafcorp-ui-red);
 }
 
@@ -7032,9 +7043,9 @@ body:has(.nafcorp-ib) #wpcontent {
 	align-items: center;
 	gap: 6px;
 	padding: 8px 16px 0;
-	border-top: 1px dashed var(--nafcorp-ui-line, #e5e5ea);
+	border-top: 1px dashed var(--nafcorp-ui-line, var(--nafcorp-ui-line));
 	font-size: 12px;
-	color: var(--nafcorp-ui-muted, #6b6b76);
+	color: var(--nafcorp-ui-muted, var(--nafcorp-ui-muted));
 }
 
 .nafcorp-pg-actions button {
@@ -7166,8 +7177,8 @@ body:has(.nafcorp-ib) #wpcontent {
 	font-weight: 700;
 }
 
-.is-pass .nafcorp-pg-badge { background: #e6f6ed; color: var(--nafcorp-ui-green); }
-.is-fail .nafcorp-pg-badge { background: #fdeceb; color: var(--nafcorp-ui-red); }
+.is-pass .nafcorp-pg-badge { background: var(--nafcorp-ui-green-soft); color: var(--nafcorp-ui-green); }
+.is-fail .nafcorp-pg-badge { background: var(--nafcorp-ui-red-soft); color: var(--nafcorp-ui-red); }
 
 .nafcorp-pg-expect {
 	color: var(--nafcorp-ui-muted);
@@ -7328,18 +7339,18 @@ body:has(.nafcorp-ib) #wpcontent {
 
 /* Visitor rating (CSAT) in the inbox */
 .nafcorp-ib-state.is-bad {
-	background: #fde8e7;
+	background: var(--nafcorp-ui-red-soft);
 	color: var(--nafcorp-ui-red-dark);
 }
 
 .nafcorp-ib-score {
 	padding: 0 8px;
 	border-radius: 999px;
-	background: #f1efee;
+	background: var(--nafcorp-ui-ground);
 }
 
 .nafcorp-ib-score.is-good {
-	background: #e7f6ee;
+	background: var(--nafcorp-ui-green-soft);
 	color: var(--nafcorp-ui-green);
 }
 
@@ -7349,16 +7360,16 @@ body:has(.nafcorp-ib) #wpcontent {
 }
 
 .nafcorp-ib-score.is-bad {
-	background: #fde8e7;
+	background: var(--nafcorp-ui-red-soft);
 	color: var(--nafcorp-ui-red-dark);
 }
 
 .nafcorp-ib-rating-comment {
 	margin: 8px 0 0;
 	padding: 8px 10px;
-	border-left: 3px solid var(--nafcorp-ui-line, #e8e6e3);
-	background: #faf9f8;
-	color: var(--nafcorp-ui-text, #17171a);
+	border-left: 3px solid var(--nafcorp-ui-line, var(--nafcorp-ui-line));
+	background: var(--nafcorp-ui-soft);
+	color: var(--nafcorp-ui-text, var(--nafcorp-ui-ink));
 	font-size: 13px;
 	line-height: 1.45;
 	white-space: pre-wrap;
@@ -7389,14 +7400,14 @@ body:has(.nafcorp-ib) #wpcontent {
 }
 
 .nafcorp-dash-csat-score strong {
-	color: var(--nafcorp-ui-text, #17171a);
+	color: var(--nafcorp-ui-text, var(--nafcorp-ui-ink));
 	font-size: 26px;
 	line-height: 1.1;
 }
 
 .nafcorp-ui-wrap .nafcorp-ui-card .nafcorp-ui-bar.is-csat-good .nafcorp-ui-bar-track span { background: #16803c; }
 .nafcorp-ui-wrap .nafcorp-ui-card .nafcorp-ui-bar.is-csat-okay .nafcorp-ui-bar-track span { background: #d97706; }
-.nafcorp-ui-wrap .nafcorp-ui-card .nafcorp-ui-bar.is-csat-bad .nafcorp-ui-bar-track span { background: #c0261b; }
+.nafcorp-ui-wrap .nafcorp-ui-card .nafcorp-ui-bar.is-csat-bad .nafcorp-ui-bar-track span { background: var(--nafcorp-ui-red-dark); }
 
 /* Playground: suggested next questions */
 .nafcorp-pg-suggest {
@@ -7419,15 +7430,15 @@ body:has(.nafcorp-ib) #wpcontent {
 
 /* Knowledge step: this site's pages and posts */
 .nafcorp-kbs .nafcorp-ui-checks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
-.nafcorp-kbs-counts { margin: 6px 0 10px; color: #475569; font-size: 13px; }
+.nafcorp-kbs-counts { margin: 6px 0 10px; color: var(--nafcorp-ui-muted); font-size: 13px; }
 .nafcorp-kbs-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
 .nafcorp-kbs-tools input[type=search] { min-width: 220px; }
-.nafcorp-kbs-sub { display: block; color: #64748b; font-size: 12px; }
+.nafcorp-kbs-sub { display: block; color: var(--nafcorp-ui-muted); font-size: 12px; }
 .nafcorp-kbs-sub.is-error { color: #b91c1c; }
 .nafcorp-kbs-actions { text-align: right; white-space: nowrap; }
-.nafcorp-kbs-empty { color: #64748b; text-align: center; padding: 18px; }
+.nafcorp-kbs-empty { color: var(--nafcorp-ui-muted); text-align: center; padding: 18px; }
 .nafcorp-kbs-pager { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 8px; }
-.nafcorp-kbs-msg { margin-left: 8px; color: #475569; }
+.nafcorp-kbs-msg { margin-left: 8px; color: var(--nafcorp-ui-muted); }
 .nafcorp-ui-bcard { min-width: 0; }
 .nafcorp-ui-bcard .nafcorp-ui-field select { width: 100%; max-width: 100%; min-width: 0; text-overflow: ellipsis; }
 .nafcorp-ui-bcard-body, .nafcorp-kbs { min-width: 0; max-width: 100%; }
@@ -7437,13 +7448,13 @@ body:has(.nafcorp-ib) #wpcontent {
 .nafcorp-kbw-add .nafcorp-ui-field { margin: 0; }
 .nafcorp-kbw-add input[type=url] { width: 100%; }
 .nafcorp-kbw-add-btn { margin: 0; }
-.nafcorp-kbw-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid #e2e8f0; }
+.nafcorp-kbw-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--nafcorp-ui-line); }
 .nafcorp-kbw-info a { font-weight: 600; word-break: break-all; }
-.nafcorp-kbw-review { margin-top: 14px; padding: 14px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; }
+.nafcorp-kbw-review { margin-top: 14px; padding: 14px; border: 1px solid var(--nafcorp-ui-line); border-radius: 10px; background: var(--nafcorp-ui-soft); }
 .nafcorp-kbw-review h4 { margin: 0 0 4px; font-size: 14px; word-break: break-all; }
 .nafcorp-kbw-tools { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
-.nafcorp-kbw-pages { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; }
-.nafcorp-kbw-pages li { border-top: 1px solid #f1f5f9; }
+.nafcorp-kbw-pages { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; background: #fff; border: 1px solid var(--nafcorp-ui-line); border-radius: 8px; }
+.nafcorp-kbw-pages li { border-top: 1px solid var(--nafcorp-ui-line); }
 .nafcorp-kbw-pages li:first-child { border-top: 0; }
 .nafcorp-kbw-pages label { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; cursor: pointer; }
 .nafcorp-kbw-pages label span { min-width: 0; word-break: break-word; }
@@ -7460,13 +7471,13 @@ body:has(.nafcorp-ib) #wpcontent {
 .nafcorp-im { display: grid; gap: 18px; }
 .nafcorp-im-intro { margin: 0; }
 .nafcorp-im-list { list-style: none; margin: 0; padding: 0; }
-.nafcorp-im-list > li { padding: 14px 0; border-top: 1px solid #e2e8f0; }
+.nafcorp-im-list > li { padding: 14px 0; border-top: 1px solid var(--nafcorp-ui-line); }
 .nafcorp-im-list > li:first-child { border-top: 0; }
 .nafcorp-im-row { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; }
 .nafcorp-im-row > div { min-width: 0; }
-.nafcorp-im-q { margin: 0 0 4px; font-weight: 600; color: #0f172a; word-break: break-word; }
+.nafcorp-im-q { margin: 0 0 4px; font-weight: 600; color: var(--nafcorp-ui-ink); word-break: break-word; }
 .nafcorp-im-a { margin: 0 0 4px; color: #334155; white-space: pre-line; word-break: break-word; }
-.nafcorp-im small { color: #64748b; }
+.nafcorp-im small { color: var(--nafcorp-ui-muted); }
 .nafcorp-im-reply { margin: 6px 0; padding: 8px 12px; border-left: 3px solid #fca5a5; background: #fef2f2; color: #334155; white-space: pre-line; word-break: break-word; }
 .nafcorp-im-write { margin-top: 10px; }
 .nafcorp-im-write > summary { display: inline-flex; list-style: none; cursor: pointer; }
@@ -7549,7 +7560,7 @@ body:has(.nafcorp-ib) #wpcontent {
 }
 
 .nafcorp-an-insight.is-good {
-	border-left-color: #16803c;
+	border-left-color: var(--nafcorp-ui-green);
 }
 
 .nafcorp-an-insight.is-attention {
@@ -7616,11 +7627,11 @@ body:has(.nafcorp-ib) #wpcontent {
 }
 
 .nafcorp-an-trend .line.is-now {
-	stroke: #d92f24;
+	stroke: var(--nafcorp-ui-red);
 }
 
 .nafcorp-an-trend .line.is-before {
-	stroke: #9ca3af;
+	stroke: var(--nafcorp-ui-dim);
 	stroke-dasharray: 6 5;
 	stroke-width: 2;
 }
@@ -7642,7 +7653,7 @@ body:has(.nafcorp-ib) #wpcontent {
 	width: 18px;
 	height: 0;
 	margin-right: 6px;
-	border-top: 3px solid #d92f24;
+	border-top: 3px solid var(--nafcorp-ui-red);
 	vertical-align: middle;
 	content: "";
 }
@@ -7738,7 +7749,7 @@ body:has(.nafcorp-ib) #wpcontent {
 	margin: -5px 0 0 -5px;
 	border: 2px solid #fff;
 	border-radius: 50%;
-	background: #d92f24;
+	background: var(--nafcorp-ui-red);
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 	pointer-events: none;
 }
@@ -7785,7 +7796,7 @@ body:has(.nafcorp-ib) #wpcontent {
 	height: 8px;
 	margin-right: -8px;
 	border-radius: 50%;
-	background: #d92f24;
+	background: var(--nafcorp-ui-red);
 	content: "";
 }
 
@@ -7901,9 +7912,9 @@ body:has(.nafcorp-ib) #wpcontent {
 	font-weight: 600;
 }
 
-.nafcorp-tk-pill.is-booked { background: #e6f6ed; color: #17784a; }
-.nafcorp-tk-pill.is-done { background: #eef0f3; color: #3f4651; }
-.nafcorp-tk-pill.is-cancelled { background: #fdeceb; color: var(--nafcorp-ui-red); }
+.nafcorp-tk-pill.is-booked { background: var(--nafcorp-ui-green-soft); color: var(--nafcorp-ui-green); }
+.nafcorp-tk-pill.is-done { background: var(--nafcorp-ui-track); color: #3f4651; }
+.nafcorp-tk-pill.is-cancelled { background: var(--nafcorp-ui-red-soft); color: var(--nafcorp-ui-red); }
 .nafcorp-tk-pill.is-missed { background: #fff0e6; color: #a24a12; }
 
 .nafcorp-ap-when {
@@ -8136,7 +8147,7 @@ body:has(.nafcorp-ib) #wpcontent {
 .nafcorp-in-back { color: var(--nafcorp-ui-muted); font-weight: 600; text-decoration: none; }
 .nafcorp-in > p { margin: 0; }
 .nafcorp-in-panel { padding: 20px 22px; }
-.nafcorp-in-alert { border-color: #f3c4c0; background: #fff8f7; }
+.nafcorp-in-alert { border-color: #f3c4c0; background: var(--nafcorp-ui-red-soft); }
 .nafcorp-in-steps { margin: 4px 0 18px 20px; padding: 0; color: var(--nafcorp-ui-ink); font-size: 13px; line-height: 1.7; }
 .nafcorp-in-steps code { font-size: 12px; }
 .nafcorp-in-key { display: grid; gap: 6px; max-width: 640px; }
@@ -8174,9 +8185,9 @@ body:has(.nafcorp-ib) #wpcontent {
 .nafcorp-in-panel .nafcorp-ui-switch-row:first-of-type { border-top: 0; padding-top: 4px; }
 
 /* WhatsApp, Messenger & Instagram */
-.nafcorp-in-icon.is-green { background: #e7f8ee; color: #15803d; }
+.nafcorp-in-icon.is-green { background: var(--nafcorp-ui-green-soft); color: var(--nafcorp-ui-green); }
 .nafcorp-in-icon.is-purple { background: #f1ebff; color: #7c3aed; }
-.nafcorp-in-need { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--nafcorp-ui-soft, #f7f7f8); color: var(--nafcorp-ui-ink); font-size: 13px; line-height: 1.55; }
+.nafcorp-in-need { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--nafcorp-ui-soft, var(--nafcorp-ui-soft)); color: var(--nafcorp-ui-ink); font-size: 13px; line-height: 1.55; }
 .nafcorp-in-form { display: grid; gap: 12px; max-width: 640px; }
 .nafcorp-in-field { display: grid; gap: 4px; }
 .nafcorp-in-field label, .nafcorp-in-copy label { font-weight: 600; }
@@ -8184,11 +8195,11 @@ body:has(.nafcorp-ib) #wpcontent {
 .nafcorp-in-field small { color: var(--nafcorp-ui-muted); }
 .nafcorp-in-form .nafcorp-in-save { margin: 0; }
 .nafcorp-in-copy { display: grid; gap: 6px; max-width: 640px; }
-.nafcorp-in-copy input { width: 100%; background: #fafafa; font-family: Consolas, Monaco, monospace; font-size: 12px; }
+.nafcorp-in-copy input { width: 100%; background: var(--nafcorp-ui-soft); font-family: Consolas, Monaco, monospace; font-size: 12px; }
 .nafcorp-in-copy label:not(:first-child) { margin-top: 6px; }
 .nafcorp-in-warn { margin: 0 0 12px; padding: 10px 12px; border: 1px solid #f3d38a; border-radius: 10px; background: #fff8e6; color: #7a5200; font-size: 13px; }
 /* Integrations overview (2026-12 redesign) */
-.nafcorp-in-hero { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 30px 32px; overflow: hidden; border-radius: 20px; background: radial-gradient(120% 140% at 100% 0%, rgba(217, 47, 36, .38) 0%, rgba(217, 47, 36, 0) 55%), linear-gradient(135deg, #1b1a1f 0%, #26242b 100%); color: #fff; box-shadow: 0 12px 32px rgba(23, 23, 26, .16); }
+.nafcorp-in-hero { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 30px 32px; overflow: hidden; border-radius: 20px; background: radial-gradient(120% 140% at 100% 0%, rgba(217, 47, 36, .38) 0%, rgba(217, 47, 36, 0) 55%), linear-gradient(135deg, var(--nafcorp-ui-inverse) 0%, #26242b 100%); color: #fff; box-shadow: 0 12px 32px rgba(16, 24, 40, .16); }
 .nafcorp-in-hero::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px); background-size: 18px 18px; pointer-events: none; }
 .nafcorp-in-hero > * { position: relative; }
 .nafcorp-in-hero-main { flex: 1 1 420px; min-width: 0; }
@@ -8215,7 +8226,7 @@ a.nafcorp-in-next:hover, a.nafcorp-in-next:focus { color: var(--nafcorp-ui-ink);
 .nafcorp-in-orbit-lines line { stroke: rgba(255, 255, 255, .18); stroke-width: 1.5; stroke-dasharray: 4 5; }
 .nafcorp-in-orbit-lines line.is-on { stroke: #34d399; stroke-width: 2; animation: nafcorp-in-flow 1.4s linear infinite; }
 @keyframes nafcorp-in-flow { to { stroke-dashoffset: -18; } }
-.nafcorp-in-orbit-core { position: absolute; left: 117px; top: 52px; display: flex; align-items: center; justify-content: center; width: 66px; height: 66px; border-radius: 20px; background: linear-gradient(135deg, #ef4a3e, #b8241b); color: #fff; box-shadow: 0 0 0 8px rgba(217, 47, 36, .16), 0 12px 28px rgba(217, 47, 36, .45); }
+.nafcorp-in-orbit-core { position: absolute; left: 117px; top: 52px; display: flex; align-items: center; justify-content: center; width: 66px; height: 66px; border-radius: 20px; background: linear-gradient(135deg, #ef4a3e, var(--nafcorp-ui-red-dark)); color: #fff; box-shadow: 0 0 0 8px rgba(217, 47, 36, .16), 0 12px 28px rgba(217, 47, 36, .45); }
 .nafcorp-in-orbit-node { position: absolute; display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 13px; background: #2c2a31; color: rgba(255, 255, 255, .55); }
 .nafcorp-in-orbit-node em { position: absolute; top: 100%; left: 50%; margin-top: 6px; transform: translateX(-50%); color: rgba(255, 255, 255, .55); font-size: 11px; font-style: normal; white-space: nowrap; }
 .nafcorp-in-orbit-node.is-on { border-color: transparent; background: var(--nafcorp-in-tone, #2563eb); color: #fff; box-shadow: 0 6px 16px rgba(0, 0, 0, .3); }
@@ -8237,17 +8248,17 @@ a.nafcorp-in-next:hover, a.nafcorp-in-next:focus { color: var(--nafcorp-ui-ink);
 .nafcorp-in-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
 .nafcorp-in-card { position: relative; display: flex; flex-direction: column; padding: 22px; overflow: hidden; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
 .nafcorp-in-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--nafcorp-in-tone), var(--nafcorp-in-tone-2)); opacity: .9; }
-.nafcorp-in-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--nafcorp-in-tone) 30%, var(--nafcorp-ui-line)); box-shadow: 0 14px 30px rgba(23, 23, 26, .08); }
+.nafcorp-in-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--nafcorp-in-tone) 30%, var(--nafcorp-ui-line)); box-shadow: var(--nafcorp-ui-shadow-hover); }
 .nafcorp-in-card.is-on { background: linear-gradient(180deg, color-mix(in srgb, var(--nafcorp-in-tone) 5%, #fff) 0%, #fff 45%); }
 .nafcorp-in-card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
 .nafcorp-in-card .nafcorp-in-eyebrow { color: var(--nafcorp-in-tone); }
 .nafcorp-in-card h3 { margin: 0 0 6px; font-size: 18px; line-height: 1.3; }
 .nafcorp-in-text { margin: 0 0 16px; color: var(--nafcorp-ui-muted); font-size: 13px; line-height: 1.6; }
-.nafcorp-in-state { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #f3f2f1; color: var(--nafcorp-ui-muted); font-size: 12px; font-weight: 600; }
+.nafcorp-in-state { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--nafcorp-ui-ground); color: var(--nafcorp-ui-muted); font-size: 12px; font-weight: 600; }
 .nafcorp-in-state i { width: 7px; height: 7px; border-radius: 50%; background: #b9b6b4; }
-.nafcorp-in-state.is-good { background: #e7f8ee; color: #15803d; }
+.nafcorp-in-state.is-good { background: var(--nafcorp-ui-green-soft); color: var(--nafcorp-ui-green); }
 .nafcorp-in-state.is-good i { background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, .2); }
-.nafcorp-in-state.is-bad { background: #fdecea; color: var(--nafcorp-ui-red); }
+.nafcorp-in-state.is-bad { background: var(--nafcorp-ui-red-soft); color: var(--nafcorp-ui-red); }
 .nafcorp-in-state.is-bad i { background: var(--nafcorp-ui-red); }
 .nafcorp-in-chips { display: grid; gap: 7px; margin: 0 0 18px; padding: 0; list-style: none; }
 .nafcorp-in-chips li { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--nafcorp-ui-ink); font-size: 13px; }
@@ -8286,40 +8297,40 @@ a.nafcorp-in-next:hover, a.nafcorp-in-next:focus { color: var(--nafcorp-ui-ink);
 .nafcorp-rd-intro { display: flex; align-items: center; gap: 16px; padding: 20px 22px; }
 .nafcorp-rd-intro h2 { margin: 0 0 4px; font-size: 17px; }
 .nafcorp-rd-intro p { max-width: 760px; margin: 0; color: var(--nafcorp-ui-muted); font-size: 13px; line-height: 1.6; }
-.nafcorp-rd-intro-icon { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, #ef4a3e, #b8241b); color: #fff; box-shadow: 0 8px 18px rgba(217, 47, 36, .25); }
+.nafcorp-rd-intro-icon { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, #ef4a3e, var(--nafcorp-ui-red-dark)); color: #fff; box-shadow: 0 8px 18px rgba(217, 47, 36, .25); }
 .nafcorp-rd-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .nafcorp-rd-tabs a { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--nafcorp-ui-line); border-radius: 999px; background: #fff; color: var(--nafcorp-ui-ink); font-size: 13px; font-weight: 600; text-decoration: none; }
-.nafcorp-rd-tabs a span { min-width: 18px; padding: 1px 7px; border-radius: 999px; background: #f3f2f1; color: var(--nafcorp-ui-muted); font-size: 11px; text-align: center; }
+.nafcorp-rd-tabs a span { min-width: 18px; padding: 1px 7px; border-radius: 999px; background: var(--nafcorp-ui-ground); color: var(--nafcorp-ui-muted); font-size: 11px; text-align: center; }
 .nafcorp-rd-tabs a:hover, .nafcorp-rd-tabs a:focus { border-color: var(--nafcorp-ui-ink); color: var(--nafcorp-ui-ink); }
 .nafcorp-rd-tabs a.is-current { border-color: var(--nafcorp-ui-ink); background: var(--nafcorp-ui-ink); color: #fff; }
 .nafcorp-rd-tabs a.is-current span { background: rgba(255, 255, 255, .18); color: #fff; }
 .nafcorp-rd-list { padding: 0; overflow: hidden; }
 .nafcorp-rd-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.nafcorp-rd-table th { padding: 12px 18px; border-bottom: 1px solid var(--nafcorp-ui-line); background: #faf9f8; color: var(--nafcorp-ui-muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-align: left; text-transform: uppercase; }
+.nafcorp-rd-table th { padding: 12px 18px; border-bottom: 1px solid var(--nafcorp-ui-line); background: var(--nafcorp-ui-soft); color: var(--nafcorp-ui-muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-align: left; text-transform: uppercase; }
 .nafcorp-rd-table td { padding: 14px 18px; border-bottom: 1px solid var(--nafcorp-ui-line); vertical-align: middle; }
 .nafcorp-rd-table tr:last-child td { border-bottom: 0; }
-.nafcorp-rd-table tbody tr:hover { background: #fcfbfb; }
+.nafcorp-rd-table tbody tr:hover { background: var(--nafcorp-ui-soft); }
 .nafcorp-rd-table td small { display: block; margin-top: 2px; color: var(--nafcorp-ui-muted); font-size: 12px; }
 .nafcorp-rd-item { display: flex; align-items: flex-start; gap: 12px; }
 .nafcorp-rd-item strong { color: var(--nafcorp-ui-ink); font-size: 14px; }
-.nafcorp-rd-kind { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #f3f2f1; color: var(--nafcorp-ui-muted); font-size: 11px; font-weight: 600; }
+.nafcorp-rd-kind { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--nafcorp-ui-ground); color: var(--nafcorp-ui-muted); font-size: 11px; font-weight: 600; }
 .nafcorp-rd-icon { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px; background: #e8f0fe; color: #2563eb; }
 .nafcorp-rd-icon.is-ticket { background: #fff1ea; color: #e8590c; }
-.nafcorp-rd-icon.is-lead { background: #e7f8ee; color: #15803d; }
-.nafcorp-rd-left { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #f3f2f1; color: var(--nafcorp-ui-muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.nafcorp-rd-left.is-soon { background: #fdecea; color: var(--nafcorp-ui-red); }
+.nafcorp-rd-icon.is-lead { background: var(--nafcorp-ui-green-soft); color: var(--nafcorp-ui-green); }
+.nafcorp-rd-left { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--nafcorp-ui-ground); color: var(--nafcorp-ui-muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.nafcorp-rd-left.is-soon { background: var(--nafcorp-ui-red-soft); color: var(--nafcorp-ui-red); }
 .nafcorp-rd-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .nafcorp-rd-actions form { margin: 0; }
 .nafcorp-rd-actions .nafcorp-ui-btn { text-decoration: none; white-space: nowrap; }
 .nafcorp-ui-btn.nafcorp-rd-danger { border-color: #f3c4c0; color: var(--nafcorp-ui-red); }
-.nafcorp-ui-btn.nafcorp-rd-danger:hover, .nafcorp-ui-btn.nafcorp-rd-danger:focus { border-color: var(--nafcorp-ui-red); background: #fff5f4; color: var(--nafcorp-ui-red); }
-.nafcorp-rd-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--nafcorp-ui-line); background: #faf9f8; }
+.nafcorp-ui-btn.nafcorp-rd-danger:hover, .nafcorp-ui-btn.nafcorp-rd-danger:focus { border-color: var(--nafcorp-ui-red); background: var(--nafcorp-ui-red-soft); color: var(--nafcorp-ui-red); }
+.nafcorp-rd-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--nafcorp-ui-line); background: var(--nafcorp-ui-soft); }
 .nafcorp-rd-foot form { margin: 0; }
 .nafcorp-rd-danger-link { color: var(--nafcorp-ui-red) !important; }
 .nafcorp-rd-pages { display: flex; align-items: center; gap: 10px; color: var(--nafcorp-ui-muted); font-size: 12px; }
 .nafcorp-rd-pages a { text-decoration: none; }
 .nafcorp-rd-empty { padding: 48px 20px; text-align: center; }
-.nafcorp-rd-empty > span { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; margin-bottom: 10px; border-radius: 50%; background: #e7f8ee; color: #15803d; }
+.nafcorp-rd-empty > span { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; margin-bottom: 10px; border-radius: 50%; background: var(--nafcorp-ui-green-soft); color: var(--nafcorp-ui-green); }
 .nafcorp-rd-empty h3 { margin: 0 0 4px; font-size: 16px; }
 .nafcorp-rd-empty p { margin: 0 auto; max-width: 420px; color: var(--nafcorp-ui-muted); font-size: 13px; }
 .nafcorp-rd-note { margin: 0; color: var(--nafcorp-ui-muted); font-size: 12px; }
@@ -8375,7 +8386,7 @@ a.nafcorp-in-next:hover, a.nafcorp-in-next:focus { color: var(--nafcorp-ui-ink);
 /* Channel reporting: chips, ratings bar, apps table. */
 .nafcorp-ch-chip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: #f0f0f1; color: #1d2327; font-size: 11px; font-weight: 600; line-height: 1.6; white-space: nowrap; }
 .nafcorp-ch-chip.is-website { background: #eef4fb; color: #135e96; }
-.nafcorp-ch-chip.is-whatsapp { background: #e7f7ee; color: #0a7a3b; }
+.nafcorp-ch-chip.is-whatsapp { background: var(--nafcorp-ui-green-soft); color: var(--nafcorp-ui-green); }
 .nafcorp-ch-chip.is-messenger { background: #efedfd; color: #4b3fc5; }
 .nafcorp-ch-chip.is-instagram { background: #fdecf4; color: #b0216a; }
 a .nafcorp-ch-chip { text-decoration: none; }
@@ -8409,7 +8420,7 @@ a .nafcorp-ch-chip { text-decoration: none; }
 	align-items: center;
 	margin: 0;
 	padding: 10px 12px;
-	border: 1px solid var(--nafcorp-ui-line, #ebe7e4);
+	border: 1px solid var(--nafcorp-ui-line, var(--nafcorp-ui-line));
 	border-radius: 10px;
 }
 
@@ -8475,7 +8486,7 @@ a .nafcorp-ch-chip { text-decoration: none; }
 
 .nafcorp-ai-summary-text {
 	margin: 0 0 6px;
-	color: var(--nafcorp-ui-ink, #1d1d1f);
+	color: var(--nafcorp-ui-ink, var(--nafcorp-ui-ink));
 	font-size: 13px;
 	line-height: 1.55;
 }
@@ -8547,7 +8558,7 @@ a .nafcorp-ch-chip { text-decoration: none; }
 	align-items: center;
 	gap: 6px 10px;
 	padding: 8px 10px;
-	border: 1px solid var(--nafcorp-ui-line, #e5e7eb);
+	border: 1px solid var(--nafcorp-ui-line, var(--nafcorp-ui-line));
 	border-radius: 10px;
 	font-size: 12.5px;
 }
@@ -8556,7 +8567,7 @@ a .nafcorp-ch-chip { text-decoration: none; }
 .nafcorp-action-log li > div { display: flex; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
 .nafcorp-action-log li > div > span { overflow-wrap: anywhere; }
 .nafcorp-action-log em {
-	color: var(--nafcorp-ui-muted, #6b7280);
+	color: var(--nafcorp-ui-muted, var(--nafcorp-ui-muted));
 	font-size: 12px;
 	font-style: normal;
 }
@@ -8566,12 +8577,12 @@ a .nafcorp-ch-chip { text-decoration: none; }
 	align-items: center;
 	padding: 2px 8px;
 	border-radius: 999px;
-	background: var(--nafcorp-ui-ground, #f3f4f6);
+	background: var(--nafcorp-ui-ground, var(--nafcorp-ui-ground));
 	font-size: 11.5px;
 	font-weight: 600;
 }
 
-.nafcorp-action-pill.is-good { background: #e3f6ea; color: #1d7a3d; }
+.nafcorp-action-pill.is-good { background: var(--nafcorp-ui-green-soft); color: var(--nafcorp-ui-green); }
 .nafcorp-action-pill.is-bad { background: #fde8e8; color: #b42318; }
 .nafcorp-action-pill.is-wait { background: #fff4dc; color: #8a5a00; }
 .nafcorp-tk-pill.is-ai { background: #efe9fd; color: #5b3cc4; }
@@ -8646,23 +8657,23 @@ a .nafcorp-ch-chip { text-decoration: none; }
 
 .nafcorp-pg-frame.is-dark {
 	border-color: #2b2b31;
-	background: #121215;
+	background: var(--nafcorp-ui-inverse);
 	color: #ececf1;
 }
 
 .nafcorp-pg-frame.is-dark .nafcorp-pg-msg { background: #1f1f24; color: #ececf1; }
 .nafcorp-pg-frame.is-dark .nafcorp-pg-msg.is-user { background: var(--nafcorp-pg-accent); color: var(--nafcorp-pg-on-accent); }
-.nafcorp-pg-frame.is-dark .nafcorp-pg-msg.is-note { background: transparent; color: #a1a1ab; }
-.nafcorp-pg-frame.is-dark .nafcorp-pg-hint { color: #a1a1ab; }
+.nafcorp-pg-frame.is-dark .nafcorp-pg-msg.is-note { background: transparent; color: var(--nafcorp-ui-dim); }
+.nafcorp-pg-frame.is-dark .nafcorp-pg-hint { color: var(--nafcorp-ui-dim); }
 .nafcorp-pg-frame.is-dark .nafcorp-pg-chip,
-.nafcorp-pg-frame.is-dark .nafcorp-pg-rate-btn { border-color: #3a3a42; background: #18181c; color: #ececf1; }
-.nafcorp-pg-frame.is-dark .nafcorp-pg-suggest .nafcorp-pg-starter { border-color: #3a3a42; background: #18181c; color: #ececf1; }
+.nafcorp-pg-frame.is-dark .nafcorp-pg-rate-btn { border-color: #3a3a42; background: var(--nafcorp-ui-inverse); color: #ececf1; }
+.nafcorp-pg-frame.is-dark .nafcorp-pg-suggest .nafcorp-pg-starter { border-color: #3a3a42; background: var(--nafcorp-ui-inverse); color: #ececf1; }
 .nafcorp-pg-frame.is-dark .nafcorp-pg-starters button,
 .nafcorp-pg-frame.is-dark .nafcorp-pg-actions button { color: #ececf1; }
 .nafcorp-pg-frame.is-dark .nafcorp-pg-rate-btn[aria-pressed="true"] { border-color: var(--nafcorp-pg-accent); background: var(--nafcorp-pg-accent); color: var(--nafcorp-pg-on-accent); }
 .nafcorp-pg-frame.is-dark .nafcorp-pg-input { border-top-color: #2b2b31; }
-.nafcorp-pg-frame.is-dark .nafcorp-pg-input input { border-color: #3a3a42; background: #18181c; color: #ececf1; }
-.nafcorp-pg-frame.is-dark .nafcorp-pg-foot button { border-color: #3a3a42; color: #a1a1ab; }
+.nafcorp-pg-frame.is-dark .nafcorp-pg-input input { border-color: #3a3a42; background: var(--nafcorp-ui-inverse); color: #ececf1; }
+.nafcorp-pg-frame.is-dark .nafcorp-pg-foot button { border-color: #3a3a42; color: var(--nafcorp-ui-dim); }
 .nafcorp-pg-frame.is-dark .nafcorp-pg-foot button.is-end { color: #ff6b6b; border-color: currentColor; }
 
 .nafcorp-pg-edit {
@@ -8708,30 +8719,30 @@ a .nafcorp-ch-chip { text-decoration: none; }
 	margin: 0;
 	padding: 8px 10px;
 	border-radius: 8px;
-	background: #e3f6ea;
-	color: #1d7a3d;
+	background: var(--nafcorp-ui-green-soft);
+	color: var(--nafcorp-ui-green);
 	font-weight: 600;
 }
 
 /* Conversations panel: edit contact / notes, WhatsApp template */
 .nafcorp-ib-edit { margin-top: 6px; }
-.nafcorp-ib-edit > summary { cursor: pointer; font-size: 12px; font-weight: 600; color: #4b5563; list-style: none; }
+.nafcorp-ib-edit > summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--nafcorp-ui-muted); list-style: none; }
 .nafcorp-ib-edit > summary::-webkit-details-marker { display: none; }
-.nafcorp-ib-edit > summary:hover, .nafcorp-ib-edit > summary:focus-visible { color: #111827; text-decoration: underline; }
+.nafcorp-ib-edit > summary:hover, .nafcorp-ib-edit > summary:focus-visible { color: var(--nafcorp-ui-ink); text-decoration: underline; }
 .nafcorp-ib-edit-form { display: grid; gap: 6px; margin-top: 8px; }
 .nafcorp-ib-edit-form label { font-size: 12px; font-weight: 600; color: #374151; }
-.nafcorp-ib-edit-form input, .nafcorp-ib-edit-form textarea { width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 6px 8px; font-size: 13px; }
+.nafcorp-ib-edit-form input, .nafcorp-ib-edit-form textarea { width: 100%; border: 1px solid var(--nafcorp-ui-line-strong); border-radius: 8px; padding: 6px 8px; font-size: 13px; }
 .nafcorp-ib-edit-form p { margin: 0; }
-.nafcorp-ib-edited { color: #6b7280; font-size: 11px; }
+.nafcorp-ib-edited { color: var(--nafcorp-ui-muted); font-size: 11px; }
 .nafcorp-ib-msg-tag { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #dcfce7; color: #166534; font-size: 10px; font-style: normal; font-weight: 600; }
 .nafcorp-ib-wa-box { margin: 8px 16px 0; padding: 12px; border: 1px solid #fde68a; border-radius: 12px; background: #fffbeb; display: grid; gap: 8px; }
 .nafcorp-ib-wa-note { margin: 0; font-size: 13px; color: #92400e; display: flex; gap: 6px; align-items: flex-start; }
 .nafcorp-ib-wa-form { display: grid; gap: 6px; }
 .nafcorp-ib-wa-form label { font-size: 12px; font-weight: 600; color: #374151; }
-.nafcorp-ib-wa-form select, .nafcorp-ib-wa-form input { width: 100%; max-width: 420px; border: 1px solid #d1d5db; border-radius: 8px; padding: 6px 8px; font-size: 13px; }
+.nafcorp-ib-wa-form select, .nafcorp-ib-wa-form input { width: 100%; max-width: 420px; border: 1px solid var(--nafcorp-ui-line-strong); border-radius: 8px; padding: 6px 8px; font-size: 13px; }
 .nafcorp-ib-wa-tpl { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
 .nafcorp-ib-wa-tpl[hidden] { display: none; }
-.nafcorp-ib-wa-preview { white-space: pre-line; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 8px 10px; font-size: 13px; color: #111827; max-width: 520px; }
+.nafcorp-ib-wa-preview { white-space: pre-line; background: #fff; border: 1px solid var(--nafcorp-ui-line); border-radius: 10px; padding: 8px 10px; font-size: 13px; color: var(--nafcorp-ui-ink); max-width: 520px; }
 .nafcorp-ib-wa-form p { margin: 0; }
 .nafcorp-ib-sub.is-error { color: #b91c1c; }
 
@@ -8739,8 +8750,8 @@ a .nafcorp-ch-chip { text-decoration: none; }
 .nafcorp-kbo-attn { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; font-weight: 600; font-size: 13px; }
 .nafcorp-kbo-attn.is-bad { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
 .nafcorp-kbo-attn.is-good { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
-.nafcorp-kbo-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
-.nafcorp-kbo-rows li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 9px 12px; border-top: 1px solid #f1f5f9; flex-wrap: wrap; }
+.nafcorp-kbo-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border: 1px solid var(--nafcorp-ui-line); border-radius: 10px; background: #fff; }
+.nafcorp-kbo-rows li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 9px 12px; border-top: 1px solid var(--nafcorp-ui-line); flex-wrap: wrap; }
 .nafcorp-kbo-rows li:first-child { border-top: 0; }
 .nafcorp-kbo-rows a { font-weight: 600; text-decoration: none; }
 .nafcorp-kbo-list ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
@@ -8753,7 +8764,7 @@ dialog.nafcorp-kbt::backdrop { background: rgba(15, 23, 42, .45); }
 .nafcorp-kbt-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .nafcorp-kbt-head h3 { margin: 0; font-size: 16px; }
 .nafcorp-kbt-page { margin: 6px 0; font-size: 13px; word-break: break-word; }
-.nafcorp-kbt textarea { width: 100%; min-height: 320px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; border: 1px solid #d1d5db; border-radius: 10px; padding: 10px; }
+.nafcorp-kbt textarea { width: 100%; min-height: 320px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; border: 1px solid var(--nafcorp-ui-line-strong); border-radius: 10px; padding: 10px; }
 .nafcorp-kbt-foot { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
 .nafcorp-kbt-foot .nafcorp-kbt-msg { flex: 1; }
 .nafcorp-im-pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }

@@ -189,7 +189,7 @@ if ( ! function_exists( 'nafcorp_app_render_playground' ) ) {
             // Dark text on light brand colours, so the header stays readable.
             $rgb = array_map( 'hexdec', str_split( substr( $color, 1 ), 2 ) );
             if ( 3 === count( $rgb ) && ( 0.299 * $rgb[0] + 0.587 * $rgb[1] + 0.114 * $rgb[2] ) > 160 ) {
-                $on_color = '#17171a';
+                $on_color = '#111111';
             }
         }
         $starters   = is_array( $s['starters'] ?? null ) ? array_slice( array_values( array_filter( array_map( 'sanitize_text_field', $s['starters'] ) ) ), 0, 4 ) : array();

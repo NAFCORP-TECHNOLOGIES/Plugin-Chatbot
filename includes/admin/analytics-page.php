@@ -702,7 +702,7 @@ if ( ! function_exists( 'nafcorp_an_render_csat' ) ) {
             <?php else : ?>
                 <div class="nafcorp-ui-columns is-three">
                     <div class="nafcorp-dash-csat-score">
-                        <?php echo wp_kses( nafcorp_dash_ring( (int) $csat['good_rate'], '#16803c', 72 ), nafcorp_kses_ui_allowed() ); ?>
+                        <?php echo wp_kses( nafcorp_dash_ring( (int) $csat['good_rate'], '#15803d', 72 ), nafcorp_kses_ui_allowed() ); ?>
                         <span>
                             <strong><?php echo esc_html( (int) $csat['good_rate'] . '%' ); ?></strong>
                             <?php

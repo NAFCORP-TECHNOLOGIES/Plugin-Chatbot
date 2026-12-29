@@ -874,7 +874,7 @@ if ( ! function_exists( 'nafcorp_dash_csat_card' ) ) {
             <?php else : ?>
                 <div class="nafcorp-ui-columns is-three">
                     <div class="nafcorp-dash-csat-score">
-                        <?php echo wp_kses( nafcorp_dash_ring( (int) $csat['good_rate'], '#16803c', 72 ), nafcorp_kses_ui_allowed() ); ?>
+                        <?php echo wp_kses( nafcorp_dash_ring( (int) $csat['good_rate'], '#15803d', 72 ), nafcorp_kses_ui_allowed() ); ?>
                         <span>
                             <strong><?php echo esc_html( (int) $csat['good_rate'] . '%' ); ?></strong>
                             <?php
@@ -965,7 +965,7 @@ if ( ! function_exists( 'nafcorp_app_funnel' ) ) {
      * @param string $empty Text when every step is 0.
      */
     function nafcorp_app_funnel( $steps, $empty ) {
-        $colors = array( '#d92f24', '#f0642f', '#e29a12', '#3b7bea', '#1e9e5a', '#7c3aed' );
+        $colors = array( '#d92f24', '#f0642f', '#e29a12', '#3b7bea', '#16a34a', '#7c3aed' );
         $steps  = array_values( (array) $steps );
         $values = array();
         foreach ( $steps as $step ) {
@@ -1321,7 +1321,7 @@ if ( ! function_exists( 'nafcorp_app_render_dashboard' ) ) {
                     /* translators: 1: chats the AI handled alone, 2: chats with a question. */
                     sprintf( __( '%1$s of %2$s chats', 'plug-chatbot' ), nafcorp_app_number( $d['by_ai'] ), nafcorp_app_number( $d['asked'] ) )
                 ) . '</span>',
-                null === $d['resolved'] ? '' : nafcorp_dash_ring( $d['resolved'], '#16803c' )
+                null === $d['resolved'] ? '' : nafcorp_dash_ring( $d['resolved'], '#15803d' )
             );
             nafcorp_app_stat_card(
                 'thumbsUp',
