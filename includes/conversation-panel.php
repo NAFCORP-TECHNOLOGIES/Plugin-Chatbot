@@ -360,6 +360,146 @@ if ( ! function_exists( 'nafcorp_wa_send_template' ) ) {
     }
 }
 
+/* ------------------------------------------------------------------ test message */
+
+if ( ! function_exists( 'nafcorp_wa_clean_number' ) ) {
+    /**
+     * A phone number for WhatsApp: digits with the country code, 8 to 15
+     * digits ('' when it is not a number).
+     *
+     * @param string $number Typed number, for example +880 1700-000000.
+     * @return string
+     */
+    function nafcorp_wa_clean_number( $number ) {
+        $digits = preg_replace( '/\D+/', '', (string) $number );
+        $digits = 0 === strpos( $digits, '00' ) ? substr( $digits, 2 ) : $digits;
+        return strlen( $digits ) >= 8 && strlen( $digits ) <= 15 ? $digits : '';
+    }
+}
+
+if ( ! function_exists( 'nafcorp_wa_send_test' ) ) {
+    /**
+     * Send a test message from the connected WhatsApp number (Integrations).
+     * An approved template always arrives; a normal text only arrives when
+     * the number wrote to you in the last 24 hours (Meta's rule).
+     *
+     * @param string $number Recipient with the country code.
+     * @param string $key    Template name|language, or '' for a normal text.
+     * @return true|WP_Error
+     */
+    function nafcorp_wa_send_test( $number, $key ) {
+        $to = nafcorp_wa_clean_number( $number );
+        if ( '' === $to ) {
+            return new WP_Error( 'number', __( 'Type the number with its country code, for example +44 7700 900123.', 'plug-chatbot' ) );
+        }
+        $settings = nafcorp_meta_settings();
+        if ( '' === (string) $settings['wa']['phone_id'] || '' === nafcorp_meta_token( 'whatsapp' ) ) {
+            return new WP_Error( 'off', __( 'Connect WhatsApp first.', 'plug-chatbot' ) );
+        }
+        if ( '' === (string) $key ) {
+            $res = nafcorp_meta_send( 'whatsapp', $to, __( 'Plug ChatBot test message. Your WhatsApp connection works.', 'plug-chatbot' ), 0 );
+            return is_wp_error( $res ) ? $res : true;
+        }
+        $list = nafcorp_wa_templates();
+        if ( is_wp_error( $list ) ) {
+            return $list;
+        }
+        if ( ! isset( $list[ (string) $key ] ) ) {
+            return new WP_Error( 'template', __( 'Pick one of the approved templates.', 'plug-chatbot' ) );
+        }
+        $tpl = $list[ (string) $key ];
+        if ( (int) $tpl['vars'] > 0 ) {
+            return new WP_Error( 'vars', __( 'For a test, pick a template without values to fill in, such as hello_world.', 'plug-chatbot' ) );
+        }
+        $res = nafcorp_meta_request(
+            'POST',
+            '/' . $settings['wa']['phone_id'] . '/messages',
+            array(
+                'messaging_product' => 'whatsapp',
+                'recipient_type'    => 'individual',
+                'to'                => $to,
+                'type'              => 'template',
+                'template'          => array(
+                    'name'     => $tpl['name'],
+                    'language' => array( 'code' => $tpl['language'] ),
+                ),
+            ),
+            nafcorp_meta_token( 'whatsapp' )
+        );
+        if ( ! nafcorp_meta_ok( $res ) ) {
+            return new WP_Error( 'meta', nafcorp_meta_error_text( $res ) );
+        }
+        return true;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_wa_render_test_box' ) ) {
+    /**
+     * "Send a test message" card on the WhatsApp page.
+     */
+    function nafcorp_wa_render_test_box() {
+        $list = nafcorp_wa_templates();
+        $list = is_wp_error( $list ) ? array() : array_filter(
+            $list,
+            static function ( $tpl ) {
+                return 0 === (int) $tpl['vars'];
+            }
+        );
+        $pick = '';
+        foreach ( $list as $key => $tpl ) {
+            if ( 'hello_world' === $tpl['name'] ) {
+                $pick = $key;
+                break;
+            }
+        }
+        ?>
+        <section class="nafcorp-ui-card nafcorp-in-panel">
+            <?php nafcorp_app_card_head( 'send', __( 'Send a test message', 'plug-chatbot' ), __( 'Check that WhatsApp works: send a message from your business number to your own phone.', 'plug-chatbot' ) ); ?>
+            <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="nafcorp-wa-test">
+                <?php wp_nonce_field( 'nafcorp_wa_test' ); ?>
+                <input type="hidden" name="action" value="nafcorp_wa_test">
+                <p class="nafcorp-ui-field">
+                    <label for="nafcorp-wa-test-number"><?php esc_html_e( 'Send to', 'plug-chatbot' ); ?></label>
+                    <input type="tel" id="nafcorp-wa-test-number" name="number" maxlength="25" required placeholder="+44 7700 900123" autocomplete="off">
+                </p>
+                <p class="nafcorp-ui-field">
+                    <label for="nafcorp-wa-test-template"><?php esc_html_e( 'Message', 'plug-chatbot' ); ?></label>
+                    <select id="nafcorp-wa-test-template" name="template">
+                        <?php foreach ( $list as $key => $tpl ) : ?>
+                            <option value="<?php echo esc_attr( $key ); ?>" <?php selected( $pick, $key ); ?>>
+                                <?php
+                                /* translators: 1: template name, 2: language code. */
+                                echo esc_html( sprintf( __( 'Approved template: %1$s (%2$s)', 'plug-chatbot' ), $tpl['name'], $tpl['language'] ) );
+                                ?>
+                            </option>
+                        <?php endforeach; ?>
+                        <option value="" <?php selected( '' === $pick && ! $list ); ?>><?php esc_html_e( 'A normal text message', 'plug-chatbot' ); ?></option>
+                    </select>
+                    <span class="nafcorp-ui-help"><?php esc_html_e( 'An approved template always arrives. A normal text only arrives when this number wrote to your business in the last 24 hours.', 'plug-chatbot' ); ?></span>
+                </p>
+                <p class="nafcorp-in-save"><button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary"><?php esc_html_e( 'Send test message', 'plug-chatbot' ); ?></button></p>
+            </form>
+        </section>
+        <?php
+    }
+}
+
+add_action(
+    'admin_post_nafcorp_wa_test',
+    static function () {
+        nafcorp_app_require_cap();
+        check_admin_referer( 'nafcorp_wa_test' );
+        $number = isset( $_POST['number'] ) ? sanitize_text_field( wp_unslash( $_POST['number'] ) ) : '';
+        $key    = isset( $_POST['template'] ) ? sanitize_text_field( wp_unslash( $_POST['template'] ) ) : '';
+        $res    = nafcorp_wa_send_test( $number, $key );
+        if ( is_wp_error( $res ) ) {
+            nafcorp_integrations_meta_error( $res->get_error_message() );
+            nafcorp_integrations_back( 'wa_test_failed', 'whatsapp' );
+        }
+        nafcorp_integrations_back( 'wa_test_sent', 'whatsapp' );
+    }
+);
+
 /* ------------------------------------------------------------------ template box */
 
 if ( ! function_exists( 'nafcorp_wa_render_template_box' ) ) {

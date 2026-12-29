@@ -41,6 +41,10 @@ if ( ! function_exists( 'nafcorp_integrations_cards' ) ) {
             $hs_state = array( '', __( 'Not connected', 'plug-chatbot' ) );
         }
 
+        $ghl     = nafcorp_ghl_settings();
+        $ghl_on  = nafcorp_ghl_connected();
+        $ghl_bad = $ghl_on && '' !== $ghl['problem'];
+
         $meta  = nafcorp_meta_settings();
         $wa_on = nafcorp_meta_connected( 'whatsapp' );
         $fb_on = nafcorp_meta_connected( 'messenger' );
@@ -113,7 +117,7 @@ if ( ! function_exists( 'nafcorp_integrations_cards' ) ) {
                 'kind'   => __( 'CRM', 'plug-chatbot' ),
                 'title'  => __( 'HubSpot', 'plug-chatbot' ),
                 'text'   => __( 'Send every lead from the chatbot to your HubSpot contacts, with the chat as a note.', 'plug-chatbot' ),
-                'chips'  => array( __( 'Lead sync', 'plug-chatbot' ), __( 'Chat notes', 'plug-chatbot' ), __( 'AI summaries', 'plug-chatbot' ) ),
+                'chips'  => array( __( 'Lead sync', 'plug-chatbot' ), __( 'Chat notes', 'plug-chatbot' ), __( 'Appointment and ticket notes', 'plug-chatbot' ) ),
                 'on'     => $hs_on && ! $hs_bad,
                 'state'  => $hs_state,
                 /* translators: %d: HubSpot account ID. */
@@ -123,6 +127,22 @@ if ( ! function_exists( 'nafcorp_integrations_cards' ) ) {
                 'group'  => 'leads',
                 'link'   => nafcorp_integrations_url( array( 'integration' => 'hubspot' ) ),
                 'action' => $hs_on ? __( 'Manage', 'plug-chatbot' ) : __( 'Set up', 'plug-chatbot' ),
+            ),
+            'gohighlevel' => array(
+                'icon'   => 'trendingUp',
+                'tone'   => 'is-teal',
+                'kind'   => __( 'CRM', 'plug-chatbot' ),
+                'title'  => __( 'GoHighLevel', 'plug-chatbot' ),
+                'text'   => __( 'Send every lead from the chatbot to your GoHighLevel contacts, with the chat as a note.', 'plug-chatbot' ),
+                'chips'  => array( __( 'Lead sync', 'plug-chatbot' ), __( 'Chat notes', 'plug-chatbot' ), __( 'Appointment and ticket notes', 'plug-chatbot' ) ),
+                'on'     => $ghl_on && ! $ghl_bad,
+                'state'  => $state( $ghl_on, $ghl['problem'] ),
+                'foot'   => $ghl_on ? ( '' !== $ghl['location_name'] ? $ghl['location_name'] : $ghl['location_id'] ) : __( 'Not set up yet', 'plug-chatbot' ),
+                'short'  => __( 'GoHighLevel', 'plug-chatbot' ),
+                'time'   => __( 'About 3 minutes to set up', 'plug-chatbot' ),
+                'group'  => 'leads',
+                'link'   => nafcorp_integrations_url( array( 'integration' => 'gohighlevel' ) ),
+                'action' => $ghl_on ? __( 'Manage', 'plug-chatbot' ) : __( 'Set up', 'plug-chatbot' ),
             ),
         );
     }
@@ -152,11 +172,21 @@ if ( ! function_exists( 'nafcorp_app_render_integrations' ) ) {
                 'mc_saved'        => array( 'success', __( 'Settings saved.', 'plug-chatbot' ) ),
                 'mc_disconnected' => array( 'success', __( 'Disconnected and the keys were deleted. Conversations stay in Conversations.', 'plug-chatbot' ) ),
                 'mc_error'        => array( 'error', __( 'Could not connect. See the reason below.', 'plug-chatbot' ) ),
+                'ghl_connected'   => array( 'success', __( 'GoHighLevel is connected. New leads are sent about a minute after they are saved.', 'plug-chatbot' ) ),
+                'ghl_saved'       => array( 'success', __( 'Settings saved.', 'plug-chatbot' ) ),
+                'ghl_sending'     => array( 'success', __( 'Your newest leads are being sent to GoHighLevel in the background.', 'plug-chatbot' ) ),
+                'ghl_retry'       => array( 'success', __( 'Failed leads will be tried again in a moment.', 'plug-chatbot' ) ),
+                'ghl_disconnected' => array( 'success', __( 'GoHighLevel is disconnected and the token was deleted. Contacts already in GoHighLevel stay there.', 'plug-chatbot' ) ),
+                'ghl_error'       => array( 'error', __( 'Could not connect. See the reason below.', 'plug-chatbot' ) ),
+                'wa_test_sent'    => array( 'success', __( 'Test message sent. Check WhatsApp on that phone.', 'plug-chatbot' ) ),
+                'wa_test_failed'  => array( 'error', __( 'The test message was not sent. See the reason below.', 'plug-chatbot' ) ),
             )
         );
 
         if ( 'hubspot' === $view ) {
             nafcorp_integrations_hubspot_view();
+        } elseif ( 'gohighlevel' === $view ) {
+            nafcorp_integrations_ghl_view();
         } elseif ( 'whatsapp' === $view || 'messenger' === $view ) {
             nafcorp_integrations_meta_view( $view );
         } else {
@@ -182,10 +212,11 @@ if ( ! function_exists( 'nafcorp_integrations_overview' ) ) {
         $ring = $total > 0 ? round( 163.4 * $on / $total, 1 ) : 0;
         // Orbit positions (x, y) in a 300 x 170 box; the hub sits at 150, 85.
         $spots  = array(
-            'live'      => array( 34, 34 ),
-            'whatsapp'  => array( 34, 136 ),
-            'messenger' => array( 266, 34 ),
-            'hubspot'   => array( 266, 136 ),
+            'live'        => array( 34, 30 ),
+            'whatsapp'    => array( 34, 140 ),
+            'messenger'   => array( 266, 30 ),
+            'hubspot'     => array( 266, 140 ),
+            'gohighlevel' => array( 150, 148 ),
         );
         $groups = array(
             'talk'  => array( __( 'Where customers talk to you', 'plug-chatbot' ), __( 'The chatbot answers first. Your team can take over any chat from Conversations.', 'plug-chatbot' ) ),
@@ -197,7 +228,7 @@ if ( ! function_exists( 'nafcorp_integrations_overview' ) ) {
                 <div class="nafcorp-in-hero-main">
                     <p class="nafcorp-in-eyebrow"><?php esc_html_e( 'For every chatbot', 'plug-chatbot' ); ?></p>
                     <h2><?php esc_html_e( 'Connect once, use everywhere', 'plug-chatbot' ); ?></h2>
-                    <p><?php esc_html_e( 'Set up live chat, WhatsApp, Messenger, Instagram and HubSpot one time. Every chatbot template on this site uses the same connections, so leads and conversations stay in one place.', 'plug-chatbot' ); ?></p>
+                    <p><?php esc_html_e( 'Set up live chat, WhatsApp, Messenger, Instagram, HubSpot and GoHighLevel one time. Every chatbot template on this site uses the same connections, so leads and conversations stay in one place.', 'plug-chatbot' ); ?></p>
                     <div class="nafcorp-in-hero-row">
                         <div class="nafcorp-in-progress">
                             <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
@@ -448,7 +479,11 @@ if ( ! function_exists( 'nafcorp_integrations_hubspot_view' ) ) {
                     nafcorp_integrations_switch( 'sync_leads', (bool) $settings['sync_leads'], __( 'Send new leads to HubSpot', 'plug-chatbot' ), __( 'Name, email and phone. A lead with an email already in HubSpot updates that contact instead of making a new one.', 'plug-chatbot' ) );
                     nafcorp_integrations_switch( 'notes', (bool) $settings['notes'], __( 'Add the chat as a note', 'plug-chatbot' ), __( 'The page it started on, the lead score and details, and the chat. The note is updated when the chat ends.', 'plug-chatbot' ) );
                     nafcorp_integrations_switch( 'summaries', (bool) $settings['summaries'], __( 'Add an AI summary to the note', 'plug-chatbot' ), __( 'Your AI service writes a few lines about what the visitor wants and the next step, once the chat ends. Up to 50 a day.', 'plug-chatbot' ) );
+                    nafcorp_integrations_switch( 'activity_notes', (bool) $settings['activity_notes'], __( 'Add appointments and tickets as notes', 'plug-chatbot' ), __( 'When a visitor books, moves or cancels an appointment, or leaves a ticket, a short note is added to their contact. A contact is made when the email is not in HubSpot yet.', 'plug-chatbot' ) );
                     ?>
+                    <?php if ( '' !== (string) $settings['note_problem'] ) : ?>
+                        <p class="nafcorp-ui-warn"><?php echo esc_html( sprintf( /* translators: %s: error from HubSpot. */ __( 'The last appointment or ticket note could not be sent: %s', 'plug-chatbot' ), (string) $settings['note_problem'] ) ); ?></p>
+                    <?php endif; ?>
                     <p class="nafcorp-in-save"><button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary"><?php esc_html_e( 'Save', 'plug-chatbot' ); ?></button></p>
                 </form>
                 <p class="nafcorp-ui-help nafcorp-in-privacy">
@@ -575,6 +610,7 @@ add_action(
                 'sync_leads' => ! empty( $_POST['sync_leads'] ),
                 'notes'      => ! empty( $_POST['notes'] ),
                 'summaries'  => ! empty( $_POST['summaries'] ),
+                'activity_notes' => ! empty( $_POST['activity_notes'] ),
             )
         );
         nafcorp_integrations_back( 'hs_saved' );
@@ -614,3 +650,4 @@ add_action(
 );
 
 require_once __DIR__ . '/integrations-meta.php';
+require_once __DIR__ . '/integrations-ghl.php';

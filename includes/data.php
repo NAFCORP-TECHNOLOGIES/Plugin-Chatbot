@@ -55,6 +55,7 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
         $kb_items      = nafcorp_table( 'kb_items' );
         $appointments  = nafcorp_table( 'appointments' );
         $hubspot       = nafcorp_table( 'hubspot_sync' );
+        $ghl           = nafcorp_table( 'ghl_sync' );
         $channel_queue = nafcorp_table( 'channel_queue' );
         $channel_out   = nafcorp_table( 'channel_out' );
         $trash         = nafcorp_table( 'trash' );
@@ -158,6 +159,8 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 timeline varchar(60) NOT NULL DEFAULT '',
                 timeline_bucket varchar(10) NOT NULL DEFAULT '',
                 need varchar(120) NOT NULL DEFAULT '',
+                country char(2) NOT NULL DEFAULT '',
+                city varchar(100) NOT NULL DEFAULT '',
                 details_through_id bigint(20) unsigned NOT NULL DEFAULT 0,
                 details_runs smallint(5) unsigned NOT NULL DEFAULT 0,
                 created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
@@ -318,6 +321,18 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 attempts tinyint(3) unsigned NOT NULL DEFAULT 0,
                 error varchar(191) NOT NULL DEFAULT '',
                 summary text NULL,
+                next_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+                synced_at datetime NULL,
+                PRIMARY KEY  (lead_id),
+                KEY status_next (status, next_at)
+            ) {$charset};",
+            "CREATE TABLE {$ghl} (
+                lead_id bigint(20) unsigned NOT NULL,
+                contact_id varchar(64) NOT NULL DEFAULT '',
+                note_id varchar(64) NOT NULL DEFAULT '',
+                status varchar(10) NOT NULL DEFAULT 'queued',
+                attempts tinyint(3) unsigned NOT NULL DEFAULT 0,
+                error varchar(191) NOT NULL DEFAULT '',
                 next_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
                 synced_at datetime NULL,
                 PRIMARY KEY  (lead_id),
@@ -961,9 +976,12 @@ if ( ! function_exists( 'nafcorp_record_lead' ) ) {
             );
         } else {
             $source_url = '';
+            $country    = '';
             if ( $conversation_id > 0 ) {
                 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-                $source_url = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT source_url FROM %i WHERE id = %d', nafcorp_table( 'conversations' ), $conversation_id ) );
+                $from       = $wpdb->get_row( $wpdb->prepare( 'SELECT source_url, country FROM %i WHERE id = %d', nafcorp_table( 'conversations' ), $conversation_id ), ARRAY_A );
+                $source_url = (string) ( $from['source_url'] ?? '' );
+                $country    = function_exists( 'nafcorp_country_clean' ) ? nafcorp_country_clean( (string) ( $from['country'] ?? '' ) ) : '';
             }
 
             $wpdb->insert(
@@ -977,10 +995,11 @@ if ( ! function_exists( 'nafcorp_record_lead' ) ) {
                     'source'          => function_exists( 'nafcorp_lead_source_now' ) ? nafcorp_lead_source_now() : 'website',
                     'capture_method'  => nafcorp_lead_capture_method(),
                     'status'          => 'new',
+                    'country'         => $country,
                     'created_at'      => $now,
                     'updated_at'      => $now,
                 ),
-                array( '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
+                array( '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
             );
             $lead_id = (int) $wpdb->insert_id;
             nafcorp_stat_bump( 'lead' );
@@ -1324,6 +1343,8 @@ if ( ! function_exists( 'nafcorp_privacy_export_conversations' ) ) {
                         array( 'name' => __( 'Budget', 'plug-chatbot' ), 'value' => $lead['budget'] ?? '' ),
                         array( 'name' => __( 'Timeline', 'plug-chatbot' ), 'value' => $lead['timeline'] ?? '' ),
                         array( 'name' => __( 'Need', 'plug-chatbot' ), 'value' => $lead['need'] ?? '' ),
+                        array( 'name' => __( 'Country', 'plug-chatbot' ), 'value' => function_exists( 'nafcorp_country_name' ) ? nafcorp_country_name( (string) ( $lead['country'] ?? '' ) ) : '' ),
+                        array( 'name' => __( 'City', 'plug-chatbot' ), 'value' => (string) ( $lead['city'] ?? '' ) ),
                         array( 'name' => __( 'Page', 'plug-chatbot' ), 'value' => $lead['source_url'] ),
                         array( 'name' => __( 'Captured', 'plug-chatbot' ), 'value' => $lead['created_at'] . ' UTC' ),
                     ),

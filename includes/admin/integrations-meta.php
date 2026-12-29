@@ -135,7 +135,11 @@ if ( ! function_exists( 'nafcorp_integrations_meta_view' ) ) {
 
             <?php if ( '' !== $error ) : ?>
                 <section class="nafcorp-ui-card nafcorp-in-panel nafcorp-in-alert" role="alert">
-                    <?php nafcorp_app_card_head( 'alertCircle', __( 'Could not connect', 'plug-chatbot' ), $error, '', '', 'pink' ); ?>
+                    <?php
+                    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which heading to show only.
+                    $test_failed = isset( $_GET['nafcorp_notice'] ) && 'wa_test_failed' === sanitize_key( wp_unslash( $_GET['nafcorp_notice'] ) );
+                    nafcorp_app_card_head( 'alertCircle', $test_failed ? __( 'The test message was not sent', 'plug-chatbot' ) : __( 'Could not connect', 'plug-chatbot' ), $error, '', '', 'pink' );
+                    ?>
                 </section>
             <?php endif; ?>
 
@@ -332,6 +336,12 @@ if ( ! function_exists( 'nafcorp_integrations_meta_view' ) ) {
             </section>
 
             <?php nafcorp_integrations_meta_webhook( $view ); ?>
+
+            <?php
+            if ( 'whatsapp' === $view && '' === $mine['problem'] && function_exists( 'nafcorp_wa_render_test_box' ) ) {
+                nafcorp_wa_render_test_box();
+            }
+            ?>
 
             <?php if ( $errors ) : ?>
                 <section class="nafcorp-ui-card nafcorp-in-panel">

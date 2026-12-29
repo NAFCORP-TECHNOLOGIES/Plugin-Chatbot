@@ -307,6 +307,16 @@
 
 	/* ------------------------------------------------------------ business hours */
 
+	$all( '[data-allday]' ).forEach( function ( box ) {
+		var periods = box.closest( 'td' ) ? box.closest( 'td' ).querySelector( '[data-periods]' ) : null;
+		if ( ! periods ) {
+			return;
+		}
+		box.addEventListener( 'change', function () {
+			periods.hidden = box.checked;
+		} );
+	} );
+
 	$all( '[data-add-period]' ).forEach( function ( button ) {
 		function refresh() {
 			button.hidden = ! button.parentNode.querySelector( '[data-extra-period][hidden]' );

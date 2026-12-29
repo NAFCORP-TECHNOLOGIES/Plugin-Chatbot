@@ -37,6 +37,8 @@ if ( ! function_exists( 'nafcorp_hubspot_settings' ) ) {
                 'sync_leads'   => true,
                 'notes'        => true,
                 'summaries'    => false,
+                'activity_notes' => true,
+                'note_problem' => '',
                 'problem'      => '',
                 'last_run'     => '',
             ),
@@ -208,10 +210,12 @@ if ( ! function_exists( 'nafcorp_hubspot_disconnect' ) ) {
                 'portal_id'    => 0,
                 'connected_at' => '',
                 'problem'      => '',
+                'note_problem' => '',
             )
         );
         nafcorp_hubspot_forget_all();
         wp_unschedule_hook( 'nafcorp_hubspot_sync' );
+        wp_unschedule_hook( 'nafcorp_hubspot_note_send' );
     }
 }
 
@@ -511,6 +515,8 @@ if ( ! function_exists( 'nafcorp_hubspot_contact_properties' ) ) {
                 'firstname' => $first,
                 'lastname'  => $last,
                 'phone'     => (string) ( $lead['phone'] ?? '' ),
+                'country'   => function_exists( 'nafcorp_country_name' ) ? nafcorp_country_name( (string) ( $lead['country'] ?? '' ) ) : '',
+                'city'      => (string) ( $lead['city'] ?? '' ),
             ),
             'strlen'
         );

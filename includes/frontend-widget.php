@@ -142,6 +142,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                 'streaming'               => (bool) nafcorp_setting( $settings, 'streaming' ) && 'openai' === $nafcorp_selected_provider,
                 'themeMode'               => nafcorp_sanitize_allowed_key( (string) nafcorp_setting( $settings, 'theme_mode' ), array( 'dark', 'light', 'auto' ), 'dark' ),
                 'strings'                 => nafcorp_widget_strings(),
+                'personLabel'             => nafcorp_cut( sanitize_text_field( (string) nafcorp_setting( $settings, 'person_label' ) ), 40 ),
                 'siteLang'                => strtolower( substr( (string) get_locale(), 0, 2 ) ),
             )
         );

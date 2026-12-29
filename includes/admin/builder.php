@@ -853,6 +853,15 @@ if ( ! function_exists( 'nafcorp_builder_step_behaviour' ) ) {
                     <?php endforeach; ?>
                 </select>
             </p>
+            <p class="nafcorp-ui-field">
+                <label for="nafcorp-b-tts-model"><?php esc_html_e( 'Voice model', 'plug-chatbot' ); ?></label>
+                <select id="nafcorp-b-tts-model" name="tts_model">
+                    <?php foreach ( nafcorp_tts_models() as $key => $desc ) : ?>
+                        <option value="<?php echo esc_attr( $key ); ?>" <?php selected( (string) nafcorp_setting( $s, 'tts_model' ), $key ); ?>><?php echo esc_html( $desc ); ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <span class="nafcorp-ui-help"><?php esc_html_e( 'Fast and High quality have fewer voices. Ballad, Verse, Marin and Cedar always use Natural.', 'plug-chatbot' ); ?></span>
+            </p>
         </div>
         <p class="nafcorp-ui-help" data-provider-only="xai"><?php esc_html_e( 'Extra content safety and voice replies need OpenAI. Your choices are kept for when you switch back.', 'plug-chatbot' ); ?></p>
         <?php
@@ -897,9 +906,12 @@ if ( ! function_exists( 'nafcorp_builder_business_card' ) ) {
                     <tr>
                         <th scope="row"><?php echo esc_html( $label ); ?></th>
                         <td>
+                            <?php $allday = nafcorp_hours_is_allday( $p['hours'][ $day ] ?? array() ); ?>
+                            <label class="nafcorp-ui-allday"><input type="checkbox" name="business[allday][<?php echo esc_attr( $day ); ?>]" value="1" data-allday <?php checked( $allday ); ?>> <?php esc_html_e( 'Open 24 hours', 'plug-chatbot' ); ?></label>
+                            <span class="nafcorp-ui-periods" data-periods<?php echo $allday ? ' hidden' : ''; ?>>
                             <?php
                             for ( $i = 0; $i < 3; $i++ ) :
-                                $period = $p['hours'][ $day ][ $i ] ?? array( 'open' => '', 'close' => '' );
+                                $period = $allday ? array( 'open' => '', 'close' => '' ) : ( $p['hours'][ $day ][ $i ] ?? array( 'open' => '', 'close' => '' ) );
                                 $empty  = '' === $period['open'];
                                 ?>
                                 <span class="nafcorp-ui-period"<?php echo $i > 0 && $empty ? ' data-extra-period hidden' : ''; ?>>
@@ -909,12 +921,13 @@ if ( ! function_exists( 'nafcorp_builder_business_card' ) ) {
                                 </span>
                             <?php endfor; ?>
                             <button type="button" class="button-link" data-add-period><?php esc_html_e( '+ Add hours', 'plug-chatbot' ); ?></button>
+                            </span>
                         </td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
             </table>
-            <span class="nafcorp-ui-help"><?php esc_html_e( 'Leave a day empty when closed. Up to 3 periods a day, for example a lunch break.', 'plug-chatbot' ); ?></span>
+            <span class="nafcorp-ui-help"><?php esc_html_e( 'Leave a day empty when closed. Up to 3 periods a day, for example a lunch break. Tick Open 24 hours for a day you never close.', 'plug-chatbot' ); ?></span>
             <p class="nafcorp-ui-field">
                 <label for="nafcorp-b-special"><?php esc_html_e( 'Holidays and special days', 'plug-chatbot' ); ?></label>
                 <textarea id="nafcorp-b-special" name="business_special" rows="3" placeholder="<?php echo esc_attr__( "2026-12-25 | Christmas Day | closed\n2026-12-24 | Christmas Eve | 09:00-13:00", 'plug-chatbot' ); ?>"><?php echo esc_textarea( implode( "\n", $special ) ); ?></textarea>
@@ -1206,6 +1219,11 @@ if ( ! function_exists( 'nafcorp_builder_step_actions' ) ) {
         nafcorp_builder_card_open( 'users', __( 'Talk to a person', 'plug-chatbot' ), __( 'Shows a “Talk to a person” button in the chat. When a visitor clicks it, the AI stops answering and the chat waits for your team in Conversations → Waiting.', 'plug-chatbot' ), 'green' );
         nafcorp_builder_switch( 'person_enabled', (bool) nafcorp_setting( $s, 'person_enabled' ), __( 'Show the “Talk to a person” button', 'plug-chatbot' ), __( 'Turn this on only when someone checks Conversations, so visitors are not left waiting. You can hand any chat back to the AI there.', 'plug-chatbot' ) );
         ?>
+        <p class="nafcorp-ui-field nafcorp-ui-narrow" data-show-when="person_enabled=1">
+            <label for="nafcorp-b-person-label"><?php esc_html_e( 'Button text', 'plug-chatbot' ); ?></label>
+            <input type="text" id="nafcorp-b-person-label" name="person_label" maxlength="40" value="<?php echo esc_attr( (string) nafcorp_setting( $s, 'person_label' ) ); ?>" placeholder="<?php esc_attr_e( 'Talk to a person', 'plug-chatbot' ); ?>">
+            <span class="nafcorp-ui-help"><?php esc_html_e( 'Up to 40 characters. Leave empty to show "Talk to a person" in the visitor\'s language.', 'plug-chatbot' ); ?></span>
+        </p>
         <p class="nafcorp-ui-field" data-show-when="person_enabled=1">
             <label for="nafcorp-b-person-message"><?php esc_html_e( 'Message the visitor sees', 'plug-chatbot' ); ?></label>
             <textarea id="nafcorp-b-person-message" name="person_message" rows="2" maxlength="300" placeholder="<?php echo esc_attr( nafcorp_person_message_default() ); ?>"><?php echo esc_textarea( (string) nafcorp_setting( $s, 'person_message' ) ); ?></textarea>
@@ -1539,6 +1557,7 @@ if ( ! function_exists( 'nafcorp_builder_field_names' ) ) {
             'person_offer_triggers',
             'person_offer_topics',
             'person_message',
+            'person_label',
             'position',
             'primary_color',
             'qualifying_questions',
@@ -1558,6 +1577,7 @@ if ( ! function_exists( 'nafcorp_builder_field_names' ) ) {
             'visitor_capture_mode',
             'visitor_capture_prompt',
             'voice',
+            'tts_model',
             'widget_height',
             'widget_size',
             'widget_width',
@@ -1715,6 +1735,8 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $settings['enable_moderation'] = $on( 'enable_moderation' );
         $settings['enable_tts']        = $on( 'enable_tts' );
         $settings['voice']             = nafcorp_sanitize_allowed_key( $text( 'voice', 'alloy' ), nafcorp_get_allowed_tts_voices(), 'alloy' );
+        $tts_model                     = $text( 'tts_model', 'gpt-4o-mini-tts' );
+        $settings['tts_model']         = isset( nafcorp_tts_models()[ $tts_model ] ) ? $tts_model : 'gpt-4o-mini-tts';
 
         $business            = isset( $post['business'] ) && is_array( $post['business'] ) ? $post['business'] : array();
         $business['special'] = nafcorp_builder_parse_special_days( $area( 'business_special' ) );
@@ -1752,6 +1774,7 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $continue                            = isset( $post['continue_channels'] ) && is_array( $post['continue_channels'] ) ? array_map( 'sanitize_key', $post['continue_channels'] ) : array();
         $settings['continue_channels']       = array_values( array_intersect( array_keys( nafcorp_meta_channels() ), $continue ) );
         $settings['person_message']          = nafcorp_cut( trim( $area( 'person_message' ) ), 300 );
+        $settings['person_label']            = nafcorp_cut( trim( $text( 'person_label' ) ), 40 );
         $live_hours                          = nafcorp_live_chat_hours_clean( $text( 'live_chat_mode', 'always' ), isset( $post['live_chat_days'] ) && is_array( $post['live_chat_days'] ) ? array_map( 'sanitize_key', $post['live_chat_days'] ) : array(), $text( 'live_chat_start', '09:00' ), $text( 'live_chat_end', '18:00' ) );
         $settings['live_chat_mode']          = $live_hours['mode'];
         $settings['live_chat_days']          = $live_hours['days'];

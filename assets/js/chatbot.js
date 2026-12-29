@@ -1897,7 +1897,8 @@ function showTypingIndicator() {
     }
 
     const personBar = $('<div class="nafcorp-person-bar"></div>');
-    const personBtn = $('<button type="button" class="nafcorp-person-btn"></button>').text(t('talk_to_person', 'Talk to a person'));
+    const personLabel = () => (config && config.personLabel ? String(config.personLabel) : t('talk_to_person', 'Talk to a person'));
+    const personBtn = $('<button type="button" class="nafcorp-person-btn"></button>').text(personLabel());
     const teamBanner = $('<div class="nafcorp-team-banner" role="status"></div>').text(t('with_team', 'You are chatting with our team.')).hide();
     const leaveBtn = $('<button type="button" class="nafcorp-person-btn nafcorp-leave-btn"></button>').text(t('leave_message', 'Leave a message'));
     const callBtn = $('<button type="button" class="nafcorp-person-btn nafcorp-call-btn"></button>').text(t('request_call', 'Request a call')).hide();
@@ -2666,7 +2667,7 @@ function showTypingIndicator() {
     let uiLang = siteLang;
 
     function relabelWidget() {
-        personBtn.text(t('talk_to_person', 'Talk to a person'));
+        personBtn.text(personLabel());
         leaveBtn.text(t('leave_message', 'Leave a message'));
         callBtn.text(t('request_call', 'Request a call'));
         teamBanner.text(t('with_team', 'You are chatting with our team.'));

@@ -103,6 +103,7 @@ if ( ! function_exists( 'nafcorp_leads_filters' ) ) {
         $came  = sanitize_key( $get( 'came' ) );
         $sort  = sanitize_key( $get( 'orderby' ) );
         $chan  = function_exists( 'nafcorp_report_channel_from' ) ? nafcorp_report_channel_from( $get( 'channel' ) ) : '';
+        $hs    = sanitize_key( $get( 'hubspot' ) );
 
         return array(
             'status'  => in_array( $tab, $tabs, true ) ? $tab : 'all',
@@ -111,6 +112,7 @@ if ( ! function_exists( 'nafcorp_leads_filters' ) ) {
             'topic'   => isset( nafcorp_dash_topics()[ $topic ] ) ? $topic : '',
             'came'    => isset( nafcorp_leads_came_from()[ $came ] ) ? $came : '',
             'channel' => $chan,
+            'hubspot' => in_array( $hs, array( 'synced', 'failed', 'not' ), true ) ? $hs : '',
             'from'    => $date( $get( 'from' ) ),
             'to'      => $date( $get( 'to' ) ),
             'orderby' => in_array( $sort, array( 'name', 'score', 'captured', 'status' ), true ) ? $sort : 'captured',
@@ -131,6 +133,7 @@ if ( ! function_exists( 'nafcorp_leads_fields' ) ) {
             'topic'   => 'key',
             'came'    => 'key',
             'channel' => 'key',
+            'hubspot' => 'key',
             'from'    => 'date',
             'to'      => 'date',
             'orderby' => 'key',
@@ -193,6 +196,18 @@ if ( ! function_exists( 'nafcorp_leads_where' ) ) {
                 : 'conversation_id IN (SELECT id FROM %i WHERE channel = %s)';
             $values[] = nafcorp_table( 'conversations' );
             $values[] = $f['channel'];
+        }
+        if ( ! empty( $f['hubspot'] ) ) {
+            // HubSpot sync state (one row per lead, by primary key).
+            if ( 'not' === $f['hubspot'] ) {
+                $where[] = "id NOT IN (SELECT lead_id FROM %i WHERE status IN ('synced', 'failed'))";
+            } else {
+                $where[]  = 'id IN (SELECT lead_id FROM %i WHERE status = %s)';
+            }
+            $values[] = nafcorp_table( 'hubspot_sync' );
+            if ( 'not' !== $f['hubspot'] ) {
+                $values[] = $f['hubspot'];
+            }
         }
         if ( '' !== $f['from'] ) {
             $where[]  = 'created_at >= %s';
@@ -289,6 +304,19 @@ if ( ! function_exists( 'nafcorp_lead_score_reasons' ) ) {
             $out[] = array( __( 'Your team marked this lead qualified', 'plug-chatbot' ), 0 );
         }
         return $out;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_leads_location' ) ) {
+    /**
+     * "City, Country", or a dash when neither is known.
+     *
+     * @param array $lead Lead row.
+     * @return string
+     */
+    function nafcorp_leads_location( $lead ) {
+        $parts = array_filter( array( trim( (string) ( $lead['city'] ?? '' ) ), nafcorp_country_name( (string) ( $lead['country'] ?? '' ) ) ), 'strlen' );
+        return $parts ? implode( ', ', $parts ) : '—';
     }
 }
 
@@ -429,7 +457,9 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
         $ch_map    = nafcorp_leads_channel_map( $leads );
         $args      = nafcorp_leads_args( $f, $page > 1 ? array( 'paged' => $page ) : array() );
         $csv       = wp_nonce_url( add_query_arg( nafcorp_leads_args( $f ), admin_url( 'admin-post.php?action=nafcorp_app_leads_csv' ) ), 'nafcorp_app_leads_csv' );
-        $active    = count( array_filter( array( $f['src'], $f['topic'], $f['came'], $f['from'], $f['to'] ) ) );
+        $active    = count( array_filter( array( $f['src'], $f['topic'], $f['came'], $f['hubspot'], $f['from'], $f['to'] ) ) );
+        $hs_on     = function_exists( 'nafcorp_hubspot_connected' ) && nafcorp_hubspot_connected();
+        $hs_counts = $hs_on ? nafcorp_hubspot_counts() : array();
 
         nafcorp_app_open_page(
             $slug,
@@ -447,12 +477,21 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
         );
         ?>
         <div class="nafcorp-ld">
-        <div class="nafcorp-ui-stats">
+        <div class="nafcorp-ui-stats<?php echo $hs_on ? ' is-five' : ''; ?>">
             <?php
             nafcorp_app_stat_card( 'users', 'is-total', __( 'Total leads', 'plug-chatbot' ), esc_html( nafcorp_app_number( $counts['all'] ) ), '<div class="nafcorp-ui-stat-note">' . esc_html__( 'All captured leads', 'plug-chatbot' ) . '</div>' );
             nafcorp_app_stat_card( 'zap', 'is-warning', __( 'Hot', 'plug-chatbot' ), esc_html( nafcorp_app_number( $counts['hot'] ) ), '<div class="nafcorp-ui-stat-note">' . esc_html__( 'Most likely to buy', 'plug-chatbot' ) . '</div>' );
             nafcorp_app_stat_card( 'checkCircle', 'is-qualified', __( 'Qualified', 'plug-chatbot' ), esc_html( nafcorp_app_number( $counts['qualified'] ) ), '<div class="nafcorp-ui-stat-note">' . esc_html__( 'Ready for follow-up', 'plug-chatbot' ) . '</div>' );
             nafcorp_app_stat_card( 'userPlus', 'is-new', __( 'New leads', 'plug-chatbot' ), esc_html( nafcorp_app_number( $counts['new'] ) ), '<div class="nafcorp-ui-stat-note">' . esc_html__( 'Not yet reviewed', 'plug-chatbot' ) . '</div>' );
+            if ( $hs_on ) {
+                $hs_note = '<div class="nafcorp-ui-stat-note">' . esc_html__( 'Successfully synced', 'plug-chatbot' ) . '</div>';
+                if ( (int) $hs_counts['failed'] > 0 ) {
+                    /* translators: %s: number of leads. */
+                    $hs_failed = sprintf( _n( '%s could not be sent', '%s could not be sent', (int) $hs_counts['failed'], 'plug-chatbot' ), nafcorp_app_number( $hs_counts['failed'] ) );
+                    $hs_note   = '<div class="nafcorp-ui-stat-note"><a href="' . esc_url( nafcorp_app_url( $slug, nafcorp_leads_args( array_merge( $f, array( 'hubspot' => 'failed' ) ) ) ) ) . '">' . esc_html( $hs_failed ) . '</a></div>';
+                }
+                nafcorp_app_stat_card( 'refresh', 'is-hubspot', __( 'Synced to HubSpot', 'plug-chatbot' ), esc_html( nafcorp_app_number( $hs_counts['synced'] ) ), $hs_note );
+            }
             ?>
         </div>
 
@@ -492,12 +531,22 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
                                     <?php endforeach; ?>
                                 </select>
                             </label>
+                            <?php if ( $hs_on || '' !== $f['hubspot'] ) : ?>
+                                <label><?php esc_html_e( 'HubSpot', 'plug-chatbot' ); ?>
+                                    <select name="hubspot">
+                                        <option value=""><?php esc_html_e( 'Any', 'plug-chatbot' ); ?></option>
+                                        <option value="synced" <?php selected( 'synced', $f['hubspot'] ); ?>><?php esc_html_e( 'Synced to HubSpot', 'plug-chatbot' ); ?></option>
+                                        <option value="failed" <?php selected( 'failed', $f['hubspot'] ); ?>><?php esc_html_e( 'Could not be sent', 'plug-chatbot' ); ?></option>
+                                        <option value="not" <?php selected( 'not', $f['hubspot'] ); ?>><?php esc_html_e( 'Not in HubSpot yet', 'plug-chatbot' ); ?></option>
+                                    </select>
+                                </label>
+                            <?php endif; ?>
                             <div class="nafcorp-ld-dates">
                                 <label><?php esc_html_e( 'From', 'plug-chatbot' ); ?> <input type="date" name="from" value="<?php echo esc_attr( $f['from'] ); ?>"></label>
                                 <label><?php esc_html_e( 'To', 'plug-chatbot' ); ?> <input type="date" name="to" value="<?php echo esc_attr( $f['to'] ); ?>"></label>
                             </div>
                             <div class="nafcorp-ld-filter-actions">
-                                <a href="<?php echo esc_url( nafcorp_app_url( $slug, nafcorp_leads_args( array_merge( $f, array( 'src' => '', 'topic' => '', 'came' => '', 'from' => '', 'to' => '' ) ) ) ) ); ?>"><?php esc_html_e( 'Clear', 'plug-chatbot' ); ?></a>
+                                <a href="<?php echo esc_url( nafcorp_app_url( $slug, nafcorp_leads_args( array_merge( $f, array( 'src' => '', 'topic' => '', 'came' => '', 'hubspot' => '', 'from' => '', 'to' => '' ) ) ) ) ); ?>"><?php esc_html_e( 'Clear', 'plug-chatbot' ); ?></a>
                                 <button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary"><?php esc_html_e( 'Apply', 'plug-chatbot' ); ?></button>
                             </div>
                         </form>
@@ -533,6 +582,15 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
                             <label><?php esc_html_e( 'Name', 'plug-chatbot' ); ?> <input type="text" name="name" maxlength="191" autocomplete="off"></label>
                             <label><?php esc_html_e( 'Email', 'plug-chatbot' ); ?> <input type="email" name="email" maxlength="191" autocomplete="off"></label>
                             <label><?php esc_html_e( 'Phone', 'plug-chatbot' ); ?> <input type="text" name="phone" maxlength="40" autocomplete="off"></label>
+                            <label><?php esc_html_e( 'Country', 'plug-chatbot' ); ?>
+                                <select name="country">
+                                    <option value=""><?php esc_html_e( 'Not known', 'plug-chatbot' ); ?></option>
+                                    <?php foreach ( nafcorp_countries() as $code => $country ) : ?>
+                                        <option value="<?php echo esc_attr( $code ); ?>"><?php echo esc_html( $country ); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </label>
+                            <label><?php esc_html_e( 'City', 'plug-chatbot' ); ?> <input type="text" name="city" maxlength="100" autocomplete="off"></label>
                             <label><?php esc_html_e( 'Source page', 'plug-chatbot' ); ?> <input type="url" name="source_url" maxlength="500" placeholder="<?php echo esc_attr( home_url( '/pricing' ) ); ?>"></label>
                             <small><?php esc_html_e( 'Add at least an email address or a phone number.', 'plug-chatbot' ); ?></small>
                             <fieldset>
@@ -705,12 +763,17 @@ if ( ! function_exists( 'nafcorp_leads_render_details' ) ) {
             __( 'Email', 'plug-chatbot' )     => '' !== $lead['email'] ? '<a href="' . esc_url( 'mailto:' . $lead['email'] ) . '">' . esc_html( $lead['email'] ) . '</a>' : '—',
             __( 'Phone', 'plug-chatbot' )     => '' !== $lead['phone'] ? '<a href="' . esc_url( 'tel:' . preg_replace( '/[^0-9+]/', '', $lead['phone'] ) ) . '">' . esc_html( $lead['phone'] ) . '</a>' : '—',
             __( 'Came from', 'plug-chatbot' ) => esc_html( nafcorp_leads_came_label( $lead, nafcorp_leads_channel_map( array( $lead ) ) )[1] ),
+            __( 'Location', 'plug-chatbot' )  => esc_html( nafcorp_leads_location( $lead ) ),
             __( 'Page', 'plug-chatbot' )      => '' !== $lead['source_url'] ? '<span title="' . esc_attr( $lead['source_url'] ) . '">' . esc_html( nafcorp_app_path( $lead['source_url'] ) ) . '</span>' : '—',
             __( 'Captured', 'plug-chatbot' )  => esc_html( nafcorp_app_when( $lead['created_at'] ) ),
         );
         $hubspot_fact = function_exists( 'nafcorp_hubspot_lead_fact' ) ? nafcorp_hubspot_lead_fact( $lead['id'] ) : '';
         if ( '' !== $hubspot_fact ) {
             $facts_list[ __( 'HubSpot', 'plug-chatbot' ) ] = $hubspot_fact;
+        }
+        $ghl_fact = function_exists( 'nafcorp_ghl_lead_state' ) ? nafcorp_ghl_lead_state( $lead['id'] ) : '';
+        if ( '' !== $ghl_fact ) {
+            $facts_list[ __( 'GoHighLevel', 'plug-chatbot' ) ] = $ghl_fact;
         }
         ?>
         <div class="nafcorp-ld-backdrop" data-leads-close="<?php echo esc_url( $close_url ); ?>"></div>
@@ -1060,7 +1123,7 @@ if ( ! function_exists( 'nafcorp_leads_add' ) ) {
     /**
      * Add a lead by hand.
      *
-     * @param array $input name, email, phone, source_url, qualification ('' | new | qualified).
+     * @param array $input name, email, phone, country, city, source_url, qualification ('' | new | qualified).
      * @return int|WP_Error New lead id.
      */
     function nafcorp_leads_add( $input ) {
@@ -1069,6 +1132,8 @@ if ( ! function_exists( 'nafcorp_leads_add' ) ) {
         $email  = substr( sanitize_email( (string) ( $input['email'] ?? '' ) ), 0, 191 );
         $phone  = substr( sanitize_text_field( (string) ( $input['phone'] ?? '' ) ), 0, 40 );
         $url    = substr( esc_url_raw( (string) ( $input['source_url'] ?? '' ), array( 'http', 'https' ) ), 0, 500 );
+        $nation = nafcorp_country_clean( (string) ( $input['country'] ?? '' ) );
+        $city   = nafcorp_cut( sanitize_text_field( (string) ( $input['city'] ?? '' ) ), 100 );
         $choice = sanitize_key( (string) ( $input['qualification'] ?? '' ) );
         $raw    = trim( (string) ( $input['email'] ?? '' ) );
 
@@ -1091,10 +1156,12 @@ if ( ! function_exists( 'nafcorp_leads_add' ) ) {
                 'capture_method'  => 'manual',
                 'status'          => '' === $choice ? nafcorp_lead_auto_status( $lead ) : $choice,
                 'qualification'   => $choice,
+                'country'         => $nation,
+                'city'            => $city,
                 'created_at'      => $now,
                 'updated_at'      => $now,
             ),
-            array( '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
+            array( '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
         );
         $id = (int) $wpdb->insert_id;
         if ( $id && function_exists( 'nafcorp_update_lead_score' ) ) {
@@ -1116,6 +1183,8 @@ if ( ! function_exists( 'nafcorp_app_handle_lead_add' ) ) {
                     'name'          => 'text',
                     'email'         => 'text',
                     'phone'         => 'text',
+                    'country'       => 'key',
+                    'city'          => 'text',
                     'source_url'    => 'text',
                     'qualification' => 'key',
                 )
@@ -1181,7 +1250,7 @@ if ( ! function_exists( 'nafcorp_leads_send_csv' ) ) {
     function nafcorp_leads_send_csv( $ids, $filters ) {
         global $wpdb;
         $table = nafcorp_table( 'leads' );
-        $cols  = 'name, email, phone, source, conversation_id, topics, status, qualification, score, budget, timeline, need, source_url, created_at';
+        $cols  = 'name, email, phone, source, conversation_id, topics, status, qualification, score, budget, timeline, need, country, city, source_url, created_at';
 
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
         if ( null !== $ids ) {
@@ -1213,7 +1282,7 @@ if ( ! function_exists( 'nafcorp_leads_send_csv' ) ) {
         header( 'X-Content-Type-Options: nosniff' );
 
         $out = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- streaming the download.
-        fputcsv( $out, array( __( 'Name', 'plug-chatbot' ), __( 'Email', 'plug-chatbot' ), __( 'Phone', 'plug-chatbot' ), __( 'Came from', 'plug-chatbot' ), __( 'Asked about', 'plug-chatbot' ), __( 'Status', 'plug-chatbot' ), __( 'Lead score', 'plug-chatbot' ), __( 'Score label', 'plug-chatbot' ), __( 'Budget', 'plug-chatbot' ), __( 'Timeline', 'plug-chatbot' ), __( 'Need', 'plug-chatbot' ), __( 'Page', 'plug-chatbot' ), __( 'Captured', 'plug-chatbot' ) ) );
+        fputcsv( $out, array( __( 'Name', 'plug-chatbot' ), __( 'Email', 'plug-chatbot' ), __( 'Phone', 'plug-chatbot' ), __( 'Came from', 'plug-chatbot' ), __( 'Asked about', 'plug-chatbot' ), __( 'Status', 'plug-chatbot' ), __( 'Lead score', 'plug-chatbot' ), __( 'Score label', 'plug-chatbot' ), __( 'Budget', 'plug-chatbot' ), __( 'Timeline', 'plug-chatbot' ), __( 'Need', 'plug-chatbot' ), __( 'Country', 'plug-chatbot' ), __( 'City', 'plug-chatbot' ), __( 'Page', 'plug-chatbot' ), __( 'Captured', 'plug-chatbot' ) ) );
         foreach ( (array) $leads as $lead ) {
             $labels = array();
             foreach ( array_filter( explode( ',', (string) $lead['topics'] ) ) as $topic ) {
@@ -1235,6 +1304,8 @@ if ( ! function_exists( 'nafcorp_leads_send_csv' ) ) {
                         $lead['budget'],
                         $lead['timeline'],
                         $lead['need'],
+                        nafcorp_country_name( (string) $lead['country'] ),
+                        $lead['city'],
                         $lead['source_url'],
                         nafcorp_app_when( $lead['created_at'] ),
                     )

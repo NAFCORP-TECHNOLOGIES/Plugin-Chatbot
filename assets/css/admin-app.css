@@ -8758,3 +8758,40 @@ dialog.nafcorp-kbt::backdrop { background: rgba(15, 23, 42, .45); }
 .nafcorp-kbt-foot .nafcorp-kbt-msg { flex: 1; }
 .nafcorp-im-pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
 .nafcorp-im-pick label { font-weight: 600; }
+
+.nafcorp-ui-periods {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 8px 14px;
+	align-items: center;
+}
+
+.nafcorp-ui-periods[hidden] {
+	display: none;
+}
+
+.nafcorp-ui-allday {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	font-size: 13px;
+	min-width: 130px;
+}
+
+.nafcorp-ui-stats.is-five {
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@media (max-width: 1100px) {
+	.nafcorp-ui-stats.is-five {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+.nafcorp-ui-stat-icon.is-hubspot {
+	background: rgba(255, 122, 89, 0.14);
+	color: #e8603c;
+}
+
+.nafcorp-in .is-teal { --nafcorp-in-tone: #0d9488; --nafcorp-in-tone-2: #2dd4bf; }
+.nafcorp-in-icon.is-teal:not(.is-solid) { background: #e6f7f5; color: #0d9488; }

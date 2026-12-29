@@ -54,6 +54,8 @@ if ( ! function_exists( 'nafcorp_builder_defaults' ) ) {
             'continue_channels'    => array(),
             'chat_list_enabled'    => true,
             'person_message'       => '',
+            'person_label'         => '',
+            'tts_model'            => 'gpt-4o-mini-tts',
             'offline_messages_enabled' => true,
             'action_ticket'            => false,
             'action_lookup'            => false,
@@ -515,7 +517,14 @@ if ( ! function_exists( 'nafcorp_business_profile_normalize' ) ) {
         foreach ( array_keys( nafcorp_week_days() ) as $day ) {
             $hours[ $day ] = array();
             $periods       = isset( $raw['hours'][ $day ] ) && is_array( $raw['hours'][ $day ] ) ? $raw['hours'][ $day ] : array();
+            if ( ! empty( $raw['allday'][ $day ] ) ) {
+                // Open 24 hours.
+                $periods = array( array( 'open' => '00:00', 'close' => '24:00' ) );
+            }
             foreach ( $periods as $period ) {
+                if ( ! is_array( $period ) ) {
+                    continue;
+                }
                 $open  = nafcorp_clean_time( $period['open'] ?? '' );
                 $close = nafcorp_clean_time( $period['close'] ?? '' );
                 if ( '' !== $open && '' !== $close && $close > $open ) {
@@ -560,6 +569,19 @@ if ( ! function_exists( 'nafcorp_business_profile_normalize' ) ) {
             'phone'    => nafcorp_cut( sanitize_text_field( (string) ( $raw['phone'] ?? '' ) ), 40 ),
             'map_url'  => nafcorp_cut( $map, 500 ),
         );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_hours_is_allday' ) ) {
+    /**
+     * Whether a day's periods mean open 24 hours.
+     *
+     * @param array $periods Periods of one day.
+     * @return bool
+     */
+    function nafcorp_hours_is_allday( $periods ) {
+        $periods = array_values( (array) $periods );
+        return 1 === count( $periods ) && '00:00' === ( $periods[0]['open'] ?? '' ) && '24:00' === ( $periods[0]['close'] ?? '' );
     }
 }
 
@@ -629,6 +651,9 @@ if ( ! function_exists( 'nafcorp_business_profile_prompt' ) ) {
             $text    = $periods ? implode( ', ', array_map( static function ( $p ) {
                 return $p['open'] . '-' . $p['close'];
             }, $periods ) ) : 'closed';
+            if ( nafcorp_hours_is_allday( $periods ) ) {
+                $text = 'open 24 hours';
+            }
             $week[] = ucfirst( $key ) . ' ' . $text;
         }
         $lines[] = '- Opening hours: ' . implode( '; ', $week ) . '.';
@@ -916,7 +941,7 @@ if ( ! function_exists( 'nafcorp_skill_instruction' ) ) {
         $action = (string) ( $rule['action'] ?? '' );
         if ( 'offer_person' === $action && nafcorp_skill_person_ready( $settings ) ) {
             $do = ( 'complaint' === $rule['kind'] ? 'Say sorry briefly and sincerely. ' : '' )
-                . 'Tell them a person from the team can help with this and that they can tap the "Talk to a person" button under the chat. Keep it short. Do not ask for their name or email first.';
+                . 'Tell them a person from the team can help with this and that they can tap the "' . str_replace( '"', '', ( '' !== trim( (string) nafcorp_setting( $settings, 'person_label' ) ) ? trim( (string) nafcorp_setting( $settings, 'person_label' ) ) : 'Talk to a person' ) ) . '" button under the chat. Keep it short. Do not ask for their name or email first.';
         }
         if ( 'priority_ticket' === $action && function_exists( 'nafcorp_tickets_enabled' ) && nafcorp_tickets_enabled( $settings ) ) {
             $do = 'Say sorry briefly and sincerely. Tell them they can tap "Leave a message" under the chat to send the details to the team, and it will be marked urgent. Keep it short.';

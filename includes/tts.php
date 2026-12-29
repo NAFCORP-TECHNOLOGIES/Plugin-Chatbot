@@ -35,6 +35,43 @@ if ( ! function_exists( 'nafcorp_get_allowed_tts_voices' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_tts_models' ) ) {
+    /**
+     * OpenAI voice models the business can pick (AI Builder, Voice).
+     *
+     * @return array Model => short description.
+     */
+    function nafcorp_tts_models() {
+        return array(
+            'gpt-4o-mini-tts' => __( 'Natural (recommended, all voices)', 'plug-chatbot' ),
+            'tts-1'           => __( 'Fast', 'plug-chatbot' ),
+            'tts-1-hd'        => __( 'High quality', 'plug-chatbot' ),
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_tts_model_for' ) ) {
+    /**
+     * The model to use for a voice. tts-1 and tts-1-hd do not have every
+     * voice, so those voices always use gpt-4o-mini-tts.
+     *
+     * @param string $model Saved model.
+     * @param string $voice Voice.
+     * @return string
+     */
+    function nafcorp_tts_model_for( $model, $voice ) {
+        $model = (string) $model;
+        if ( ! isset( nafcorp_tts_models()[ $model ] ) ) {
+            return 'gpt-4o-mini-tts';
+        }
+        $classic = array( 'alloy', 'ash', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer' );
+        if ( 'gpt-4o-mini-tts' !== $model && ! in_array( (string) $voice, $classic, true ) ) {
+            return 'gpt-4o-mini-tts';
+        }
+        return $model;
+    }
+}
+
 /**
  * Visitor capture message parser.
  * Extracts name, email and phone from a single combined message.
@@ -233,7 +270,7 @@ if ( ! function_exists( 'nafcorp_generate_tts' ) ) {
                     ),
                     'body'               => wp_json_encode(
                         array(
-                            'model'           => 'gpt-4o-mini-tts',
+                            'model'           => nafcorp_tts_model_for( (string) nafcorp_setting( get_option( 'nafcorp_ai_intake_settings', array() ), 'tts_model' ), $voice ),
                             'input'           => $text,
                             'voice'           => $voice,
                             'response_format' => 'mp3',
