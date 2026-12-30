@@ -763,7 +763,7 @@ jQuery(document).ready(function($) {
                 }
 
                 setTimeout(() => {
-                    const welcomeMsg = config.openingMsg || "Welcome! I\'m here to help you plan your project. Type a message to get started.";
+                    const welcomeMsg = config.openingMsg || t('opening_default', 'How can I help you today?');
                     addMessage(welcomeMsg, "bot");
                     
                     // Render conversation starters after welcome message
@@ -2377,7 +2377,7 @@ function showTypingIndicator() {
                 chatBox.find('.nafcorp-message').remove();
                 chatBox.find('.nafcorp-typing').remove();
                 chatBox.find('.nafcorp-starters').remove();
-                addMessage("Conversation reset. How can I help you?", "bot");
+                addMessage(t('chat_reset', 'New chat started. How can I help you?'), "bot");
                 // Re-render conversation starters
                 setTimeout(renderConversationStarters, 300);
             }
@@ -2406,7 +2406,7 @@ function showTypingIndicator() {
                 document.body.removeChild(a);
                 URL.revokeObjectURL(url);
                 
-                addMessage("Chat exported successfully!", "system");
+                addMessage(t('chat_exported', 'Chat exported.'), "system");
             }
         });
     });
@@ -2525,8 +2525,8 @@ function showTypingIndicator() {
                 visitorCaptureModal.find('button').prop('disabled', false);
                 if (resp && resp.success) {
                     hideVisitorCaptureModal();
-                    // Friendly confirmation, then user can start messaging.
-                    addMessage("Perfect — thank you! Please go ahead and let me know how I can help you today.", 'bot');
+                    // The form opens after the first answer, so only confirm the save.
+                    addMessage(t('details_saved', 'Thank you! Your details are saved.'), 'bot');
                 } else {
                     const err = (resp && resp.data && resp.data.error) ? resp.data.error : t('details_failed', 'Could not save your details. Please try again.');
                     alert(err);
