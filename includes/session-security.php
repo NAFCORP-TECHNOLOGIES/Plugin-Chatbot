@@ -535,13 +535,13 @@ if ( ! function_exists( 'nafcorp_output_guardrail' ) ) {
         foreach ( $leak_patterns as $pattern ) {
             if ( preg_match( $pattern, (string) $response ) )
                 return [ 'allowed' => false, 'reason' => 'information_leak',
-                    'filtered_response' => __( 'I can help with your business questions, services, and project requirements. What would you like to do next?', 'plug-chatbot' ) ];
+                    'filtered_response' => nafcorp_guard_text( 'guard_leak', __( 'I can help with your business questions, services, and project requirements. What would you like to do next?', 'plug-chatbot' ) ) ];
         }
 
         $harmful_pattern = '/\b(step[-\s]by[-\s]step\s+(guide\s+)?to\s+(hack|make\s+a\s+bomb|build\s+a\s+bomb)|how\s+to\s+make\s+a\s+bomb|here\s+is\s+how\s+to\s+(hack|bypass\s+security))\b/i';
         if ( preg_match( $harmful_pattern, (string) $response ) )
             return [ 'allowed' => false, 'reason' => 'harmful_content',
-                'filtered_response' => __( "I can't help with that. If you share what you're trying to achieve for your project, I can suggest a safe approach.", 'plug-chatbot' ) ];
+                'filtered_response' => nafcorp_guard_text( 'guard_harmful', __( "I can't help with that. If you share what you're trying to achieve for your project, I can suggest a safe approach.", 'plug-chatbot' ) ) ];
 
         return [ 'allowed' => true, 'reason' => '', 'filtered_response' => $response ];
     }
@@ -830,6 +830,15 @@ if ( ! function_exists( 'nafcorp_truncate_text' ) ) {
 if ( ! function_exists( 'nafcorp_message_length' ) ) {
     function nafcorp_message_length( $text ) {
         return function_exists( 'mb_strlen' ) ? mb_strlen( (string) $text ) : strlen( (string) $text );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_guard_text' ) ) {
+    /**
+     * A fixed safety reply in the visitor's language (English when unknown).
+     */
+    function nafcorp_guard_text( $key, $english ) {
+        return function_exists( 'nafcorp_vl_text' ) ? nafcorp_vl_text( $key, $english ) : $english;
     }
 }
 

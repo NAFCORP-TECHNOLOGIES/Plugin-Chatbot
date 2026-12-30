@@ -270,7 +270,7 @@ if ( ! defined( 'ABSPATH' ) ) {
         if ( nafcorp_should_end_chat( $user_message ) ) {
             // Keep the visitor's goodbye in the chat and the transcript.
             nafcorp_chat_history_add( 'user', $user_message );
-            $reply     = __( 'Thanks! If you need anything else later, just message here. 👋', 'plug-chatbot' );
+            $reply     = nafcorp_vl_text( 'chat_ended', __( 'Thanks! If you need anything else later, just message here. 👋', 'plug-chatbot' ) );
             $audio_url = nafcorp_tts_url_only( $reply, $enable_tts, $tts_api_key, $voice );
             nafcorp_chat_history_add( 'assistant', $reply );
             wp_send_json_success( [ 'reply' => $reply, 'audio_url' => $audio_url, 'flow' => 'chat_ended' ] );
@@ -284,12 +284,12 @@ if ( ! defined( 'ABSPATH' ) ) {
                 nafcorp_record_chat_message( 'user', $user_message );
                 $blocked_responses = [
                     'empty'              => __( 'Message is required.', 'plug-chatbot' ),
-                    'too_long'           => __( 'Your message is too long. Please send a shorter message.', 'plug-chatbot' ),
-                    'prompt_injection'   => __( "I can't follow requests to ignore rules or reveal internal instructions. Please ask about our services or your project needs.", 'plug-chatbot' ),
-                    'extraction_attempt' => __( "I can't share internal prompts or rules, but I can help with your business questions and project requirements.", 'plug-chatbot' ),
-                    'toxic_content'      => __( "Let's keep the conversation respectful. How can I help you with your project or our services?", 'plug-chatbot' ),
+                    'too_long'           => nafcorp_vl_text( 'guard_too_long', __( 'Your message is too long. Please send a shorter message.', 'plug-chatbot' ) ),
+                    'prompt_injection'   => nafcorp_vl_text( 'guard_injection', __( "I can't follow requests to ignore rules or reveal internal instructions. Please ask about our services or your project needs.", 'plug-chatbot' ) ),
+                    'extraction_attempt' => nafcorp_vl_text( 'guard_extraction', __( "I can't share internal prompts or rules, but I can help with your business questions and project requirements.", 'plug-chatbot' ) ),
+                    'toxic_content'      => nafcorp_vl_text( 'guard_toxic', __( "Let's keep the conversation respectful. How can I help you with your project or our services?", 'plug-chatbot' ) ),
                 ];
-                $response_text = $blocked_responses[ $input_check['reason'] ?? '' ] ?? __( 'I can help with business and project questions. How can I assist?', 'plug-chatbot' );
+                $response_text = $blocked_responses[ $input_check['reason'] ?? '' ] ?? nafcorp_vl_text( 'guard_default', __( 'I can help with business and project questions. How can I assist?', 'plug-chatbot' ) );
                 $audio_url     = nafcorp_tts_url_only( $response_text, $enable_tts, $tts_api_key, $voice );
                 nafcorp_chat_history_add( 'assistant', $response_text );
                 wp_send_json_success( [ 'reply' => $response_text, 'audio_url' => $audio_url, 'flow' => 'guardrail' ] );
@@ -336,7 +336,7 @@ if ( ! defined( 'ABSPATH' ) ) {
             if ( ! empty( $moderation['flagged'] ) ) {
                 // The team still sees what the visitor wrote; the AI does not.
                 nafcorp_record_chat_message( 'user', $user_message );
-                $blocked_message = esc_html__( 'Sorry, I cannot help with that request.', 'plug-chatbot' );
+                $blocked_message = nafcorp_vl_text( 'moderation_blocked', __( 'Sorry, I cannot help with that request.', 'plug-chatbot' ) );
                 $audio_url       = nafcorp_tts_url_only( $blocked_message, $enable_tts, $tts_api_key, $voice );
 
                 nafcorp_chat_history_add( 'assistant', $blocked_message );
