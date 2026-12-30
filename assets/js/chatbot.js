@@ -2629,6 +2629,10 @@ function showTypingIndicator() {
                 stopTeamPoll();
                 setTeamMode(false);
                 saveTeamSeen(0, 0);
+                // The ended chat is no longer "Current" in Your chats, and the
+                // person bar starts fresh (same as New chat).
+                currentChatId = 0;
+                personBar.removeClass('is-offered').find('.nafcorp-person-hint').remove();
                 // Clear first, then confirm, so the confirmation stays visible.
                 chatBox.empty();
 
