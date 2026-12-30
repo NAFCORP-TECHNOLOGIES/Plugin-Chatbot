@@ -115,39 +115,27 @@ if ( ! function_exists( 'nafcorp_ai_responses_stream' ) ) {
         $raw               = '';
         $hooked            = false;
 
-        // Read the answer piece by piece as cURL receives it.
-        $hook = function ( $handle ) use ( &$state, &$raw, &$hooked, $on_delta ) {
-            if ( ! function_exists( 'curl_setopt' ) ) {
-                return;
-            }
+        // Read the answer piece by piece as it arrives, with the WordPress
+        // HTTP API's own progress hook (both the cURL and the socket
+        // transport send each received piece to it). An error answer is
+        // plain JSON with no "data:" lines, so it adds no text here.
+        $hook = function ( $chunk ) use ( &$state, &$hooked, $on_delta ) {
             $hooked = true;
-            curl_setopt( // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt -- streaming needs the cURL write callback.
-                $handle,
-                CURLOPT_WRITEFUNCTION,
-                function ( $ch, $chunk ) use ( &$state, &$raw, $on_delta ) {
-                    $code = (int) curl_getinfo( $ch, CURLINFO_RESPONSE_CODE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_getinfo -- inside the core http_api_curl hook, to stream the answer while it is written.
-                    if ( $code >= 200 && $code < 300 ) {
-                        nafcorp_sse_feed( $state, $chunk, $on_delta );
-                    } elseif ( strlen( $raw ) < 65536 ) {
-                        $raw .= $chunk;
-                    }
-                    return strlen( $chunk );
-                }
-            );
+            nafcorp_sse_feed( $state, $chunk, $on_delta );
         };
 
-        add_action( 'http_api_curl', $hook, 99 );
+        add_action( 'requests-request.progress', $hook, 10, 1 ); // phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- core WordPress HTTP API hook name.
         $response = nafcorp_ai_responses_request( $provider, $payload, $api_key );
-        remove_action( 'http_api_curl', $hook, 99 );
+        remove_action( 'requests-request.progress', $hook, 10 );
 
         if ( is_wp_error( $response ) ) {
             return $response;
         }
 
         $code = (int) wp_remote_retrieve_response_code( $response );
+        $raw  = (string) wp_remote_retrieve_body( $response );
         if ( ! $hooked ) {
-            // Another HTTP transport: the whole stream arrives at the end.
-            $raw = (string) wp_remote_retrieve_body( $response );
+            // No progress pieces: the whole stream arrives at the end.
             if ( $code >= 200 && $code < 300 ) {
                 nafcorp_sse_feed( $state, $raw . "\n\n", $on_delta );
             }
