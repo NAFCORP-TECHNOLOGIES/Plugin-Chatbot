@@ -604,7 +604,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                     array(
                         'reply' => sprintf(
                             /* translators: %s: AI provider name. */
-                            __( 'The selected %s model is unavailable or incompatible. Please select another model in API Integrations.', 'plug-chatbot' ),
+                            __( 'The chatbot cannot answer right now: the chosen %s model is not available. The site owner can choose another model in Plug ChatBot → AI Builder → Behaviour.', 'plug-chatbot' ),
                             $provider_label
                         ),
                     )
