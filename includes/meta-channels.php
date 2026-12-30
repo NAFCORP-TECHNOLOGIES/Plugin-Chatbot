@@ -24,14 +24,6 @@ if ( ! defined( 'NAFCORP_META_GRAPH' ) ) {
     define( 'NAFCORP_META_GRAPH', 'https://graph.facebook.com/v27.0' );
 }
 
-if ( ! class_exists( 'Nafcorp_Channel_Reply_Done' ) ) {
-    /**
-     * Thrown when the chat code finishes its reply, so the reply can be
-     * read here instead of ending the request.
-     */
-    class Nafcorp_Channel_Reply_Done extends Exception {}
-}
-
 /* ------------------------------------------------------------------ settings */
 
 if ( ! function_exists( 'nafcorp_meta_channels' ) ) {
@@ -940,9 +932,8 @@ if ( ! function_exists( 'nafcorp_channel_begin' ) ) {
      * @return array Previous cookie value, to put back.
      */
     function nafcorp_channel_begin( $channel, $contact, $name = '' ) {
-        $cookie = nafcorp_state_cookie_name();
-        $before = $_COOKIE[ $cookie ] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- saved only to put it back.
-        $_COOKIE[ $cookie ] = md5( 'nafcorp_ch|' . $channel . '|' . $contact );
+        $before = nafcorp_state_hold( 'override' );
+        nafcorp_state_hold( 'override', md5( 'nafcorp_ch|' . $channel . '|' . $contact ) );
         nafcorp_current_channel( $channel, $contact );
 
         // WhatsApp gives the phone number and profile name: put them on the chat.
@@ -958,12 +949,7 @@ if ( ! function_exists( 'nafcorp_channel_begin' ) ) {
 
 if ( ! function_exists( 'nafcorp_channel_end' ) ) {
     function nafcorp_channel_end( $saved ) {
-        $cookie = nafcorp_state_cookie_name();
-        if ( null === $saved['cookie'] ) {
-            unset( $_COOKIE[ $cookie ] );
-        } else {
-            $_COOKIE[ $cookie ] = $saved['cookie'];
-        }
+        nafcorp_state_hold( 'override', $saved['cookie'] );
         nafcorp_current_channel( '', '' );
     }
 }
@@ -991,14 +977,6 @@ if ( ! function_exists( 'nafcorp_channel_settings_filter' ) ) {
     }
 }
 
-if ( ! function_exists( 'nafcorp_channel_die_handler' ) ) {
-    function nafcorp_channel_die_handler() {
-        return static function () {
-            throw new Nafcorp_Channel_Reply_Done();
-        };
-    }
-}
-
 if ( ! function_exists( 'nafcorp_channel_ask_ai' ) ) {
     /**
      * Run the website chat code for one message and return its JSON answer.
@@ -1008,42 +986,31 @@ if ( ! function_exists( 'nafcorp_channel_ask_ai' ) ) {
      * @return array Decoded answer ('success', 'data'), empty on failure.
      */
     function nafcorp_channel_ask_ai( $text ) {
-        // phpcs:disable WordPress.Security.NonceVerification -- not a browser request; a nonce for this run is made below.
-        $saved_post    = $_POST;
-        $saved_request = $_REQUEST;
-        $_POST         = array(
-            'message' => wp_slash( (string) $text ),
-            'nonce'   => wp_create_nonce( 'nafcorp_chat_nonce' ),
-        );
-        $_REQUEST      = $_POST;
-        // phpcs:enable WordPress.Security.NonceVerification
-
+        // The webhook was checked (X-Hub-Signature-256), so the message goes
+        // straight to the chat code: no browser request, nonce or $_POST.
         add_filter( 'option_nafcorp_ai_intake_settings', 'nafcorp_channel_settings_filter', 999 );
-        add_filter( 'wp_doing_ajax', '__return_true', 999 );
-        add_filter( 'wp_die_ajax_handler', 'nafcorp_channel_die_handler', 999 );
+        nafcorp_chat_capture( true );
 
-        $level = ob_get_level();
+        $answer = array();
+        $level  = ob_get_level();
         ob_start();
         try {
-            nafcorp_handle_responses_message();
-        } catch ( Nafcorp_Channel_Reply_Done $e ) {
-            unset( $e );
+            nafcorp_chat_answer_message( sanitize_text_field( (string) $text ) );
+        } catch ( Nafcorp_Chat_Answer $done ) {
+            // Same shape as the website's JSON answer.
+            $answer = json_decode( (string) wp_json_encode( $done->answer ), true );
         } catch ( Throwable $e ) {
             nafcorp_debug_log( 'Channel reply failed: ' . $e->getMessage() );
         }
-        $out = '';
+        // Nothing is printed for a channel: drop any stray output.
         while ( ob_get_level() > $level ) {
-            $out = (string) ob_get_clean() . $out;
+            ob_end_clean();
         }
 
+        nafcorp_chat_capture( false );
         remove_filter( 'option_nafcorp_ai_intake_settings', 'nafcorp_channel_settings_filter', 999 );
-        remove_filter( 'wp_doing_ajax', '__return_true', 999 );
-        remove_filter( 'wp_die_ajax_handler', 'nafcorp_channel_die_handler', 999 );
-        $_POST    = $saved_post;
-        $_REQUEST = $saved_request;
 
-        $json = json_decode( $out, true );
-        return is_array( $json ) ? $json : array();
+        return is_array( $answer ) ? $answer : array();
     }
 }
 

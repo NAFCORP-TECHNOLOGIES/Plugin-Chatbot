@@ -236,13 +236,60 @@ if ( ! function_exists( 'nafcorp_state_cookie_name' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_state_hold' ) ) {
+    /**
+     * Chat state IDs kept for this request only, so $_COOKIE is never
+     * written: 'override' (a Playground or WhatsApp/Messenger/Instagram run
+     * sets its own chat), 'made' (a new ID made in this request) and
+     * 'dropped' (the cookie value a reset cleared).
+     *
+     * @param string $key   override | made | dropped.
+     * @param mixed  $value New value (leave out to read).
+     * @return mixed
+     */
+    function nafcorp_state_hold( $key, $value = null ) {
+        static $held = array(
+            'override' => null,
+            'made'     => '',
+            'dropped'  => '',
+        );
+        if ( func_num_args() > 1 ) {
+            $held[ $key ] = $value;
+        }
+        return $held[ $key ] ?? null;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_state_cookie_value' ) ) {
+    /**
+     * The browser's chat state cookie, when valid and not cleared in this request.
+     *
+     * @return string
+     */
+    function nafcorp_state_cookie_value() {
+        $cookie_name = nafcorp_state_cookie_name();
+        $value       = isset( $_COOKIE[ $cookie_name ] ) ? sanitize_key( wp_unslash( $_COOKIE[ $cookie_name ] ) ) : '';
+        if ( '' === $value || ! preg_match( '/^[a-f0-9]{32}$/', $value ) || $value === nafcorp_state_hold( 'dropped' ) ) {
+            return '';
+        }
+        return $value;
+    }
+}
+
 if ( ! function_exists( 'nafcorp_get_client_state_id' ) ) {
     function nafcorp_get_client_state_id() {
         $cookie_name = nafcorp_state_cookie_name();
-        $existing    = isset( $_COOKIE[ $cookie_name ] ) ? sanitize_key( wp_unslash( $_COOKIE[ $cookie_name ] ) ) : '';
-
-        if ( '' !== $existing && preg_match( '/^[a-f0-9]{32}$/', $existing ) ) {
+        $override    = nafcorp_state_hold( 'override' );
+        if ( is_string( $override ) && '' !== $override ) {
+            return $override;
+        }
+        $existing = nafcorp_state_cookie_value();
+        if ( '' !== $existing ) {
             return $existing;
+        }
+        $made = (string) nafcorp_state_hold( 'made' );
+        if ( '' !== $made ) {
+            return $made;
         }
 
         try {
@@ -268,7 +315,7 @@ if ( ! function_exists( 'nafcorp_get_client_state_id' ) ) {
             );
         }
 
-        $_COOKIE[ $cookie_name ] = $token;
+        nafcorp_state_hold( 'made', $token );
 
         return $token;
     }
@@ -341,7 +388,9 @@ if ( ! function_exists( 'nafcorp_clear_state' ) ) {
             );
         }
 
-        unset( $_COOKIE[ $cookie_name ] );
+        // Forget this chat for the rest of the request too.
+        nafcorp_state_hold( 'dropped', nafcorp_state_cookie_value() );
+        nafcorp_state_hold( 'made', '' );
     }
 }
 
@@ -594,10 +643,12 @@ if ( ! function_exists( 'nafcorp_get_existing_client_state_id' ) ) {
      * @return string
      */
     function nafcorp_get_existing_client_state_id() {
-        $cookie_name = nafcorp_state_cookie_name();
-        $existing    = isset( $_COOKIE[ $cookie_name ] ) ? sanitize_key( wp_unslash( $_COOKIE[ $cookie_name ] ) ) : '';
-
-        return ( '' !== $existing && preg_match( '/^[a-f0-9]{32}$/', $existing ) ) ? $existing : '';
+        $override = nafcorp_state_hold( 'override' );
+        if ( is_string( $override ) && '' !== $override ) {
+            return $override;
+        }
+        $existing = nafcorp_state_cookie_value();
+        return '' !== $existing ? $existing : (string) nafcorp_state_hold( 'made' );
     }
 }
 

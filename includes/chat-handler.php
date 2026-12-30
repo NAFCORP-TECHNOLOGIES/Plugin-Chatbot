@@ -11,15 +11,80 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 
+    if ( ! class_exists( 'Nafcorp_Chat_Answer' ) ) {
+        /**
+         * Carries a chat answer out of nafcorp_chat_answer_message() when it
+         * runs without a browser (WhatsApp, Messenger, Instagram).
+         */
+        class Nafcorp_Chat_Answer extends Exception {
+            /** @var array { success: bool, data: mixed } */
+            public $answer = array();
+        }
+    }
+
+    if ( ! function_exists( 'nafcorp_chat_capture' ) ) {
+        /**
+         * Keep the next chat answer instead of sending it to a browser.
+         *
+         * @param bool|null $on New state (leave out to read).
+         * @return bool
+         */
+        function nafcorp_chat_capture( $on = null ) {
+            static $capture = false;
+            if ( null !== $on ) {
+                $capture = (bool) $on;
+            }
+            return $capture;
+        }
+    }
+
+    if ( ! function_exists( 'nafcorp_chat_send' ) ) {
+        /**
+         * Send a chat answer: JSON to the browser, or handed back to the
+         * caller when nafcorp_chat_capture() is on.
+         *
+         * @param bool     $success Success or error.
+         * @param mixed    $data    Answer data.
+         * @param int|null $status  HTTP status.
+         */
+        function nafcorp_chat_send( $success, $data = null, $status = null ) {
+            if ( nafcorp_chat_capture() ) {
+                $answer         = new Nafcorp_Chat_Answer( 'answer' );
+                $answer->answer = array(
+                    'success' => (bool) $success,
+                    'data'    => $data,
+                );
+                throw $answer;
+            }
+            if ( $success ) {
+                wp_send_json_success( $data, $status );
+            }
+            wp_send_json_error( $data, $status );
+        }
+    }
+
     /**
-     * Main chat AJAX handler (Responses API).
-     * Handles visitor capture flow, guardrails, and AI reply.
+     * Main chat AJAX handler (Responses API): checks the nonce and reads the
+     * visitor's message, then answers it.
      */
     function nafcorp_handle_responses_message() {
         check_ajax_referer( 'nafcorp_chat_nonce', 'nonce' );
+        $message = isset( $_POST['message'] ) ? sanitize_text_field( wp_unslash( $_POST['message'] ) ) : '';
+        nafcorp_chat_answer_message( $message );
+    }
+
+    /**
+     * Answer one chat message: visitor capture flow, guardrails and the AI
+     * reply. The caller has checked the request (nonce, Playground access
+     * or a signed WhatsApp, Messenger or Instagram webhook).
+     *
+     * @param string $user_message Visitor's message, already cleaned.
+     */
+    function nafcorp_chat_answer_message( $user_message ) {
+        $user_message = sanitize_text_field( (string) $user_message );
 
         if ( ! nafcorp_rate_limit_check( 'chat_message' ) ) {
-            wp_send_json_error( [ 'error' => __( 'Too many requests. Please wait.', 'plug-chatbot' ) ], 429 );
+            nafcorp_chat_send( false, [ 'error' => __( 'Too many requests. Please wait.', 'plug-chatbot' ) ], 429 );
             return;
         }
 
@@ -28,11 +93,10 @@ if ( ! defined( 'ABSPATH' ) ) {
         $provider_label = nafcorp_get_provider_label( $provider );
         $api_key      = nafcorp_get_provider_api_key( $provider );
         $tts_api_key  = 'openai' === $provider ? $api_key : '';
-        $user_message = isset( $_POST['message'] ) ? sanitize_text_field( wp_unslash( $_POST['message'] ) ) : '';
 
         // Always enforced, whether guardrails are on or off.
         if ( nafcorp_message_length( $user_message ) > 5000 ) {
-            wp_send_json_error( array( 'error' => __( 'Your message is too long. Please send a shorter message.', 'plug-chatbot' ) ), 400 );
+            nafcorp_chat_send( false, array( 'error' => __( 'Your message is too long. Please send a shorter message.', 'plug-chatbot' ) ), 400 );
             return;
         }
 
@@ -48,12 +112,12 @@ if ( ! defined( 'ABSPATH' ) ) {
         $team_conversation = function_exists( 'nafcorp_inbox_team_has_chat' ) ? nafcorp_inbox_team_has_chat() : 0;
         if ( $team_conversation > 0 ) {
             if ( '' === trim( $user_message ) ) {
-                wp_send_json_error( array( 'error' => __( 'Message is required.', 'plug-chatbot' ) ), 400 );
+                nafcorp_chat_send( false, array( 'error' => __( 'Message is required.', 'plug-chatbot' ) ), 400 );
                 return;
             }
             nafcorp_chat_history_add( 'user', $user_message );
             nafcorp_inbox_visitor_waiting( $team_conversation );
-            wp_send_json_success( array( 'reply' => '', 'flow' => 'team', 'team' => true ) );
+            nafcorp_chat_send( true, array( 'reply' => '', 'flow' => 'team', 'team' => true ) );
             return;
         }
 
@@ -91,7 +155,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                         $msg       = nafcorp_vl_text( 'capture_done', 'Perfect — thanks {name}! ✅ How can I help you today?', null, array( 'name' => $parsed['name'] ) );
                         $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                         nafcorp_chat_history_add( 'assistant', $msg );
-                        wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'capture_complete' => true ] );
+                        nafcorp_chat_send( true, [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'capture_complete' => true ] );
                         return;
                     }
 
@@ -99,7 +163,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                     $prompt    = nafcorp_vl_capture_prompt( (string) ( $settings['visitor_capture_prompt'] ?? '' ) );
                     $audio_url = nafcorp_tts_url_only( $prompt, $enable_tts, $tts_api_key, $voice );
                     nafcorp_chat_history_add( 'assistant', $prompt );
-                    wp_send_json_success( [ 'reply' => $prompt, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_name' ] );
+                    nafcorp_chat_send( true, [ 'reply' => $prompt, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_name' ] );
                     return;
                 }
 
@@ -114,7 +178,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                         $msg       = nafcorp_vl_text( 'capture_done', 'Perfect — thanks {name}! ✅ How can I help you today?', null, array( 'name' => $parsed['name'] ) );
                         $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                         nafcorp_chat_history_add( 'assistant', $msg );
-                        wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'capture_complete' => true ] );
+                        nafcorp_chat_send( true, [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'capture_complete' => true ] );
                         return;
                     }
 
@@ -124,7 +188,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                         $msg       = nafcorp_vl_text( 'ask_full_name', 'Please type your full name.' );
                         $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                         nafcorp_chat_history_add( 'assistant', $msg );
-                        wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_name' ] );
+                        nafcorp_chat_send( true, [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_name' ] );
                         return;
                     }
 
@@ -140,7 +204,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                         $msg       = nafcorp_vl_text( 'capture_done', 'Perfect — thanks {name}! ✅ How can I help you today?', null, array( 'name' => $name ) );
                         $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                         nafcorp_chat_history_add( 'assistant', $msg );
-                        wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'capture_complete' => true ] );
+                        nafcorp_chat_send( true, [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'capture_complete' => true ] );
                         return;
                     }
 
@@ -148,7 +212,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                     $msg       = nafcorp_vl_text( 'ask_email', 'Thanks, {name}! Now please enter your email address.', null, array( 'name' => $name ) );
                     $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                     nafcorp_chat_history_add( 'assistant', $msg );
-                    wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_email' ] );
+                    nafcorp_chat_send( true, [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_email' ] );
                     return;
                 }
 
@@ -160,7 +224,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                         $msg       = nafcorp_vl_text( 'bad_email', "That doesn't look like a valid email. Please enter a valid email address." );
                         $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                         nafcorp_chat_history_add( 'assistant', $msg );
-                        wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_email' ] );
+                        nafcorp_chat_send( true, [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_email' ] );
                         return;
                     }
 
@@ -172,7 +236,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                         $msg       = nafcorp_vl_text( 'name_again', 'Thanks. Please type your full name.' );
                         $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                         nafcorp_chat_history_add( 'assistant', $msg );
-                        wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_name' ] );
+                        nafcorp_chat_send( true, [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_name' ] );
                         return;
                     }
 
@@ -183,7 +247,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                     $msg       = nafcorp_vl_text( 'capture_done', 'Perfect — thanks {name}! ✅ How can I help you today?', null, array( 'name' => $name ) );
                     $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                     nafcorp_chat_history_add( 'assistant', $msg );
-                    wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'capture_complete' => true ] );
+                    nafcorp_chat_send( true, [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'capture_complete' => true ] );
                     return;
                 }
 
@@ -202,7 +266,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                         $msg       = nafcorp_vl_text( 'bad_phone_skip', 'Please enter a valid phone number, or type skip to continue without one.' );
                         $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                         nafcorp_chat_history_add( 'assistant', $msg );
-                        wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_phone' ] );
+                        nafcorp_chat_send( true, [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_phone' ] );
                         return;
                     }
 
@@ -216,7 +280,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                         $msg       = nafcorp_vl_text( 'lost_name', "Let's try again. Please type your full name." );
                         $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                         nafcorp_chat_history_add( 'assistant', $msg );
-                        wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_name' ] );
+                        nafcorp_chat_send( true, [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'require_capture' => true, 'capture_step' => 'await_name' ] );
                         return;
                     }
 
@@ -227,7 +291,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                     $msg       = nafcorp_vl_text( 'capture_done', 'Perfect — thanks {name}! ✅ How can I help you today?', null, array( 'name' => $name ) );
                     $audio_url = nafcorp_tts_url_only( $msg, $enable_tts, $tts_api_key, $voice );
                     nafcorp_chat_history_add( 'assistant', $msg );
-                    wp_send_json_success( [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'capture_complete' => true ] );
+                    nafcorp_chat_send( true, [ 'reply' => $msg, 'lang' => $visitor_lang, 'audio_url' => $audio_url, 'capture_complete' => true ] );
                     return;
                 }
             }
@@ -245,7 +309,7 @@ if ( ! defined( 'ABSPATH' ) ) {
             if ( $form_needed && ! nafcorp_state_get( 'nafcorp_form_answered', false ) && '' !== trim( $user_message ) ) {
                 $form_after_answer = true;
             } elseif ( $form_needed ) {
-                wp_send_json_success(
+                nafcorp_chat_send( true,
                     array(
                         'reply'           => sanitize_textarea_field( nafcorp_vl_capture_prompt( (string) ( $settings['visitor_capture_prompt'] ?? '' ) ) ),
                         'require_capture' => true,
@@ -258,7 +322,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
         // Empty messages never reach the paid API.
         if ( '' === trim( $user_message ) ) {
-            wp_send_json_error( array( 'error' => __( 'Message is required.', 'plug-chatbot' ) ), 400 );
+            nafcorp_chat_send( false, array( 'error' => __( 'Message is required.', 'plug-chatbot' ) ), 400 );
             return;
         }
 
@@ -273,7 +337,7 @@ if ( ! defined( 'ABSPATH' ) ) {
             $reply     = nafcorp_vl_text( 'chat_ended', __( 'Thanks! If you need anything else later, just message here. 👋', 'plug-chatbot' ) );
             $audio_url = nafcorp_tts_url_only( $reply, $enable_tts, $tts_api_key, $voice );
             nafcorp_chat_history_add( 'assistant', $reply );
-            wp_send_json_success( [ 'reply' => $reply, 'audio_url' => $audio_url, 'flow' => 'chat_ended' ] );
+            nafcorp_chat_send( true, [ 'reply' => $reply, 'audio_url' => $audio_url, 'flow' => 'chat_ended' ] );
             return;
         }
 
@@ -292,13 +356,13 @@ if ( ! defined( 'ABSPATH' ) ) {
                 $response_text = $blocked_responses[ $input_check['reason'] ?? '' ] ?? nafcorp_vl_text( 'guard_default', __( 'I can help with business and project questions. How can I assist?', 'plug-chatbot' ) );
                 $audio_url     = nafcorp_tts_url_only( $response_text, $enable_tts, $tts_api_key, $voice );
                 nafcorp_chat_history_add( 'assistant', $response_text );
-                wp_send_json_success( [ 'reply' => $response_text, 'audio_url' => $audio_url, 'flow' => 'guardrail' ] );
+                nafcorp_chat_send( true, [ 'reply' => $response_text, 'audio_url' => $audio_url, 'flow' => 'guardrail' ] );
                 return;
             }
         }
 
         if ( empty( $api_key ) ) {
-            wp_send_json_success(
+            nafcorp_chat_send( true,
                 array(
                     'reply' => sprintf(
                         /* translators: %s: AI provider name. */
@@ -314,7 +378,7 @@ if ( ! defined( 'ABSPATH' ) ) {
         $model = nafcorp_get_provider_model( $provider, $settings );
 
         if ( '' === $model ) {
-            wp_send_json_success(
+            nafcorp_chat_send( true,
                 array(
                     'reply' => sprintf(
                         /* translators: %s: AI provider name. */
@@ -341,7 +405,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
                 nafcorp_chat_history_add( 'assistant', $blocked_message );
 
-                wp_send_json_success(
+                nafcorp_chat_send( true,
                     [
                         'reply'     => $blocked_message,
                         'audio_url' => $audio_url,
@@ -355,7 +419,7 @@ if ( ! defined( 'ABSPATH' ) ) {
         // Site-wide cap on paid AI requests (protects the owner's API credit).
         if ( ! nafcorp_site_ai_usage_allow() ) {
             nafcorp_security_log( 'site_ai_cap_reached', array( 'provider' => $provider ) );
-            wp_send_json_error(
+            nafcorp_chat_send( false,
                 array( 'error' => __( 'The assistant is very busy right now. Please try again in a little while.', 'plug-chatbot' ) ),
                 429
             );
@@ -600,7 +664,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                 );
 
             if ( $looks_like_model_issue ) {
-                wp_send_json_success(
+                nafcorp_chat_send( true,
                     array(
                         'reply' => sprintf(
                             /* translators: %s: AI provider name. */
@@ -640,7 +704,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                     WEEK_IN_SECONDS
                 );
 
-                wp_send_json_error(
+                nafcorp_chat_send( false,
                     array(
                         'error' => current_user_can( 'manage_options' ) && '' !== $err_msg
                             /* translators: %s: error from the AI service. */
@@ -808,6 +872,6 @@ if ( ! defined( 'ABSPATH' ) ) {
         if ( $relay && $relay->started() ) {
             $relay->done( $reply_data );
         }
-        wp_send_json_success( $reply_data );
+        nafcorp_chat_send( true, $reply_data );
     }
 

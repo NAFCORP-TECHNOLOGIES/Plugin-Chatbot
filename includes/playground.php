@@ -382,7 +382,7 @@ if ( ! function_exists( 'nafcorp_playground_begin' ) ) {
             },
             999
         );
-        $_COOKIE[ nafcorp_state_cookie_name() ] = md5( 'nafcorp_pg|' . $user . '|' . substr( $session, 0, 40 ) );
+        nafcorp_state_hold( 'override', md5( 'nafcorp_pg|' . $user . '|' . substr( $session, 0, 40 ) ) );
         return $settings;
     }
 }
@@ -398,10 +398,11 @@ if ( ! function_exists( 'nafcorp_playground_ajax_chat' ) ) {
             isset( $_POST['session'] ) ? sanitize_key( wp_unslash( $_POST['session'] ) ) : '',
             isset( $_POST['test'] ) && '1' === sanitize_key( wp_unslash( $_POST['test'] ) )
         );
-        if ( ! function_exists( 'nafcorp_handle_responses_message' ) ) {
+        if ( ! function_exists( 'nafcorp_chat_answer_message' ) ) {
             wp_send_json_error( array( 'error' => __( 'The chat is not available.', 'plug-chatbot' ) ), 500 );
         }
-        nafcorp_handle_responses_message();
+        // Checked above with the Playground nonce and admin access.
+        nafcorp_chat_answer_message( isset( $_POST['message'] ) ? sanitize_text_field( wp_unslash( $_POST['message'] ) ) : '' );
     }
 }
 

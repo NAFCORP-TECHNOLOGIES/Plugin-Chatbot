@@ -816,7 +816,7 @@ if ( ! function_exists( 'nafcorp_send_provider_error' ) ) {
             );
         }
 
-        wp_send_json_error(
+        nafcorp_chat_send( false,
             array(
                 'error'     => $display_message,
                 'http_code' => $http_code,
