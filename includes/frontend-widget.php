@@ -348,6 +348,7 @@ if ( ! function_exists( 'nafcorp_widget_strings' ) ) {
             'ending_chat'           => __( 'Ending chat.', 'plug-chatbot' ),
             'chat_not_ended'        => __( 'Chat could not be ended. Please try again.', 'plug-chatbot' ),
             'chat_reset'            => __( 'New chat started. How can I help you?', 'plug-chatbot' ),
+            'chat_not_reset'        => __( 'A new chat could not be started. Please try again.', 'plug-chatbot' ),
             'chat_exported'         => __( 'Chat exported.', 'plug-chatbot' ),
             'details_saved'         => __( 'Thank you! Your details are saved.', 'plug-chatbot' ),
             'opening_default'       => __( 'How can I help you today?', 'plug-chatbot' ),

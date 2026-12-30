@@ -2380,7 +2380,16 @@ function showTypingIndicator() {
                 addMessage(t('chat_reset', 'New chat started. How can I help you?'), "bot");
                 // Re-render conversation starters
                 setTimeout(renderConversationStarters, 300);
+            } else {
+                addMessage(t('chat_not_reset', 'A new chat could not be started. Please try again.'), 'system');
             }
+        }).fail(function(xhr) {
+            // For example the limit of 3 new chats in 5 minutes (429).
+            let message = t('chat_not_reset', 'A new chat could not be started. Please try again.');
+            if (xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.error) {
+                message = xhr.responseJSON.data.error;
+            }
+            addMessage(message, 'system');
         });
     });
     
