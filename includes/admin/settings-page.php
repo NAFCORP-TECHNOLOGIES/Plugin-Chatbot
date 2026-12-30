@@ -375,7 +375,7 @@ if ( ! function_exists( 'nafcorp_admin_render_settings_form' ) ) {
                                 </div>
                                 <div class="nafcorp-field-group">
                                     <?php nafcorp_admin_field_label( 'nafcorp-opening-message', __( 'Welcome message', 'plug-chatbot' ), __( 'Use a short opening that tells visitors you are ready to help and encourages them to start a conversation.', 'plug-chatbot' ) ); ?>
-                                    <textarea id="nafcorp-opening-message" name="opening_message" rows="3" maxlength="500"><?php echo esc_textarea( (string) ( $settings['opening_message'] ?? 'Hello! How can I help you today?' ) ); ?></textarea>
+                                    <textarea id="nafcorp-opening-message" name="opening_message" rows="3" maxlength="700"><?php echo esc_textarea( (string) ( $settings['opening_message'] ?? 'Hello! How can I help you today?' ) ); ?></textarea>
                                 </div>
                             </div>
                             <div class="nafcorp-field-group">

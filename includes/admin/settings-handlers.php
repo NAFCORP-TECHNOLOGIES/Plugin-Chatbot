@@ -169,7 +169,7 @@ if ( ! defined( 'ABSPATH' ) ) {
         $settings['primary_color'] = $primary_color ? $primary_color : '#1DFF85';
 
         $settings['bot_name'] = substr( $post_text( 'bot_name', 'AI Assistant' ), 0, 80 );
-        $settings['opening_message'] = isset( $_POST['opening_message'] ) ? substr( sanitize_textarea_field( wp_unslash( $_POST['opening_message'] ) ), 0, 500 ) : '';
+        $settings['opening_message'] = isset( $_POST['opening_message'] ) ? nafcorp_cut( sanitize_textarea_field( wp_unslash( $_POST['opening_message'] ) ), 700 ) : ''; // Same limit as AI Builder.
         $settings['system_prompt'] = isset( $_POST['system_prompt'] ) ? substr( sanitize_textarea_field( wp_unslash( $_POST['system_prompt'] ) ), 0, 8000 ) : '';
         $settings['guardrail_prompt'] = isset( $_POST['guardrail_prompt'] ) ? substr( sanitize_textarea_field( wp_unslash( $_POST['guardrail_prompt'] ) ), 0, 5000 ) : '';
         $settings['visitor_capture_prompt'] = isset( $_POST['visitor_capture_prompt'] ) ? substr( sanitize_textarea_field( wp_unslash( $_POST['visitor_capture_prompt'] ) ), 0, 500 ) : '';
