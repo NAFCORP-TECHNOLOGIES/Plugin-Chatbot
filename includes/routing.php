@@ -221,7 +221,7 @@ if ( ! function_exists( 'nafcorp_routing_detect' ) ) {
         if ( ! $s['departments'] ) {
             return '';
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $bodies = (array) $wpdb->get_col( $wpdb->prepare( 'SELECT body FROM %i WHERE conversation_id = %d AND sender = %s ORDER BY id DESC LIMIT 20', nafcorp_table( 'messages' ), (int) $conversation['id'], 'visitor' ) );
         $text   = mb_strtolower( (string) ( $conversation['first_question'] ?? '' ) . "\n" . implode( "\n", $bodies ) );
         $best   = '';
@@ -255,9 +255,9 @@ if ( ! function_exists( 'nafcorp_routing_open_counts' ) ) {
             return $out;
         }
         $place = implode( ',', array_fill( 0, count( $user_ids ), '%d' ) );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $rows = (array) $wpdb->get_results(
-            // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+            // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
             $wpdb->prepare(
                 "SELECT assignee_id, COUNT(*) AS c FROM %i WHERE assignee_id IN ({$place}) AND status = %s GROUP BY assignee_id", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- only %d placeholders.
                 array_merge( array( nafcorp_table( 'conversations' ) ), $user_ids, array( 'open' ) )
@@ -369,7 +369,7 @@ if ( ! function_exists( 'nafcorp_routing_route' ) ) {
             return 0;
         }
         // Only if still unassigned, so two requests never assign it twice.
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $done = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET assignee_id = %d WHERE id = %d AND assignee_id = 0 AND status = %s', nafcorp_table( 'conversations' ), $uid, (int) $id, 'open' ) );
         if ( ! $done ) {
             return 0;
@@ -406,14 +406,14 @@ if ( ! function_exists( 'nafcorp_routing_release_member' ) ) {
             return 0;
         }
         $table = nafcorp_table( 'conversations' );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $ids = (array) $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE assignee_id = %d AND status = %s ORDER BY last_message_at DESC LIMIT %d', $table, (int) $user_id, 'open', max( 1, (int) $limit ) ) );
         $who = nafcorp_inbox_agent_name( (int) $user_id );
         /* translators: 1: team member, 2: date. */
         $why = sprintf( __( '%1$s is out of office until %2$s.', 'plug-chatbot' ), $who, nafcorp_routing_date_label( $back ) );
         $n   = 0;
         foreach ( $ids as $id ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             if ( ! $wpdb->query( $wpdb->prepare( 'UPDATE %i SET assignee_id = 0 WHERE id = %d AND assignee_id = %d', $table, (int) $id, (int) $user_id ) ) ) {
                 continue;
             }
@@ -443,7 +443,7 @@ if ( ! function_exists( 'nafcorp_routing_sweep' ) ) {
                 nafcorp_routing_release_member( $uid, 20 );
             }
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $ids = (array) $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE waiting_since IS NOT NULL AND status = %s AND assignee_id = 0 ORDER BY waiting_since ASC LIMIT 50', nafcorp_table( 'conversations' ), 'open' ) );
         $n   = 0;
         foreach ( $ids as $id ) {

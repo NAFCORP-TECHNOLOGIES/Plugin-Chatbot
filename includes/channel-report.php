@@ -68,7 +68,7 @@ if ( ! function_exists( 'nafcorp_channel_out_record' ) ) {
         if ( ! function_exists( 'nafcorp_meta_channels' ) || ! isset( nafcorp_meta_channels()[ $channel ] ) || ( function_exists( 'nafcorp_is_playground' ) && nafcorp_is_playground() ) ) {
             return;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; WordPress has no API for it.
         $wpdb->insert(
             nafcorp_table( 'channel_out' ),
             array(
@@ -122,7 +122,7 @@ if ( ! function_exists( 'nafcorp_channel_out_update' ) ) {
         }
         // At most two statuses to move on from; the second repeats the first when there is one.
         $from = array_pad( $from, 2, $from[0] );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         return (int) $wpdb->query( $wpdb->prepare( 'UPDATE %i SET status = %s, error = %s, updated_at = %s WHERE channel = %s AND external_id = %s AND status IN (%s, %s) LIMIT 5', nafcorp_table( 'channel_out' ), $status, nafcorp_truncate_text( sanitize_text_field( (string) $error ), 191 ), nafcorp_now(), $channel, $external_id, $from[0], $from[1] ) );
     }
 }
@@ -143,7 +143,7 @@ if ( ! function_exists( 'nafcorp_channel_out_read_until' ) ) {
         if ( '' === $key || $until <= 0 ) {
             return 0;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         return (int) $wpdb->query( $wpdb->prepare( 'UPDATE %i SET status = %s, updated_at = %s WHERE contact_key = %s AND channel = %s AND status IN (%s, %s) AND created_at <= %s LIMIT 100', nafcorp_table( 'channel_out' ), 'read', nafcorp_now(), $key, $channel, 'sent', 'delivered', gmdate( 'Y-m-d H:i:s', $until + 5 ) ) );
     }
 }
@@ -287,7 +287,7 @@ if ( ! function_exists( 'nafcorp_channel_out_recent_failed' ) ) {
             return array();
         }
         $placeholders = implode( ',', array_fill( 0, count( $channels ), '%s' ) );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
         return (array) $wpdb->get_results( $wpdb->prepare( "SELECT channel, conversation_id, error, created_at FROM %i WHERE status = 'failed' AND channel IN ($placeholders) ORDER BY id DESC LIMIT 5", array_merge( array( nafcorp_table( 'channel_out' ) ), $channels ) ), ARRAY_A );
     }
 }
@@ -298,7 +298,7 @@ if ( ! function_exists( 'nafcorp_channel_out_cleanup' ) ) {
      */
     function nafcorp_channel_out_cleanup() {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE created_at < %s LIMIT 500', nafcorp_table( 'channel_out' ), gmdate( 'Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS ) ) );
     }
 }
@@ -314,7 +314,7 @@ add_action(
             return;
         }
         $placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
         $wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE conversation_id IN ($placeholders)", array_merge( array( nafcorp_table( 'channel_out' ) ), $ids ) ) );
     }
 );
@@ -374,7 +374,7 @@ if ( ! function_exists( 'nafcorp_channel_lead_save' ) ) {
         }
         $leads = nafcorp_table( 'leads' );
         $now   = nafcorp_now();
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $lead = $wpdb->get_row( $wpdb->prepare( 'SELECT id, name, email, phone FROM %i WHERE conversation_id = %d LIMIT 1', $leads, $conversation_id ), ARRAY_A );
 
         if ( $lead ) {
@@ -388,15 +388,15 @@ if ( ! function_exists( 'nafcorp_channel_lead_save' ) ) {
                 return (int) $lead['id'];
             }
             $fill['updated_at'] = $now;
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $wpdb->update( $leads, $fill, array( 'id' => (int) $lead['id'] ) );
             $lead_id = (int) $lead['id'];
             $merged  = array_merge( $lead, $fill );
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $wpdb->query( $wpdb->prepare( 'UPDATE %i SET status = %s WHERE id = %d AND qualification = %s', $leads, nafcorp_lead_auto_status( $merged ), $lead_id, '' ) );
             $new = false;
         } else {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; WordPress has no API for it.
             $wpdb->insert(
                 $leads,
                 array(
@@ -422,7 +422,7 @@ if ( ! function_exists( 'nafcorp_channel_lead_save' ) ) {
         }
 
         // Put the details on the conversation, without overwriting.
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query(
             $wpdb->prepare(
                 "UPDATE %i SET lead_id = %d,

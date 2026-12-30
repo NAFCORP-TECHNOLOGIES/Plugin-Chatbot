@@ -28,7 +28,7 @@ if ( ! function_exists( 'nafcorp_appt_chat_context' ) ) {
         if ( null !== $settings ) {
             $template = (string) get_option( 'nafcorp_active_template', '' );
             if ( function_exists( 'nafcorp_is_playground' ) && nafcorp_is_playground() && isset( $_POST['template'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked by the Playground handler.
-                $template = sanitize_key( wp_unslash( $_POST['template'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+                $template = sanitize_key( wp_unslash( $_POST['template'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked by the Playground nonce above.
             }
             $settings = is_array( $settings ) ? $settings : array();
             $a        = nafcorp_appt_normalize( $settings['appointments'] ?? array(), $settings );
@@ -145,7 +145,7 @@ if ( ! function_exists( 'nafcorp_appt_list_mine' ) ) {
     function nafcorp_appt_list_mine( $ctx ) {
         global $wpdb;
         $email = nafcorp_appt_verified_email();
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $ids = $wpdb->get_col(
             $wpdb->prepare(
                 'SELECT id FROM %i WHERE template_id = %s AND status IN (%s, %s) AND ends_at > %s AND ( visitor_key = %s OR ( email <> %s AND email = %s ) ) ORDER BY starts_at LIMIT 5',
@@ -220,7 +220,7 @@ if ( ! function_exists( 'nafcorp_appt_send_code' ) ) {
             return array( 'error' => 'Too many code requests. Ask the visitor to try again in an hour.' );
         }
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $has = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE template_id = %s AND email = %s AND status IN (%s, %s) AND ends_at > %s', nafcorp_table( 'appointments' ), (string) $ctx['template'], $email, 'pending', 'confirmed', nafcorp_now() ) );
         $extras['appt_code'] = array( 'ask' => true );
         if ( $has <= 0 ) {

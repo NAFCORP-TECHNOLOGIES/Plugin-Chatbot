@@ -142,7 +142,7 @@ if ( ! function_exists( 'nafcorp_kb_source_template' ) ) {
         $source_id = (int) $source_id;
         if ( ! isset( $cache[ $source_id ] ) ) {
             global $wpdb;
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $cache[ $source_id ] = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT template_id FROM %i WHERE id = %d', nafcorp_table( 'kb_sources' ), $source_id ) );
         }
         return $cache[ $source_id ];
@@ -174,7 +174,7 @@ if ( ! function_exists( 'nafcorp_kb_text_item' ) ) {
      */
     function nafcorp_kb_text_item( $item_id ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $row = $wpdb->get_row( $wpdb->prepare( "SELECT i.*, s.kind FROM %i i INNER JOIN %i s ON s.id = i.source_id WHERE i.id = %d AND s.kind IN ('site','web')", nafcorp_table( 'kb_items' ), nafcorp_table( 'kb_sources' ), absint( $item_id ) ), ARRAY_A );
         return $row ? $row : null;
     }
@@ -244,7 +244,7 @@ if ( ! function_exists( 'nafcorp_kb_text_queue' ) ) {
             $fields['error']  = '';
         }
         $fields['updated_at'] = nafcorp_now();
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->update( nafcorp_table( 'kb_items' ), $fields, array( 'id' => (int) $item['id'] ) );
         nafcorp_kb_schedule_run( 5 );
     }
@@ -335,7 +335,7 @@ if ( ! function_exists( 'nafcorp_kb_overview' ) ) {
             'total'     => 0,
         );
         // One small grouped count (admin page only).
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $rows = $wpdb->get_results( $wpdb->prepare( "SELECT s.kind, s.template_id, i.status, COUNT(*) AS n, SUM(CASE WHEN i.custom_body IS NOT NULL AND i.custom_body <> '' THEN 1 ELSE 0 END) AS edited FROM %i i INNER JOIN %i s ON s.id = i.source_id GROUP BY s.kind, s.template_id, i.status LIMIT 200", $items, $sources ), ARRAY_A );
         foreach ( $rows as $r ) {
             $kind = 'answers' === $r['kind'] ? ( '' === nafcorp_kb_template_target( $r['template_id'] ) ? 'answers' : 'templates' ) : $r['kind'];
@@ -352,7 +352,7 @@ if ( ! function_exists( 'nafcorp_kb_overview' ) ) {
             }
             $out[ $kind ]['edited'] += (int) $r['edited'];
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $out['web']['sites'] = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE kind = %s', $sources, 'web' ) );
 
         $labels = array(
@@ -361,7 +361,7 @@ if ( ! function_exists( 'nafcorp_kb_overview' ) ) {
             'answers' => __( 'Answers you wrote', 'plug-chatbot' ),
         );
         // Websites that could not be read.
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         foreach ( $wpdb->get_results( $wpdb->prepare( 'SELECT id, url, error FROM %i WHERE kind = %s AND status = %s ORDER BY id DESC LIMIT 5', $sources, 'web', 'failed' ), ARRAY_A ) as $s ) {
             $out['attention'][] = array(
                 'type'  => 'source',
@@ -371,9 +371,9 @@ if ( ! function_exists( 'nafcorp_kb_overview' ) ) {
                 'error' => '' !== (string) $s['error'] ? (string) $s['error'] : __( 'The website could not be read.', 'plug-chatbot' ),
             );
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $failed_sources = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE kind = %s AND status = %s', $sources, 'web', 'failed' ) );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         foreach ( $wpdb->get_results( $wpdb->prepare( 'SELECT i.id, i.title, i.url, i.error, s.kind, s.template_id FROM %i i INNER JOIN %i s ON s.id = i.source_id WHERE i.status = %s ORDER BY i.updated_at DESC LIMIT 10', $items, $sources, 'failed' ), ARRAY_A ) as $i ) {
             $where = $labels[ $i['kind'] ] ?? $labels['answers'];
             if ( 'answers' === $i['kind'] && '' !== nafcorp_kb_template_target( $i['template_id'] ) ) {

@@ -555,7 +555,7 @@ if ( ! function_exists( 'nafcorp_action_log_add' ) ) {
         if ( null === $conversation_id ) {
             $conversation_id = function_exists( 'nafcorp_current_conversation_id' ) ? nafcorp_current_conversation_id( false ) : 0;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; WordPress has no API for it.
         $wpdb->insert(
             nafcorp_table( 'action_log' ),
             array(
@@ -661,7 +661,7 @@ if ( ! function_exists( 'nafcorp_action_log_prune' ) ) {
      */
     function nafcorp_action_log_prune() {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE created_at < %s LIMIT 5000', nafcorp_table( 'action_log' ), gmdate( 'Y-m-d H:i:s', time() - NAFCORP_ACTION_LOG_DAYS * DAY_IN_SECONDS ) ) );
     }
 }
@@ -673,7 +673,7 @@ add_action(
         global $wpdb;
         foreach ( array_slice( array_map( 'absint', (array) $ids ), 0, 500 ) as $id ) {
             if ( $id > 0 ) {
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
                 $wpdb->delete( nafcorp_table( 'action_log' ), array( 'conversation_id' => $id ), array( '%d' ) );
             }
         }

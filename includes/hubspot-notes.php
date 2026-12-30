@@ -134,12 +134,12 @@ if ( ! function_exists( 'nafcorp_hubspot_note_data' ) ) {
             );
             $lead = array( 'name' => (string) $row['name'], 'email' => (string) $row['email'], 'phone' => (string) $row['phone'] );
         } else {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $row = $wpdb->get_row( $wpdb->prepare( 'SELECT id, visitor_name, visitor_email, visitor_phone, priority, handoff_reason, ticket_message_id FROM %i WHERE id = %d', nafcorp_table( 'conversations' ), (int) $id ), ARRAY_A );
             if ( ! $row || ! is_email( (string) $row['visitor_email'] ) ) {
                 return null;
             }
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $text  = (int) $row['ticket_message_id'] > 0 ? (string) $wpdb->get_var( $wpdb->prepare( 'SELECT body FROM %i WHERE id = %d', nafcorp_table( 'messages' ), (int) $row['ticket_message_id'] ) ) : '';
             $facts = array(
                 __( 'Ticket', 'plug-chatbot' )   => '#' . (int) $row['id'],
@@ -168,7 +168,7 @@ if ( ! function_exists( 'nafcorp_hubspot_note_known_contact' ) ) {
      */
     function nafcorp_hubspot_note_known_contact( $email ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         return (string) $wpdb->get_var( $wpdb->prepare( "SELECT h.contact_id FROM %i l INNER JOIN %i h ON h.lead_id = l.id WHERE l.email = %s AND h.contact_id <> '' ORDER BY l.id DESC LIMIT 1", nafcorp_table( 'leads' ), nafcorp_table( 'hubspot_sync' ), (string) $email ) );
     }
 }

@@ -125,7 +125,7 @@ if ( ! function_exists( 'nafcorp_ai_responses_stream' ) ) {
                 $handle,
                 CURLOPT_WRITEFUNCTION,
                 function ( $ch, $chunk ) use ( &$state, &$raw, $on_delta ) {
-                    $code = (int) curl_getinfo( $ch, CURLINFO_RESPONSE_CODE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_getinfo
+                    $code = (int) curl_getinfo( $ch, CURLINFO_RESPONSE_CODE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_getinfo -- inside the core http_api_curl hook, to stream the answer while it is written.
                     if ( $code >= 200 && $code < 300 ) {
                         nafcorp_sse_feed( $state, $chunk, $on_delta );
                     } elseif ( strlen( $raw ) < 65536 ) {
@@ -324,7 +324,7 @@ if ( ! class_exists( 'Nafcorp_Stream_Relay' ) ) {
                 ob_end_flush();
             }
             // Some servers wait for a little data before sending anything.
-            echo ':' . str_repeat( ' ', 1024 ) . "\n\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            echo ':' . str_repeat( ' ', 1024 ) . "\n\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- padding for the event stream, no data.
         }
     }
 }

@@ -475,7 +475,7 @@ if ( ! function_exists( 'nafcorp_appt_busy' ) ) {
      */
     function nafcorp_appt_busy( $template_id, $from, $to, $exclude = 0 ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $rows = $wpdb->get_results(
             $wpdb->prepare(
                 'SELECT id, staff_id, starts_at, ends_at FROM %i WHERE template_id = %s AND status IN (%s, %s) AND starts_at < %s AND ends_at > %s AND id <> %d ORDER BY starts_at LIMIT 2000',
@@ -815,12 +815,12 @@ if ( ! function_exists( 'nafcorp_appt_lock' ) ) {
         $name  = 'nafcorp_appt_' . md5( $wpdb->prefix . '|' . $template_id );
         $quiet = $wpdb->suppress_errors( true );
         if ( $release ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $name ) );
             $wpdb->suppress_errors( $quiet );
             return true;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $got = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $name ) );
         $wpdb->suppress_errors( $quiet );
         // Databases without named locks (such as SQLite) give no answer: book
@@ -836,7 +836,7 @@ if ( ! function_exists( 'nafcorp_appt_upcoming_count' ) ) {
      */
     function nafcorp_appt_upcoming_count( $template_id, $visitor_key, $email, $now ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         return (int) $wpdb->get_var(
             $wpdb->prepare(
                 'SELECT COUNT(*) FROM %i WHERE template_id = %s AND status IN (%s, %s) AND starts_at > %s AND ( ( visitor_key <> %s AND visitor_key = %s ) OR ( email <> %s AND email = %s ) )',
@@ -961,7 +961,7 @@ if ( ! function_exists( 'nafcorp_appt_create' ) ) {
             );
             for ( $try = 0; $try < 3; $try++ ) {
                 $row['ref'] = nafcorp_appt_new_ref();
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; WordPress has no API for it.
                 if ( $wpdb->insert( nafcorp_table( 'appointments' ), $row ) ) {
                     $id = (int) $wpdb->insert_id;
                     do_action( 'nafcorp_appointment_created', $id, $row );
@@ -986,10 +986,10 @@ if ( ! function_exists( 'nafcorp_appt_get' ) ) {
         global $wpdb;
         $table = nafcorp_table( 'appointments' );
         if ( is_string( $id ) && 0 === strpos( strtoupper( $id ), 'A-' ) ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE ref = %s', $table, strtoupper( $id ) ), ARRAY_A );
         } else {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', $table, (int) $id ), ARRAY_A );
         }
         if ( ! $row ) {
@@ -1047,7 +1047,7 @@ if ( ! function_exists( 'nafcorp_appt_set_status' ) ) {
         $reason = nafcorp_appt_clean_text( $reason, 300 );
         $stamp  = gmdate( 'Y-m-d H:i:s', $now );
         $place  = implode( ', ', array_fill( 0, count( $from ), '%s' ) );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
         $done = $wpdb->query(
             $wpdb->prepare(
                 "UPDATE %i SET status = %s, reason = %s, updated_at = %s WHERE id = %d AND status IN ({$place})", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- only %s placeholders.
@@ -1113,7 +1113,7 @@ if ( ! function_exists( 'nafcorp_appt_move' ) ) {
             $status = $team ? (string) $row['status'] : ( 'auto' === $a['confirm_mode'] ? 'confirmed' : 'pending' );
             // The visitor's own changes are stamped (one change a minute).
             $changed = $team ? (string) $row['changed_at'] : gmdate( 'Y-m-d H:i:s', $now );
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $done = $wpdb->query(
                 $wpdb->prepare(
                     'UPDATE %i SET starts_at = %s, ends_at = %s, staff_id = %s, staff_name = %s, status = %s, reminder_sent_at = NULL, changed_at = NULLIF(%s, %s), updated_at = %s WHERE id = %d AND status = %s AND starts_at = %s',

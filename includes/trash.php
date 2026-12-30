@@ -33,7 +33,7 @@ if ( ! function_exists( 'nafcorp_trash_columns' ) ) {
         global $wpdb;
         static $cache = array();
         if ( ! isset( $cache[ $name ] ) ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $cache[ $name ] = array_map( 'strval', (array) $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', nafcorp_table( $name ) ) ) );
         }
         return $cache[ $name ];
@@ -55,7 +55,7 @@ if ( ! function_exists( 'nafcorp_trash_id_free' ) ) {
      */
     function nafcorp_trash_id_free( $name, $id ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         return absint( $id ) > 0 && ! $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE id = %d', nafcorp_table( $name ), absint( $id ) ) );
     }
 }
@@ -72,7 +72,7 @@ if ( ! function_exists( 'nafcorp_trash_insert' ) ) {
         if ( isset( $row['id'] ) && ! nafcorp_trash_id_free( $name, $row['id'] ) ) {
             unset( $row['id'] );
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; WordPress has no API for it.
         if ( ! $wpdb->insert( nafcorp_table( $name ), $row ) ) {
             return 0;
         }
@@ -92,7 +92,7 @@ if ( ! function_exists( 'nafcorp_trash_add' ) ) {
         if ( ! is_string( $json ) ) {
             return 0;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; WordPress has no API for it.
         $ok = $wpdb->insert(
             nafcorp_table( 'trash' ),
             array(
@@ -123,7 +123,7 @@ if ( ! function_exists( 'nafcorp_trash_conversation' ) ) {
         global $wpdb;
         $id   = absint( $id );
         $kind = 'ticket' === $kind ? 'ticket' : 'conversation';
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', nafcorp_table( 'conversations' ), $id ), ARRAY_A );
         if ( ! $row ) {
             return 0;
@@ -195,7 +195,7 @@ if ( ! function_exists( 'nafcorp_trash_get' ) ) {
      */
     function nafcorp_trash_get( $trash_id ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', nafcorp_table( 'trash' ), absint( $trash_id ) ), ARRAY_A );
         return $row ? $row : null;
     }
@@ -232,7 +232,7 @@ if ( ! function_exists( 'nafcorp_trash_restore' ) ) {
                 $wpdb->replace( nafcorp_table( 'hubspot_sync' ), nafcorp_trash_only_columns( 'hubspot_sync', $sync ) );
             }
             if ( $new_id !== $old_id && ! empty( $lead['conversation_id'] ) ) {
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
                 $wpdb->query( $wpdb->prepare( 'UPDATE %i SET lead_id = %d WHERE id = %d AND lead_id = %d', nafcorp_table( 'conversations' ), $new_id, (int) $lead['conversation_id'], $old_id ) );
             }
             nafcorp_trash_remove( $item['id'] );
@@ -277,7 +277,7 @@ if ( ! function_exists( 'nafcorp_trash_restore' ) ) {
         $tag_ids = array_filter( array_map( 'absint', (array) ( $data['tags'] ?? array() ) ) );
         if ( $tag_ids ) {
             $placeholders = implode( ',', array_fill( 0, count( $tag_ids ), '%d' ) );
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
             $known = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM %i WHERE id IN ($placeholders)", array_merge( array( nafcorp_table( 'tags' ) ), $tag_ids ) ) ) );
             foreach ( $known as $tag_id ) {
                 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- own plugin table, one row by ID.
@@ -286,7 +286,7 @@ if ( ! function_exists( 'nafcorp_trash_restore' ) ) {
         }
 
         if ( $new_id !== $old_id ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $wpdb->query( $wpdb->prepare( 'UPDATE %i SET conversation_id = %d WHERE conversation_id = %d AND id = %d', nafcorp_table( 'leads' ), $new_id, $old_id, (int) ( $conversation['lead_id'] ?? 0 ) ) );
         }
 
@@ -354,7 +354,7 @@ if ( ! function_exists( 'nafcorp_trash_counts' ) ) {
     function nafcorp_trash_counts() {
         global $wpdb;
         $counts = array_fill_keys( array_keys( nafcorp_trash_kinds() ), 0 );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT kind, COUNT(*) AS n FROM %i GROUP BY kind', nafcorp_table( 'trash' ) ), ARRAY_A ) as $row ) {
             if ( isset( $counts[ $row['kind'] ] ) ) {
                 $counts[ $row['kind'] ] = (int) $row['n'];
@@ -373,7 +373,7 @@ if ( ! function_exists( 'nafcorp_trash_purge' ) ) {
         global $wpdb;
         $cutoff = gmdate( 'Y-m-d H:i:s', time() - NAFCORP_TRASH_DAYS * DAY_IN_SECONDS );
         for ( $i = 0; $i < 20; $i++ ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $done = (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE deleted_at < %s LIMIT 200', nafcorp_table( 'trash' ), $cutoff ) );
             if ( $done < 200 ) {
                 break;
@@ -397,7 +397,7 @@ if ( ! function_exists( 'nafcorp_privacy_export_trash' ) ) {
         if ( '' === $email ) {
             return array( 'data' => array(), 'done' => true );
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $rows  = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE email = %s ORDER BY id ASC LIMIT %d OFFSET %d', nafcorp_table( 'trash' ), $email, $per_page, $offset ), ARRAY_A );
         $kinds = nafcorp_trash_kinds();
         $data  = array();
@@ -438,7 +438,7 @@ if ( ! function_exists( 'nafcorp_privacy_erase_trash' ) ) {
         $email = sanitize_email( (string) $email_address );
         $done  = 0;
         if ( '' !== $email ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $done = (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE email = %s LIMIT 500', nafcorp_table( 'trash' ), $email ) );
         }
         return array(

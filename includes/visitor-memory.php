@@ -154,7 +154,7 @@ if ( ! function_exists( 'nafcorp_memory_row' ) ) {
      */
     function nafcorp_memory_row( $visitor_key ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE visitor_key = %s', nafcorp_table( 'visitor_memory' ), (string) $visitor_key ), ARRAY_A );
         return $row ? $row : null;
     }
@@ -209,7 +209,7 @@ if ( ! function_exists( 'nafcorp_memory_allowed' ) ) {
 if ( ! function_exists( 'nafcorp_memory_newest_message_id' ) ) {
     function nafcorp_memory_newest_message_id() {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(id) FROM %i', nafcorp_table( 'messages' ) ) );
     }
 }
@@ -239,7 +239,7 @@ if ( ! function_exists( 'nafcorp_memory_set_consent' ) ) {
         }
         $now = nafcorp_now();
         // Only messages from now on are read for facts.
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query(
             $wpdb->prepare(
                 'INSERT INTO %i (visitor_key, consent, policy, decided_at, through_id, updated_at) VALUES (%s, %s, %s, %s, %d, %s)
@@ -302,7 +302,7 @@ if ( ! function_exists( 'nafcorp_memory_forget' ) ) {
             nafcorp_convmem_delete_visitor( $visitor_key );
         }
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query(
             $wpdb->prepare(
                 'UPDATE %i l INNER JOIN %i c ON c.id = l.conversation_id SET l.budget = %s, l.timeline = %s, l.timeline_bucket = %s, l.need = %s WHERE c.visitor_key = %s',
@@ -317,7 +317,7 @@ if ( ! function_exists( 'nafcorp_memory_forget' ) ) {
         );
 
         $now = nafcorp_now();
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query(
             $wpdb->prepare(
                 'INSERT INTO %i (visitor_key, consent, policy, decided_at, through_id, updated_at) VALUES (%s, %s, %s, %s, %d, %s)
@@ -429,7 +429,7 @@ if ( ! function_exists( 'nafcorp_memory_save_fact' ) ) {
             'team' => 2,
         );
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $old = $wpdb->get_row( $wpdb->prepare( 'SELECT source, expires_at FROM %i WHERE visitor_key = %s AND fact_type = %s', $table, $visitor_key, $type ), ARRAY_A );
         if ( $old && $old['expires_at'] > $now && ( $rank[ $old['source'] ] ?? 0 ) > $rank[ $source ] ) {
             return false;
@@ -437,7 +437,7 @@ if ( ! function_exists( 'nafcorp_memory_save_fact' ) ) {
 
         $days    = min( $types[ $type ]['days'], $memory['days'] );
         $expires = gmdate( 'Y-m-d H:i:s', time() + $days * DAY_IN_SECONDS );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query(
             $wpdb->prepare(
                 'INSERT INTO %i (visitor_key, fact_type, value, source, expires_at, updated_at) VALUES (%s, %s, %s, %s, %s, %s)
@@ -465,7 +465,7 @@ if ( ! function_exists( 'nafcorp_memory_facts' ) ) {
     function nafcorp_memory_facts( $visitor_key ) {
         global $wpdb;
         $memory = nafcorp_memory_settings();
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT fact_type, value FROM %i WHERE visitor_key = %s AND expires_at > %s LIMIT 10', nafcorp_table( 'visitor_facts' ), (string) $visitor_key, nafcorp_now() ), ARRAY_A );
         $facts = array();
         foreach ( (array) $rows as $row ) {
@@ -572,7 +572,7 @@ if ( ! function_exists( 'nafcorp_memory_new_messages' ) ) {
      */
     function nafcorp_memory_new_messages( $conversation_id, $through_id ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM (SELECT id FROM %i WHERE conversation_id = %d AND sender = %s AND id > %d LIMIT 2) t', nafcorp_table( 'messages' ), (int) $conversation_id, 'visitor', (int) $through_id ) );
     }
 }
@@ -610,7 +610,7 @@ if ( ! function_exists( 'nafcorp_run_memory_facts' ) ) {
         }
 
         // Only messages after consent (or the last forget) are read.
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT id, sender, body FROM %i WHERE conversation_id = %d AND sender IN (%s, %s) AND id > %d ORDER BY id DESC LIMIT 12', nafcorp_table( 'messages' ), $conversation_id, 'visitor', 'ai', $through ), ARRAY_A );
         $rows  = array_reverse( (array) $rows );
         $lines = array();
@@ -630,7 +630,7 @@ if ( ! function_exists( 'nafcorp_run_memory_facts' ) ) {
         }
 
         $now = nafcorp_now();
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query(
             $wpdb->prepare(
                 'INSERT INTO %i (visitor_key, consent, policy, decided_at, through_id, conversation_id, runs, updated_at) VALUES (%s, %s, %s, %s, %d, %d, %d, %s)
@@ -716,7 +716,7 @@ if ( ! function_exists( 'nafcorp_memory_from_team' ) ) {
      */
     function nafcorp_memory_from_team( $lead_id ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $row = $wpdb->get_row( $wpdb->prepare( 'SELECT l.qualification, c.visitor_key FROM %i l INNER JOIN %i c ON c.id = l.conversation_id WHERE l.id = %d AND l.conversation_id > 0', nafcorp_table( 'leads' ), nafcorp_table( 'conversations' ), (int) $lead_id ), ARRAY_A );
         if ( ! $row || ! preg_match( '/^[a-f0-9]{32}$/', (string) $row['visitor_key'] ) || ! nafcorp_memory_allowed( $row['visitor_key'] ) ) {
             return false;
@@ -773,10 +773,10 @@ if ( ! function_exists( 'nafcorp_memory_cleanup' ) ) {
      */
     function nafcorp_memory_cleanup() {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE expires_at < %s LIMIT 1000', nafcorp_table( 'visitor_facts' ), nafcorp_now() ) );
         // Memory rows of visitors who were never back for over a year.
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE updated_at < %s LIMIT 1000', nafcorp_table( 'visitor_memory' ), gmdate( 'Y-m-d H:i:s', time() - 400 * DAY_IN_SECONDS ) ) );
     }
 }
@@ -785,7 +785,7 @@ add_action( 'nafcorp_cleanup_audio_files', 'nafcorp_memory_cleanup', 30 );
 if ( ! function_exists( 'nafcorp_memory_visitor_keys_for_email' ) ) {
     function nafcorp_memory_visitor_keys_for_email( $email ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         return (array) $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT visitor_key FROM %i WHERE visitor_email = %s AND visitor_key <> %s LIMIT 50', nafcorp_table( 'conversations' ), sanitize_email( (string) $email ), '' ) );
     }
 }
@@ -796,7 +796,7 @@ if ( ! function_exists( 'nafcorp_privacy_export_memory' ) ) {
         $items = array();
         $types = nafcorp_memory_fact_types();
         foreach ( nafcorp_memory_visitor_keys_for_email( $email_address ) as $key ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $rows = $wpdb->get_results( $wpdb->prepare( 'SELECT fact_type, value, updated_at FROM %i WHERE visitor_key = %s', nafcorp_table( 'visitor_facts' ), $key ), ARRAY_A );
             $data = array();
             foreach ( (array) $rows as $row ) {
@@ -805,7 +805,7 @@ if ( ! function_exists( 'nafcorp_privacy_export_memory' ) ) {
                     'value' => $row['value'],
                 );
             }
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $summaries = $wpdb->get_col( $wpdb->prepare( 'SELECT summary FROM %i WHERE visitor_key = %s ORDER BY updated_at DESC LIMIT 50', nafcorp_table( 'conversation_memories' ), $key ) );
             foreach ( (array) $summaries as $summary ) {
                 $data[] = array(
@@ -836,7 +836,7 @@ if ( ! function_exists( 'nafcorp_privacy_erase_memory' ) ) {
         foreach ( nafcorp_memory_visitor_keys_for_email( $email_address ) as $key ) {
             $removed = (bool) $wpdb->delete( nafcorp_table( 'visitor_facts' ), array( 'visitor_key' => $key ), array( '%s' ) ) || $removed;
             $wpdb->delete( nafcorp_table( 'visitor_memory' ), array( 'visitor_key' => $key ), array( '%s' ) );
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $removed = (bool) $wpdb->delete( nafcorp_table( 'conversation_memories' ), array( 'visitor_key' => $key ), array( '%s' ) ) || $removed;
         }
         return array(

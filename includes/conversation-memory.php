@@ -44,7 +44,7 @@ if ( ! function_exists( 'nafcorp_convmem_get' ) ) {
      */
     function nafcorp_convmem_get( $conversation_id ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE conversation_id = %d AND expires_at > %s', nafcorp_table( 'conversation_memories' ), (int) $conversation_id, nafcorp_now() ), ARRAY_A );
         return $row ? $row : null;
     }
@@ -56,7 +56,7 @@ if ( ! function_exists( 'nafcorp_convmem_new_count' ) ) {
      */
     function nafcorp_convmem_new_count( $conversation_id, $through_id, $cap ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM (SELECT id FROM %i WHERE conversation_id = %d AND sender IN (%s, %s) AND id > %d LIMIT %d) t', nafcorp_table( 'messages' ), (int) $conversation_id, 'visitor', 'ai', (int) $through_id, (int) $cap ) );
     }
 }
@@ -135,7 +135,7 @@ if ( ! function_exists( 'nafcorp_convmem_summarize' ) ) {
         if ( $conversation_id <= 0 || 'off' === nafcorp_convmem_mode() ) {
             return false;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $visitor_key = $wpdb->get_var( $wpdb->prepare( 'SELECT visitor_key FROM %i WHERE id = %d', nafcorp_table( 'conversations' ), $conversation_id ) );
         if ( null === $visitor_key ) {
             return false; // Deleted.
@@ -157,7 +157,7 @@ if ( ! function_exists( 'nafcorp_convmem_summarize' ) ) {
             return false;
         }
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $rows  = array_reverse( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, sender, body FROM %i WHERE conversation_id = %d AND sender IN (%s, %s) AND id > %d ORDER BY id DESC LIMIT 40', nafcorp_table( 'messages' ), $conversation_id, 'visitor', 'ai', $through ), ARRAY_A ) );
         $lines = array();
         $size  = 0;
@@ -189,7 +189,7 @@ if ( ! function_exists( 'nafcorp_convmem_summarize' ) ) {
 
         $days = function_exists( 'nafcorp_memory_settings' ) ? (int) nafcorp_memory_settings()['days'] : 90;
         $now  = nafcorp_now();
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query(
             $wpdb->prepare(
                 'INSERT INTO %i (conversation_id, visitor_key, summary, through_id, expires_at, updated_at) VALUES (%d, %s, %s, %d, %s, %s)
@@ -278,7 +278,7 @@ if ( ! function_exists( 'nafcorp_convmem_returning_block' ) ) {
             return '';
         }
         $current = nafcorp_current_conversation_id( false );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $summary = $wpdb->get_var( $wpdb->prepare( 'SELECT m.summary FROM %i m INNER JOIN %i c ON c.id = m.conversation_id WHERE m.visitor_key = %s AND m.conversation_id <> %d AND m.expires_at > %s ORDER BY m.updated_at DESC LIMIT 1', nafcorp_table( 'conversation_memories' ), nafcorp_table( 'conversations' ), $key, (int) $current, nafcorp_now() ) );
         if ( ! $summary ) {
             return '';
@@ -296,7 +296,7 @@ if ( ! function_exists( 'nafcorp_convmem_delete_visitor' ) ) {
     function nafcorp_convmem_delete_visitor( $visitor_key ) {
         global $wpdb;
         if ( preg_match( '/^[a-f0-9]{32}$/', (string) $visitor_key ) ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $wpdb->delete( nafcorp_table( 'conversation_memories' ), array( 'visitor_key' => (string) $visitor_key ), array( '%s' ) );
         }
     }
@@ -309,14 +309,14 @@ if ( ! function_exists( 'nafcorp_convmem_cleanup' ) ) {
     function nafcorp_convmem_cleanup() {
         global $wpdb;
         $table = nafcorp_table( 'conversation_memories' );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE expires_at < %s LIMIT 1000', $table, nafcorp_now() ) );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $gone = $wpdb->get_col( $wpdb->prepare( 'SELECT m.conversation_id FROM %i m LEFT JOIN %i c ON c.id = m.conversation_id WHERE c.id IS NULL LIMIT 1000', $table, nafcorp_table( 'conversations' ) ) );
         if ( $gone ) {
             $ids          = array_map( 'intval', $gone );
             $placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
             $wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE conversation_id IN ($placeholders)", array_merge( array( $table ), $ids ) ) );
         }
     }

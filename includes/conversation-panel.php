@@ -36,7 +36,7 @@ if ( ! function_exists( 'nafcorp_conv_team_line' ) ) {
      */
     function nafcorp_conv_team_line( $conversation_id, $text, $user_id = 0 ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; WordPress has no API for it.
         $wpdb->insert(
             nafcorp_table( 'messages' ),
             array(
@@ -85,11 +85,11 @@ if ( ! function_exists( 'nafcorp_conv_contact_update' ) ) {
         if ( (string) $conv['visitor_email'] === $email && (string) $conv['visitor_phone'] === $phone ) {
             return true;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->update( nafcorp_table( 'conversations' ), array( 'visitor_email' => $email, 'visitor_phone' => $phone ), array( 'id' => absint( $conversation_id ) ), array( '%s', '%s' ), array( '%d' ) );
         $lead_id = (int) ( $conv['lead_id'] ?? 0 );
         if ( $lead_id > 0 ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $changed = $wpdb->update( nafcorp_table( 'leads' ), array( 'email' => $email, 'phone' => $phone ), array( 'id' => $lead_id ), array( '%s', '%s' ), array( '%d' ) );
             if ( $changed ) {
                 do_action( 'nafcorp_lead_changed', $lead_id );
@@ -116,7 +116,7 @@ if ( ! function_exists( 'nafcorp_inbox_edit_note' ) ) {
     function nafcorp_inbox_edit_note( $conversation_id, $note_id, $user_id, $body ) {
         global $wpdb;
         $table = nafcorp_table( 'notes' );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $note = $wpdb->get_row( $wpdb->prepare( 'SELECT id, user_id, body FROM %i WHERE id = %d AND conversation_id = %d', $table, absint( $note_id ), absint( $conversation_id ) ), ARRAY_A );
         if ( ! $note ) {
             return new WP_Error( 'not_found', __( 'Note not found.', 'plug-chatbot' ) );
@@ -134,7 +134,7 @@ if ( ! function_exists( 'nafcorp_inbox_edit_note' ) ) {
         if ( $body === (string) $note['body'] ) {
             return true;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->update( $table, array( 'body' => $body, 'updated_at' => nafcorp_now() ), array( 'id' => (int) $note['id'] ), array( '%s', '%s' ), array( '%d' ) );
         return true;
     }
@@ -154,7 +154,7 @@ if ( ! function_exists( 'nafcorp_wa_last_customer_at' ) ) {
      */
     function nafcorp_wa_last_customer_at( $conversation_id ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         return (string) $wpdb->get_var( $wpdb->prepare( "SELECT created_at FROM %i WHERE conversation_id = %d AND sender = 'visitor' ORDER BY id DESC LIMIT 1", nafcorp_table( 'messages' ), absint( $conversation_id ) ) );
     }
 }

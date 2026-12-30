@@ -43,14 +43,14 @@ if ( ! function_exists( 'nafcorp_uninstall_site' ) ) {
         // Plugin tables.
         foreach ( array( 'chat_logs', 'conversations', 'messages', 'leads', 'daily_stats', 'visitor_memory', 'visitor_facts', 'notes', 'tags', 'conversation_tags', 'saved_replies', 'kb_sources', 'kb_items', 'appointments', 'hubspot_sync', 'ghl_sync', 'channel_queue', 'channel_out', 'trash', 'stock_alerts', 'knowledge_uses', 'conversation_memories', 'action_log' ) as $name ) {
             $table = preg_replace( '/[^A-Za-z0-9_]/', '', (string) $wpdb->prefix . 'nafcorp_' . $name );
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.SchemaChange
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.SchemaChange -- uninstall drops the plugin's own tables.
             $wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table ) );
         }
 
         // Transients: visitor state, rate-limit counters, model caches, notices.
         $like_value   = $wpdb->esc_like( '_transient_nafcorp_' ) . '%';
         $like_timeout = $wpdb->esc_like( '_transient_timeout_nafcorp_' ) . '%';
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- removes only this plugin's nafcorp_ transients on uninstall.
         $wpdb->query(
             $wpdb->prepare(
                 "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",

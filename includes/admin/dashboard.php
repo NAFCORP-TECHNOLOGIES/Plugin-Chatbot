@@ -232,7 +232,7 @@ if ( ! function_exists( 'nafcorp_dash_stat_sums' ) ) {
     function nafcorp_dash_stat_sums( $from, $to ) {
         global $wpdb;
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $rows = $wpdb->get_results(
             $wpdb->prepare( 'SELECT metric, SUM(count) AS total FROM %i WHERE stat_date BETWEEN %s AND %s GROUP BY metric', nafcorp_table( 'daily_stats' ), $from, $to ),
             ARRAY_A
@@ -1088,7 +1088,7 @@ if ( ! function_exists( 'nafcorp_dash_appointments' ) ) {
         if ( ! function_exists( 'nafcorp_appt_settings' ) ) {
             return array();
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT status, COUNT(*) AS total FROM %i WHERE created_at >= %s AND created_at < %s GROUP BY status LIMIT 20', nafcorp_table( 'appointments' ), $p['start'], $p['end'] ), ARRAY_A );
         $by   = array_fill_keys( array( 'pending', 'confirmed', 'completed', 'cancelled', 'no_show', 'declined' ), 0 );
         foreach ( $rows as $row ) {
@@ -2001,7 +2001,7 @@ if ( ! function_exists( 'nafcorp_app_handle_dashboard_csv' ) ) {
             $row( array( nafcorp_report_channels()[ $key ] ?? $key, $count, $r['good'], $r['okay'], $r['bad'] ) );
         }
 
-        fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+        fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- closes the php://output stream opened above for the download.
         exit;
     }
 }

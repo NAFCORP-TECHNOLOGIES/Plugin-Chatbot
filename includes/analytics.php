@@ -451,7 +451,7 @@ if ( ! function_exists( 'nafcorp_an_series' ) ) {
         $out = array();
         foreach ( $queries as $key => $q ) {
             $values = array_fill( 0, $n, 0 );
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
             $rows = $wpdb->get_results( $wpdb->prepare( $q[0], array_merge( array( $q[1], $start, $end ), $bot_args ) ), ARRAY_A );
             foreach ( (array) $rows as $row ) {
                 $i = (int) $row['b'];
@@ -490,7 +490,7 @@ if ( ! function_exists( 'nafcorp_an_by_bot' ) ) {
         global $wpdb;
         $resolved = nafcorp_an_resolved_sql();
         $channel  = (string) $channel;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
         $rows = (array) $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT c.template_id AS bot, COUNT(*) AS chats, SUM(c.lead_id > 0) AS leads, SUM(c.visitor_message_count > 0) AS asked,
@@ -530,7 +530,7 @@ if ( ! function_exists( 'nafcorp_an_by_page' ) ) {
         global $wpdb;
         list( $bot_sql, $bot_args ) = nafcorp_an_bot_sql( $bot );
         $page                       = nafcorp_an_page_sql();
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
         $rows = (array) $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT {$page} AS page, COUNT(*) AS chats, SUM(c.lead_id > 0) AS leads
@@ -617,7 +617,7 @@ if ( ! function_exists( 'nafcorp_an_top_questions' ) ) {
         global $wpdb;
         list( $bot_sql, $bot_args ) = nafcorp_an_bot_sql( $bot );
         // Group in the database first (bounded), then apply the text rules.
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
         $rows = (array) $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT MIN(c.first_question) AS question, COUNT(*) AS total, MIN(c.created_at) AS first_at FROM %i c
@@ -671,7 +671,7 @@ if ( ! function_exists( 'nafcorp_an_unanswered' ) ) {
         global $wpdb;
         list( $bot_sql, $bot_args ) = nafcorp_an_bot_sql( $bot );
         $join                       = '' === $bot ? '' : ' JOIN ' . esc_sql( nafcorp_table( 'conversations' ) ) . ' c ON c.id = m.conversation_id';
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
         return array_map(
             static function ( $row ) {
                 return array(
@@ -712,7 +712,7 @@ if ( ! function_exists( 'nafcorp_an_handoff_reasons' ) ) {
     function nafcorp_an_handoff_reasons( $p, $bot = '' ) {
         global $wpdb;
         list( $bot_sql, $bot_args ) = nafcorp_an_bot_sql( $bot );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
         $rows   = (array) $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT c.handoff_reason AS reason, COUNT(*) AS total FROM %i c WHERE c.handoff_at >= %s AND c.handoff_at < %s{$bot_sql} GROUP BY c.handoff_reason ORDER BY total DESC LIMIT 8",
@@ -827,7 +827,7 @@ if ( ! function_exists( 'nafcorp_an_csat' ) ) {
     function nafcorp_an_csat( $start, $end, $bot = '' ) {
         global $wpdb;
         list( $bot_sql, $bot_args ) = nafcorp_an_bot_sql( $bot );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
         $rows = (array) $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT c.rating, c.rating_reason, c.rating_by, c.rating_agent, COUNT(*) AS n FROM %i c
@@ -899,7 +899,7 @@ if ( ! function_exists( 'nafcorp_an_by_channel' ) ) {
         $bot      = nafcorp_an_scope_parts( $bot )[0];
         $template = '-' === $bot ? '' : $bot;
         // "Resolved" is the same rule as nafcorp_an_resolved_sql().
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $rows = (array) $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT c.channel, COUNT(*) AS chats, SUM(c.lead_id > 0) AS leads, SUM(c.visitor_message_count > 0) AS asked,
@@ -955,7 +955,7 @@ if ( ! function_exists( 'nafcorp_an_tags' ) ) {
     function nafcorp_an_tags( $p, $bot = '' ) {
         global $wpdb;
         list( $bot_sql, $bot_args ) = nafcorp_an_bot_sql( $bot );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
         return (array) $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT t.name, t.color, COUNT(*) AS total FROM %i ct JOIN %i t ON t.id = ct.tag_id JOIN %i c ON c.id = ct.conversation_id
@@ -994,7 +994,7 @@ if ( ! function_exists( 'nafcorp_web_funnel' ) ) {
         $stats = function_exists( 'nafcorp_dash_stat_sums' ) ? nafcorp_dash_stat_sums( $p['from'], $p['to'] ) : array();
         $c     = nafcorp_table( 'conversations' );
         // "Resolved by AI" is the same rule as nafcorp_an_resolved_sql().
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $chats = $wpdb->get_row(
             $wpdb->prepare(
                 'SELECT COUNT(*) AS chats,
@@ -1012,7 +1012,7 @@ if ( ! function_exists( 'nafcorp_web_funnel' ) ) {
             ),
             ARRAY_A
         );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $leads = (int) $wpdb->get_var(
             $wpdb->prepare(
                 'SELECT COUNT(*) FROM %i l WHERE l.created_at >= %s AND l.created_at < %s AND l.source NOT IN (%s, %s, %s, %s) AND (l.conversation_id = 0 OR l.conversation_id IN (SELECT id FROM %i WHERE channel = %s))',
@@ -1262,7 +1262,7 @@ if ( ! function_exists( 'nafcorp_an_drill' ) ) {
         list( $bot_sql, $bot_args ) = nafcorp_an_bot_sql( $bot );
         $sql                        = 'SELECT c.id, c.created_at, c.first_question, c.source_url, c.handled_by, c.handoff_at, c.handoff_reason, c.template_id, c.status, c.agent_message_count
                 FROM %i c WHERE ' . implode( ' AND ', $where ) . $bot_sql . ' ORDER BY c.created_at DESC LIMIT 50';
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
         return (array) $wpdb->get_results( $wpdb->prepare( $sql, array_merge( array( $c ), $args, $bot_args ) ), ARRAY_A );
     }
 }

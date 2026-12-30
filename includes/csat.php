@@ -174,7 +174,7 @@ if ( ! function_exists( 'nafcorp_csat_save' ) ) {
         if ( $team ) {
             $agent = (int) $row['assignee_id'];
             if ( $agent <= 0 ) {
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
                 $agent = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT user_id FROM %i WHERE conversation_id = %d AND sender = %s ORDER BY id DESC LIMIT 1', nafcorp_table( 'messages' ), (int) $row['id'], 'agent' ) );
             }
         }
@@ -270,7 +270,7 @@ if ( ! function_exists( 'nafcorp_reply_feedback_save' ) ) {
             return new WP_Error( 'bad', __( 'This answer can’t be rated.', 'plug-chatbot' ) );
         }
         $table = nafcorp_table( 'messages' );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $row = $wpdb->get_row( $wpdb->prepare( 'SELECT id, sender FROM %i WHERE id = %d AND conversation_id = %d', $table, $reply_id, $conversation_id ), ARRAY_A );
         if ( ! $row || 'ai' !== $row['sender'] ) {
             return new WP_Error( 'bad', __( 'This answer can’t be rated.', 'plug-chatbot' ) );
@@ -316,7 +316,7 @@ if ( ! function_exists( 'nafcorp_csat_summary' ) ) {
     function nafcorp_csat_summary( $from, $to, $channel = '' ) {
         global $wpdb;
         $channel = (string) $channel;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $rows = $wpdb->get_results(
             $wpdb->prepare(
                 'SELECT rating, rating_reason, rating_by, channel, COUNT(*) AS n FROM %i
@@ -384,7 +384,7 @@ if ( ! function_exists( 'nafcorp_reply_feedback_summary' ) ) {
     function nafcorp_reply_feedback_summary( $from, $to, $channel = '' ) {
         global $wpdb;
         if ( '' === (string) $channel ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $rows = $wpdb->get_results(
                 $wpdb->prepare(
                     'SELECT feedback, COUNT(*) AS n FROM %i WHERE feedback IN (%s, %s) AND created_at >= %s AND created_at < %s GROUP BY feedback',
@@ -397,7 +397,7 @@ if ( ! function_exists( 'nafcorp_reply_feedback_summary' ) ) {
                 ARRAY_A
             );
         } else {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $rows = $wpdb->get_results(
                 $wpdb->prepare(
                     'SELECT m.feedback, COUNT(*) AS n FROM %i m JOIN %i c ON c.id = m.conversation_id WHERE m.feedback IN (%s, %s) AND m.created_at >= %s AND m.created_at < %s AND c.channel = %s GROUP BY m.feedback',

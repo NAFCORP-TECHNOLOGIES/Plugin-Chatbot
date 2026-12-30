@@ -108,7 +108,7 @@ if ( ! function_exists( 'nafcorp_create_tables' ) ) {
         // Old saved chats up to this point are copied into the new tables by
         // the daily job; anything newer is already saved there directly.
         if ( false === get_option( 'nafcorp_legacy_logs_max_id', false ) ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $max_id = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(id) FROM %i', $table_name ) );
             update_option( 'nafcorp_legacy_logs_max_id', $max_id, false );
         }
@@ -121,7 +121,7 @@ if ( ! function_exists( 'nafcorp_create_tables' ) ) {
         // v8: leads with a name, email and phone are qualified automatically
         // (app rule), unless the team set a status.
         if ( (int) get_option( 'nafcorp_db_version', 0 ) < 8 ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $wpdb->query( $wpdb->prepare( 'UPDATE %i SET status = %s WHERE status = %s AND qualification = %s AND name <> %s AND email <> %s AND phone <> %s', nafcorp_table( 'leads' ), 'qualified', 'new', '', '', '', '' ) );
         }
 
@@ -130,7 +130,7 @@ if ( ! function_exists( 'nafcorp_create_tables' ) ) {
         // reply.
         if ( (int) get_option( 'nafcorp_db_version', 0 ) < 13 ) {
             $c = nafcorp_table( 'conversations' );
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $wpdb->query( $wpdb->prepare( 'UPDATE %i c SET c.handoff_at = COALESCE(c.waiting_since, (SELECT MIN(m.created_at) FROM %i m WHERE m.conversation_id = c.id AND m.sender = %s)) WHERE c.handoff_at IS NULL AND (c.handled_by <> %s OR c.agent_message_count > 0)', $c, nafcorp_table( 'messages' ), 'agent', 'ai' ) );
         }
 
@@ -181,7 +181,7 @@ if ( ! function_exists( 'nafcorp_cleanup_old_chat_logs' ) ) {
         $cutoff = wp_date( 'Y-m-d H:i:s', time() - ( $days * DAY_IN_SECONDS ) );
 
         for ( $batch = 0; $batch < 20; $batch++ ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $deleted = $wpdb->query(
                 $wpdb->prepare( 'DELETE FROM %i WHERE created_at < %s LIMIT 500', $table, $cutoff )
             );
@@ -282,7 +282,7 @@ if ( ! function_exists( 'nafcorp_privacy_exporter' ) ) {
         $user_id = $user instanceof WP_User ? (int) $user->ID : 0;
 
         if ( $user_id > 0 ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $nafcorp_rows = $wpdb->get_results(
                 $wpdb->prepare(
                     'SELECT id, created_at, user_id, visitor_email, transcript, ip_address
@@ -299,7 +299,7 @@ if ( ! function_exists( 'nafcorp_privacy_exporter' ) ) {
                 ARRAY_A
             );
         } else {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $nafcorp_rows = $wpdb->get_results(
                 $wpdb->prepare(
                     'SELECT id, created_at, user_id, visitor_email, transcript, ip_address
@@ -382,7 +382,7 @@ if ( ! function_exists( 'nafcorp_privacy_eraser' ) ) {
         $user_id = $user instanceof WP_User ? (int) $user->ID : 0;
 
         if ( $user_id > 0 ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $nafcorp_ids = $wpdb->get_col(
                 $wpdb->prepare(
                     'SELECT id
@@ -398,7 +398,7 @@ if ( ! function_exists( 'nafcorp_privacy_eraser' ) ) {
                 )
             );
         } else {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $nafcorp_ids = $wpdb->get_col(
                 $wpdb->prepare(
                     'SELECT id

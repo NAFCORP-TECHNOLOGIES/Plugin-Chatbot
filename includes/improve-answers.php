@@ -245,7 +245,7 @@ if ( ! function_exists( 'nafcorp_improve_save_answer' ) ) {
         $row    = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', $t, $id ), ARRAY_A );
         $lib    = function_exists( 'nafcorp_kb_item_library' ) ? nafcorp_kb_item_library( $row, nafcorp_kb_live_library() ) : nafcorp_kb_live_library();
         if ( is_wp_error( $lib ) ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $wpdb->update( $t, array( 'status' => 'failed', 'error' => nafcorp_cut( $lib->get_error_message(), 255 ) ), array( 'id' => $id ) );
             return new WP_Error( 'nafcorp_improve_upload', $lib->get_error_message() );
         }

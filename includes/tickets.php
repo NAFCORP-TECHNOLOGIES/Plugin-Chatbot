@@ -264,7 +264,7 @@ if ( ! function_exists( 'nafcorp_ticket_create' ) ) {
         $now      = nafcorp_now();
 
         // The same message again within 10 minutes is not a new ticket.
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $dupe = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE conversation_id = %d AND sender = %s AND body = %s AND created_at >= %s LIMIT 1', $messages, $id, 'visitor', $t['message'], gmdate( 'Y-m-d H:i:s', time() - 600 ) ) );
         if ( $dupe ) {
             return array( 'conversation' => $id, 'message' => nafcorp_ticket_thanks( $t ), 'duplicate' => true );
@@ -298,7 +298,7 @@ if ( ! function_exists( 'nafcorp_ticket_create' ) ) {
             return new WP_Error( 'failed', __( 'Please try again.', 'plug-chatbot' ) );
         }
         $preview = nafcorp_truncate_text( preg_replace( '/\s+/', ' ', $t['message'] ), 250 );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query(
             $wpdb->prepare(
                 'UPDATE %i SET message_count = message_count + 1, visitor_message_count = visitor_message_count + 1, first_question = IF(first_question = %s, %s, first_question), last_message = %s, last_message_at = %s,
@@ -452,7 +452,7 @@ if ( ! function_exists( 'nafcorp_ticket_notify_team' ) ) {
 if ( ! function_exists( 'nafcorp_ticket_message_meta' ) ) {
     function nafcorp_ticket_message_meta( $message_id ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $raw  = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT meta FROM %i WHERE id = %d', nafcorp_table( 'messages' ), absint( $message_id ) ) );
         $meta = json_decode( $raw, true );
         return is_array( $meta ) ? $meta : array();
@@ -604,7 +604,7 @@ if ( ! function_exists( 'nafcorp_tickets_waiting_count' ) ) {
         if ( false !== $cached ) {
             return (int) $cached;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; WordPress has no API for it.
         $count = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM (SELECT id FROM %i WHERE handoff_reason IN (%s, %s) AND status = %s AND waiting_since IS NOT NULL LIMIT 100) t', nafcorp_table( 'conversations' ), 'offline_message', 'call_request', 'open' ) );
         wp_cache_set( 'nafcorp_tickets_waiting', $count, 'nafcorp', 60 );
         return $count;

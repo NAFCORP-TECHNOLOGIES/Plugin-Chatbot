@@ -65,7 +65,7 @@ if ( ! function_exists( 'nafcorp_stock_new_token' ) ) {
     function nafcorp_stock_new_token( $id ) {
         global $wpdb;
         $token = wp_generate_password( 32, false, false );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->update( nafcorp_table( 'stock_alerts' ), array( 'token_hash' => nafcorp_stock_token_hash( $token ) ), array( 'id' => (int) $id ) );
         return $token;
     }
@@ -160,7 +160,7 @@ if ( ! function_exists( 'nafcorp_stock_send_confirm' ) ) {
         $sent = nafcorp_stock_mail( $email, $subject, $lines );
         if ( $sent ) {
             global $wpdb;
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $wpdb->update( nafcorp_table( 'stock_alerts' ), array( 'confirm_sent_at' => current_time( 'mysql', true ) ), array( 'id' => (int) $id ) );
         }
         return $sent;
@@ -196,16 +196,16 @@ if ( ! function_exists( 'nafcorp_stock_request' ) ) {
         }
         $table = nafcorp_table( 'stock_alerts' );
         $now   = current_time( 'mysql', true );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $row = $wpdb->get_row( $wpdb->prepare( 'SELECT id, status, confirm_sent_at FROM %i WHERE product_id = %d AND email = %s LIMIT 1', $table, (int) $item['product']->get_id(), $email ), ARRAY_A );
 
         if ( ! $row ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $open = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM (SELECT 1 FROM %i WHERE status IN (%s, %s) LIMIT %d) t', $table, 'pending', 'waiting', NAFCORP_STOCK_OPEN_MAX ) );
             if ( $open >= NAFCORP_STOCK_OPEN_MAX ) {
                 return new WP_Error( 'limit', __( 'We cannot take more requests right now. Please check back later.', 'plug-chatbot' ) );
             }
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; WordPress has no API for it.
             $wpdb->insert(
                 $table,
                 array(
@@ -227,12 +227,12 @@ if ( ! function_exists( 'nafcorp_stock_request' ) ) {
 
         $id = (int) $row['id'];
         if ( 'sent' === $row['status'] ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $wpdb->update( $table, array( 'status' => 'pending', 'created_at' => $now, 'updated_at' => $now, 'notified_at' => null, 'confirmed_at' => null ), array( 'id' => $id ) );
             nafcorp_stat_bump( 'stock_request' );
             nafcorp_stock_send_confirm( $id, $email, $item );
         } elseif ( 'pending' === $row['status'] && ( empty( $row['confirm_sent_at'] ) || strtotime( $row['confirm_sent_at'] . ' UTC' ) <= time() - HOUR_IN_SECONDS ) ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $wpdb->update( $table, array( 'created_at' => $now, 'updated_at' => $now ), array( 'id' => $id ) );
             nafcorp_stock_send_confirm( $id, $email, $item );
         }
@@ -278,7 +278,7 @@ if ( ! function_exists( 'nafcorp_stock_link_row' ) ) {
         if ( $id <= 0 || '' === $token ) {
             return null;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', nafcorp_table( 'stock_alerts' ), $id ), ARRAY_A );
         if ( ! $row || '' === (string) $row['token_hash'] || ! hash_equals( (string) $row['token_hash'], nafcorp_stock_token_hash( $token ) ) ) {
             return null;
@@ -301,7 +301,7 @@ if ( ! function_exists( 'nafcorp_stock_confirm' ) ) {
             return false;
         }
         $now = current_time( 'mysql', true );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         return (bool) $wpdb->update( nafcorp_table( 'stock_alerts' ), array( 'status' => 'waiting', 'confirmed_at' => $now, 'updated_at' => $now, 'last_checked_at' => null ), array( 'id' => (int) $row['id'], 'status' => 'pending' ) );
     }
 }
@@ -315,7 +315,7 @@ if ( ! function_exists( 'nafcorp_stock_stop' ) ) {
      */
     function nafcorp_stock_stop( $row ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->update( nafcorp_table( 'stock_alerts' ), array( 'status' => 'stopped', 'updated_at' => current_time( 'mysql', true ) ), array( 'id' => (int) $row['id'] ) );
         return true;
     }
@@ -395,16 +395,16 @@ if ( ! function_exists( 'nafcorp_stock_check' ) ) {
         $sent  = 0;
 
         if ( nafcorp_stock_ready() ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $products = $wpdb->get_col( $wpdb->prepare( 'SELECT product_id FROM %i WHERE status = %s GROUP BY product_id ORDER BY MIN(COALESCE(last_checked_at, %s)) ASC LIMIT %d', $table, 'waiting', '1970-01-01 00:00:00', NAFCORP_STOCK_PRODUCTS_PER_RUN ) );
             foreach ( (array) $products as $product_id ) {
                 $item = nafcorp_stock_product( (int) $product_id );
                 if ( ! $item || ! $item['product']->is_in_stock() ) {
-                    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+                    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
                     $wpdb->query( $wpdb->prepare( 'UPDATE %i SET last_checked_at = %s WHERE product_id = %d AND status = %s', $table, $now, (int) $product_id, 'waiting' ) );
                     continue;
                 }
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
                 $rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, email FROM %i WHERE product_id = %d AND status = %s ORDER BY id ASC LIMIT %d', $table, (int) $product_id, 'waiting', NAFCORP_STOCK_EMAILS_PER_PRODUCT ), ARRAY_A );
                 foreach ( (array) $rows as $row ) {
                     if ( nafcorp_stock_send_back( $row, $item ) ) {
@@ -416,11 +416,11 @@ if ( ! function_exists( 'nafcorp_stock_check' ) ) {
 
         // Clean up: sent and stopped after 90 days, waiting after 180 days,
         // unconfirmed after 3 days.
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE status IN (%s, %s) AND updated_at < %s LIMIT 500', $table, 'sent', 'stopped', gmdate( 'Y-m-d H:i:s', time() - 90 * DAY_IN_SECONDS ) ) );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE status = %s AND created_at < %s LIMIT 500', $table, 'waiting', gmdate( 'Y-m-d H:i:s', time() - 180 * DAY_IN_SECONDS ) ) );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE status = %s AND created_at < %s LIMIT 500', $table, 'pending', gmdate( 'Y-m-d H:i:s', time() - 3 * DAY_IN_SECONDS ) ) );
 
         return $sent;
@@ -441,7 +441,7 @@ if ( ! function_exists( 'nafcorp_stock_send_back' ) ) {
         $table = nafcorp_table( 'stock_alerts' );
         $now   = current_time( 'mysql', true );
         // Mark first, so a second run at the same time cannot send it twice.
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $claimed = $wpdb->update( $table, array( 'status' => 'sent', 'notified_at' => $now, 'updated_at' => $now ), array( 'id' => (int) $row['id'], 'status' => 'waiting' ) );
         if ( ! $claimed ) {
             return false;
@@ -521,7 +521,7 @@ if ( ! function_exists( 'nafcorp_stock_list' ) ) {
      */
     function nafcorp_stock_list( $limit = 50 ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, product_id, email, status, created_at FROM %i ORDER BY id DESC LIMIT %d', nafcorp_table( 'stock_alerts' ), max( 1, min( 200, (int) $limit ) ) ), ARRAY_A );
     }
 }
@@ -594,7 +594,7 @@ if ( ! function_exists( 'nafcorp_stock_handle_remove' ) ) {
             wp_die( esc_html__( 'Not allowed.', 'plug-chatbot' ), '', array( 'response' => 403 ) );
         }
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->delete( nafcorp_table( 'stock_alerts' ), array( 'id' => $id ), array( '%d' ) );
         wp_safe_redirect( add_query_arg( array( 'page' => 'nafcorp-ai-intake-settings', 'step' => 'store', 'nafcorp_notice' => 'stock_removed' ), admin_url( 'admin.php' ) ) );
         exit;
@@ -619,7 +619,7 @@ if ( ! function_exists( 'nafcorp_privacy_export_stock' ) ) {
             return array( 'data' => array(), 'done' => true );
         }
         $page = max( 1, (int) $page );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $rows  = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE email = %s ORDER BY id ASC LIMIT 100 OFFSET %d', nafcorp_table( 'stock_alerts' ), $email, ( $page - 1 ) * 100 ), ARRAY_A );
         $items = array();
         foreach ( $rows as $row ) {
@@ -654,7 +654,7 @@ if ( ! function_exists( 'nafcorp_privacy_erase_stock' ) ) {
         $email   = strtolower( sanitize_email( (string) $email_address ) );
         $removed = 0;
         if ( '' !== $email ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $removed = (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE email = %s LIMIT 500', nafcorp_table( 'stock_alerts' ), $email ) );
         }
         return array(

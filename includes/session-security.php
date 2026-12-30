@@ -113,7 +113,7 @@ if ( ! function_exists( 'nafcorp_set_visitor_profile' ) ) {
 if ( ! function_exists( 'nafcorp_debug_log' ) ) {
     function nafcorp_debug_log( $message ) {
         if ( defined( 'NAFCORP_DEBUG' ) && NAFCORP_DEBUG && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
-            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- only when NAFCORP_DEBUG and WP_DEBUG_LOG are on.
             error_log( '[Plug ChatBot ] ' . (string) $message );
         }
     }
@@ -218,7 +218,7 @@ if ( ! function_exists( 'nafcorp_security_event_default_sink' ) ) {
         if ( ! defined( 'NAFCORP_DEBUG' ) || ! NAFCORP_DEBUG ) return;
         $line = wp_json_encode( $entry );
         if ( is_string( $line ) ) {
-            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- security events go to the PHP error log, no personal data.
             error_log( 'NAFCORP_SECURITY_EVENT: ' . $line );
         }
     }

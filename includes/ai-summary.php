@@ -27,7 +27,7 @@ if ( ! function_exists( 'nafcorp_ai_summary_get' ) ) {
         if ( ! $conversation_id ) {
             return null;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $row = $wpdb->get_row( $wpdb->prepare( 'SELECT ai_summary, ai_summary_at FROM %i WHERE id = %d', nafcorp_table( 'conversations' ), $conversation_id ), ARRAY_A );
         if ( ! $row || '' === trim( (string) $row['ai_summary'] ) ) {
             return null;
@@ -56,7 +56,7 @@ if ( ! function_exists( 'nafcorp_ai_summary_write' ) ) {
         if ( is_wp_error( $summary ) ) {
             return $summary;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->update(
             nafcorp_table( 'conversations' ),
             array(

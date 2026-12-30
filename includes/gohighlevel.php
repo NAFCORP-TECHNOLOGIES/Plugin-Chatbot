@@ -257,7 +257,7 @@ if ( ! function_exists( 'nafcorp_ghl_queue' ) ) {
         if ( $lead_id <= 0 || ! nafcorp_ghl_connected() || ! nafcorp_ghl_settings()['sync_leads'] ) {
             return;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query(
             $wpdb->prepare(
                 'INSERT INTO %i (lead_id, status, attempts, error, next_at) VALUES (%d, %s, 0, %s, %s)
@@ -281,7 +281,7 @@ add_action(
         if ( ! nafcorp_ghl_connected() ) {
             return;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $lead_id = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT lead_id FROM %i WHERE id = %d', nafcorp_table( 'conversations' ), absint( $conversation_id ) ) );
         if ( $lead_id > 0 ) {
             nafcorp_ghl_queue( $lead_id );
@@ -300,7 +300,7 @@ if ( ! function_exists( 'nafcorp_ghl_queue_all' ) ) {
         if ( ! nafcorp_ghl_connected() ) {
             return 0;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query(
             $wpdb->prepare(
                 'INSERT INTO %i (lead_id, status, attempts, error, next_at)
@@ -321,7 +321,7 @@ if ( ! function_exists( 'nafcorp_ghl_queue_all' ) ) {
 if ( ! function_exists( 'nafcorp_ghl_retry_failed' ) ) {
     function nafcorp_ghl_retry_failed() {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query( $wpdb->prepare( 'UPDATE %i SET status = %s, attempts = 0, error = %s, next_at = %s WHERE status = %s', nafcorp_table( 'ghl_sync' ), 'queued', '', nafcorp_now(), 'failed' ) );
         nafcorp_ghl_schedule( 5 );
     }
@@ -330,7 +330,7 @@ if ( ! function_exists( 'nafcorp_ghl_retry_failed' ) ) {
 if ( ! function_exists( 'nafcorp_ghl_forget_all' ) ) {
     function nafcorp_ghl_forget_all() {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query( $wpdb->prepare( 'DELETE FROM %i', nafcorp_table( 'ghl_sync' ) ) );
     }
 }
@@ -348,7 +348,7 @@ if ( ! function_exists( 'nafcorp_ghl_forget_leads' ) ) {
             return;
         }
         $placeholders = implode( ',', array_fill( 0, count( $lead_ids ), '%d' ) );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
         $wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE lead_id IN ($placeholders)", array_merge( array( nafcorp_table( 'ghl_sync' ) ), $lead_ids ) ) );
     }
 }
@@ -364,7 +364,7 @@ if ( ! function_exists( 'nafcorp_ghl_privacy_data' ) ) {
      */
     function nafcorp_ghl_privacy_data( $data, $lead ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $row = $wpdb->get_row( $wpdb->prepare( 'SELECT status, synced_at FROM %i WHERE lead_id = %d', nafcorp_table( 'ghl_sync' ), (int) $lead['id'] ), ARRAY_A );
         if ( $row && 'synced' === $row['status'] && ! empty( $row['synced_at'] ) ) {
             $data[] = array(
@@ -388,7 +388,7 @@ if ( ! function_exists( 'nafcorp_ghl_counts' ) ) {
             'queued' => 0,
             'failed' => 0,
         );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $rows = $wpdb->get_results( $wpdb->prepare( 'SELECT status, COUNT(*) AS n FROM %i GROUP BY status', nafcorp_table( 'ghl_sync' ) ), ARRAY_A );
         foreach ( (array) $rows as $row ) {
             if ( isset( $out[ $row['status'] ] ) ) {
@@ -411,7 +411,7 @@ if ( ! function_exists( 'nafcorp_ghl_lead_state' ) ) {
         if ( ! nafcorp_ghl_connected() ) {
             return '';
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $row = $wpdb->get_row( $wpdb->prepare( 'SELECT status, error FROM %i WHERE lead_id = %d', nafcorp_table( 'ghl_sync' ), (int) $lead_id ), ARRAY_A );
         if ( ! $row ) {
             return '<span class="nafcorp-ld-muted">' . esc_html__( 'Not sent', 'plug-chatbot' ) . '</span>';
@@ -531,7 +531,7 @@ if ( ! function_exists( 'nafcorp_ghl_send_lead' ) ) {
         global $wpdb;
         $table   = nafcorp_table( 'ghl_sync' );
         $lead_id = (int) $row['lead_id'];
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $lead = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', nafcorp_table( 'leads' ), $lead_id ), ARRAY_A );
         if ( ! $lead ) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own sync table.
@@ -551,7 +551,7 @@ if ( ! function_exists( 'nafcorp_ghl_send_lead' ) ) {
 
         $note_id = (string) $row['note_id'];
         if ( nafcorp_ghl_settings()['notes'] && (int) $lead['conversation_id'] > 0 && function_exists( 'nafcorp_hubspot_note_body' ) ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $conversation = $wpdb->get_row( $wpdb->prepare( 'SELECT id, status, source_url, created_at, ai_summary FROM %i WHERE id = %d', nafcorp_table( 'conversations' ), (int) $lead['conversation_id'] ), ARRAY_A );
             if ( $conversation ) {
                 $note = nafcorp_ghl_save_note( $contact, $note_id, nafcorp_ghl_plain( nafcorp_hubspot_note_body( $lead, $conversation, (string) $conversation['ai_summary'] ) ) );
@@ -637,7 +637,7 @@ if ( ! function_exists( 'nafcorp_ghl_run' ) ) {
         set_transient( 'nafcorp_ghl_running', 1, 5 * MINUTE_IN_SECONDS );
 
         $table = nafcorp_table( 'ghl_sync' );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE status = %s AND next_at <= %s ORDER BY next_at ASC LIMIT 10', $table, 'queued', nafcorp_now() ), ARRAY_A );
         $done  = 0;
         $pause = 0;
@@ -656,7 +656,7 @@ if ( ! function_exists( 'nafcorp_ghl_run' ) ) {
         delete_transient( 'nafcorp_ghl_running' );
 
         if ( '' === nafcorp_ghl_settings()['problem'] ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $next = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT next_at FROM %i WHERE status = %s ORDER BY next_at ASC LIMIT 1', $table, 'queued' ) );
             if ( '' !== $next ) {
                 nafcorp_ghl_schedule( max( 30, $pause, strtotime( $next . ' UTC' ) - time() ) );

@@ -117,7 +117,7 @@ if ( ! function_exists( 'nafcorp_response_sources' ) ) {
         if ( $ids && function_exists( 'nafcorp_table' ) ) {
             global $wpdb;
             $placeholders = implode( ', ', array_fill( 0, count( $ids ), '%s' ) );
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
             $rows = $wpdb->get_results( $wpdb->prepare( "SELECT file_id, url, title FROM %i WHERE file_id IN ($placeholders) AND url <> '' LIMIT 10", array_merge( array( nafcorp_table( 'kb_items' ) ), $ids ) ), ARRAY_A );
             foreach ( (array) $rows as $row ) {
                 $pages[ (string) $row['file_id'] ] = $row;

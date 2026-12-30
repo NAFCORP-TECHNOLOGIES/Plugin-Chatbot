@@ -188,7 +188,7 @@ if ( ! function_exists( 'nafcorp_notify_lead' ) ) {
         if ( ! nafcorp_notify_on( 'lead' ) ) {
             return;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $lead = $wpdb->get_row( $wpdb->prepare( 'SELECT id, conversation_id, name, email, phone, source_url FROM %i WHERE id = %d', nafcorp_table( 'leads' ), (int) $lead_id ), ARRAY_A );
         if ( ! $lead ) {
             return;
@@ -466,7 +466,7 @@ if ( ! function_exists( 'nafcorp_inbox_waiting_count' ) ) {
         if ( false !== $cached ) {
             return (int) $cached;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; WordPress has no API for it.
         $count = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM (SELECT id FROM %i WHERE waiting_since IS NOT NULL AND status = %s LIMIT 100) t', nafcorp_table( 'conversations' ), 'open' ) );
         wp_cache_set( 'nafcorp_inbox_waiting', $count, 'nafcorp', 30 );
         return $count;
@@ -481,7 +481,7 @@ if ( ! function_exists( 'nafcorp_inbox_waiting_latest' ) ) {
      */
     function nafcorp_inbox_waiting_latest() {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $row = $wpdb->get_row( $wpdb->prepare( 'SELECT id, waiting_since, visitor_name, visitor_email, visitor_phone, channel FROM %i WHERE waiting_since IS NOT NULL AND status = %s ORDER BY waiting_since DESC LIMIT 1', nafcorp_table( 'conversations' ), 'open' ), ARRAY_A );
         if ( ! $row ) {
             return null;

@@ -325,10 +325,10 @@ add_action(
         $table = nafcorp_table( 'trash' );
         for ( $i = 0; $i < 50; $i++ ) {
             if ( isset( nafcorp_trash_kinds()[ $kind ] ) ) {
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
                 $done = (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE kind = %s LIMIT 200', $table, $kind ) );
             } else {
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
                 $done = (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i LIMIT 200', $table ) );
             }
             if ( $done < 200 ) {

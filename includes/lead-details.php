@@ -262,7 +262,7 @@ if ( ! function_exists( 'nafcorp_run_lead_details' ) ) {
         set_transient( $lock, 1, MINUTE_IN_SECONDS );
 
         $leads = nafcorp_table( 'leads' );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $lead = $wpdb->get_row( $wpdb->prepare( 'SELECT id, conversation_id, budget, timeline, timeline_bucket, need, details_through_id, details_runs FROM %i WHERE id = %d', $leads, $lead_id ), ARRAY_A );
 
         $ready = $lead
@@ -275,7 +275,7 @@ if ( ! function_exists( 'nafcorp_run_lead_details' ) ) {
             return false;
         }
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, sender, body FROM %i WHERE conversation_id = %d AND sender IN (%s, %s) ORDER BY id DESC LIMIT 12', nafcorp_table( 'messages' ), (int) $lead['conversation_id'], 'visitor', 'ai' ), ARRAY_A );
         $rows    = array_reverse( (array) $rows );
         $last_id = 0;
@@ -318,7 +318,7 @@ if ( ! function_exists( 'nafcorp_lead_details_new_messages' ) ) {
      */
     function nafcorp_lead_details_new_messages( $lead ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM (SELECT id FROM %i WHERE conversation_id = %d AND sender = %s AND id > %d LIMIT 2) t', nafcorp_table( 'messages' ), (int) $lead['conversation_id'], 'visitor', (int) $lead['details_through_id'] ) );
     }
 }
@@ -343,7 +343,7 @@ if ( ! function_exists( 'nafcorp_queue_lead_details' ) ) {
             return false;
         }
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $lead = $wpdb->get_row( $wpdb->prepare( 'SELECT id, conversation_id, details_through_id, details_runs FROM %i WHERE conversation_id = %d LIMIT 1', nafcorp_table( 'leads' ), $conversation_id ), ARRAY_A );
         if ( ! $lead || (int) $lead['details_runs'] >= NAFCORP_LEAD_DETAILS_MAX_RUNS || nafcorp_lead_details_new_messages( $lead ) < 2 ) {
             return false;

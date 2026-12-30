@@ -100,7 +100,7 @@ if ( ! function_exists( 'nafcorp_inbox_count' ) ) {
     function nafcorp_inbox_count( $view ) {
         global $wpdb;
         list( $where, $values ) = nafcorp_inbox_where( $view );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
         return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE {$where}", array_merge( array( nafcorp_table( 'conversations' ) ), $values ) ) );
     }
 }
@@ -111,7 +111,7 @@ if ( ! function_exists( 'nafcorp_inbox_latest_activity' ) ) {
      */
     function nafcorp_inbox_latest_activity() {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         return (string) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(last_message_at) FROM %i', nafcorp_table( 'conversations' ) ) );
     }
 }
@@ -324,7 +324,7 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
         $conversation = $current > 0 ? nafcorp_inbox_get( $current ) : null;
         $messages     = array();
         if ( $conversation ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, sender, user_id, body, flag, created_at FROM %i WHERE conversation_id = %d ORDER BY id DESC LIMIT 300', nafcorp_table( 'messages' ), $current ), ARRAY_A );
             foreach ( array_reverse( $rows ) as $row ) {
                 $messages[] = nafcorp_inbox_message_view( $row, $conversation );
@@ -360,7 +360,7 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
         if ( $items && $tag_map ) {
             $ids          = array_map( 'intval', wp_list_pluck( $items, 'id' ) );
             $placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
             $links = (array) $wpdb->get_results( $wpdb->prepare( "SELECT conversation_id, tag_id FROM %i WHERE conversation_id IN ($placeholders)", array_merge( array( nafcorp_table( 'conversation_tags' ) ), $ids ) ), ARRAY_A );
             foreach ( $links as $link ) {
                 $list_tags[ (int) $link['conversation_id'] ][] = (int) $link['tag_id'];
@@ -733,7 +733,7 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
         $notes   = nafcorp_inbox_notes( $conv_id );
         $lead    = null;
         if ( (int) $conversation['lead_id'] > 0 ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $lead = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', nafcorp_table( 'leads' ), (int) $conversation['lead_id'] ), ARRAY_A );
         }
         $key     = (string) $conversation['visitor_key'];
@@ -744,7 +744,7 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
         // Earlier chats from the same browser or email.
         $past = array();
         if ( '' !== $key || '' !== (string) $conversation['visitor_email'] ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $past = (array) $wpdb->get_results(
                 $wpdb->prepare(
                     'SELECT id, first_question, last_message_at, status FROM %i WHERE id <> %d AND message_count > 0 AND ( ( visitor_key <> %s AND visitor_key = %s ) OR ( visitor_email <> %s AND visitor_email = %s ) ) ORDER BY last_message_at DESC LIMIT 5',

@@ -145,7 +145,7 @@ if ( ! function_exists( 'nafcorp_appt_waiting_count' ) ) {
         global $wpdb;
         static $count = null;
         if ( null === $count ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $count = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE status = %s AND starts_at > %s', nafcorp_table( 'appointments' ), 'pending', gmdate( 'Y-m-d H:i:s' ) ) );
         }
         return $count;
@@ -917,7 +917,7 @@ add_action(
             nafcorp_appt_page_return( 'error' );
         }
         $note = nafcorp_appt_clean_text( isset( $_POST['team_note'] ) ? sanitize_textarea_field( wp_unslash( $_POST['team_note'] ) ) : '', 1000 );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->update( nafcorp_table( 'appointments' ), array( 'team_note' => $note, 'updated_at' => gmdate( 'Y-m-d H:i:s' ) ), array( 'id' => $id ), array( '%s', '%s' ), array( '%d' ) );
         nafcorp_appt_page_return( 'appt_noted' );
     }
@@ -934,7 +934,7 @@ add_action(
             nafcorp_appt_page_return( 'error' );
         }
         $row = nafcorp_appt_get( $id );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->delete( nafcorp_table( 'appointments' ), array( 'id' => $id ), array( '%d' ) );
         do_action( 'nafcorp_appointment_deleted', $id, $row );
         nafcorp_appt_page_return( 'appt_deleted', array( 'appointment' => null ) );
@@ -988,7 +988,7 @@ add_action(
         }
         $note = nafcorp_appt_clean_text( $in['team_note'], 1000 );
         if ( '' !== $note ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $wpdb->update( nafcorp_table( 'appointments' ), array( 'team_note' => $note ), array( 'id' => (int) $result ), array( '%s' ), array( '%d' ) );
         }
         // Show it in Upcoming (or Past when it was added for an earlier day).
@@ -1049,7 +1049,7 @@ add_action(
         $f                          = nafcorp_appt_page_filters( nafcorp_post_return_args( nafcorp_appt_page_fields() ) );
         list( $base, $base_values ) = nafcorp_appt_page_where( $f );
         list( $tw, $tv, $order )    = nafcorp_appt_page_tab_sql( $f['tab'], time() );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
         $rows     = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE {$base} AND {$tw} ORDER BY {$order} LIMIT %d", array_merge( array( nafcorp_table( 'appointments' ) ), $base_values, $tv, array( 5000 ) ) ), ARRAY_A );
         $statuses = nafcorp_appt_statuses();
         $bots     = nafcorp_appt_page_bots();
@@ -1091,7 +1091,7 @@ add_action(
             }
             fputcsv( $out, array_map( 'nafcorp_app_csv_cell', $cells ) );
         }
-        fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+        fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- closes the php://output stream opened above for the download.
         exit;
     }
 );

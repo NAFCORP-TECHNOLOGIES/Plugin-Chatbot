@@ -21,7 +21,7 @@ if ( ! function_exists( 'nafcorp_kb_connection_error_notice' ) ) {
             return;
         }
 
-        $page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only page and filter values.
         if ( 0 !== strpos( $page, 'nafcorp-ai-intake' ) ) {
             return;
         }

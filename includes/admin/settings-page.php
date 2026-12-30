@@ -601,7 +601,7 @@ if ( ! function_exists( 'nafcorp_admin_render_chat_logs' ) ) {
         $view_id    = isset( $_GET['view_log'] ) ? absint( wp_unslash( $_GET['view_log'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only record selection.
         $page_num   = isset( $_GET['chatlogs_page'] ) ? max( 1, absint( wp_unslash( $_GET['chatlogs_page'] ) ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only pagination.
         $table_name = $wpdb->prefix . 'nafcorp_chat_logs';
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $table_ok   = $table_name === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table_name ) ) );
 
         nafcorp_admin_page_header( __( 'Customer conversations', 'plug-chatbot' ), __( 'Understand what visitors need', 'plug-chatbot' ), __( 'Review completed conversations, spot common questions, and send useful copies to the people responsible for customer follow-up.', 'plug-chatbot' ) );
@@ -697,7 +697,7 @@ if ( ! function_exists( 'nafcorp_admin_render_chat_logs' ) ) {
                 <div class="nafcorp-empty-state"><span class="dashicons dashicons-warning" aria-hidden="true"></span><h2><?php esc_html_e( 'Conversation storage is not ready', 'plug-chatbot' ); ?></h2><p><?php esc_html_e( 'Deactivate and reactivate the plugin once to create the required WordPress database table, then return to this page.', 'plug-chatbot' ); ?></p></div>
             <?php elseif ( $view_id > 0 ) : ?>
                 <?php
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
                 $row = $wpdb->get_row( $wpdb->prepare( 'SELECT id, created_at, user_id, visitor_email, transcript FROM %i WHERE id = %d', $table_name, $view_id ), ARRAY_A );
                 $back_url = add_query_arg( array( 'page' => 'nafcorp-ai-intake-chatlogs', 'chatlogs_tab' => 'logs' ), admin_url( 'admin.php' ) );
                 ?>
@@ -744,9 +744,9 @@ if ( ! function_exists( 'nafcorp_admin_render_chat_logs' ) ) {
                 <?php
                 $per_page = 20;
                 $offset   = ( $page_num - 1 ) * $per_page;
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
                 $total = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table_name ) );
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
                 $rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, created_at, user_id, visitor_email FROM %i ORDER BY id DESC LIMIT %d OFFSET %d', $table_name, $per_page, $offset ), ARRAY_A );
                 ?>
                 <?php if ( empty( $rows ) ) : ?>

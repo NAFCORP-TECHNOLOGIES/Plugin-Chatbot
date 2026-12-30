@@ -1119,14 +1119,14 @@ if ( ! function_exists( 'nafcorp_update_lead_score' ) ) {
             return;
         }
         $leads = nafcorp_table( 'leads' );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $lead = $wpdb->get_row( $wpdb->prepare( 'SELECT id, conversation_id, name, email, phone, budget, timeline_bucket, need FROM %i WHERE id = %d', $leads, $lead_id ), ARRAY_A );
         if ( ! $lead ) {
             return;
         }
         $topics = array();
         if ( (int) $lead['conversation_id'] > 0 ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $messages = $wpdb->get_col( $wpdb->prepare( 'SELECT body FROM %i WHERE conversation_id = %d AND sender = %s ORDER BY id ASC LIMIT 30', nafcorp_table( 'messages' ), (int) $lead['conversation_id'], 'visitor' ) );
             foreach ( (array) $messages as $text ) {
                 $topic = nafcorp_dash_topic_of( $text );

@@ -623,7 +623,7 @@ if ( ! function_exists( 'nafcorp_appt_send_reminders' ) ) {
                 break;
             }
             $place = implode( ', ', array_fill( 0, count( $tids ), '%s' ) );
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $ids = $wpdb->get_col(
                 // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- one %s per chatbot id.
                 $wpdb->prepare(
@@ -633,7 +633,7 @@ if ( ! function_exists( 'nafcorp_appt_send_reminders' ) ) {
             );
             foreach ( (array) $ids as $id ) {
                 --$budget;
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
                 $claimed = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET reminder_sent_at = %s WHERE id = %d AND reminder_sent_at IS NULL', $table, gmdate( 'Y-m-d H:i:s', $now ), (int) $id ) );
                 if ( ! $claimed ) {
                     continue;

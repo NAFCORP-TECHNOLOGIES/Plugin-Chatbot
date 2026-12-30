@@ -519,7 +519,7 @@ if ( ! function_exists( 'nafcorp_kb_sync_run' ) ) {
             // (Removing uses the item's own library, so it never waits for this.)
             $row_lib = 'remove' !== $row['status'] && function_exists( 'nafcorp_kb_item_library' ) ? nafcorp_kb_item_library( $row, $lib ) : $lib;
             if ( is_wp_error( $row_lib ) ) {
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
                 $wpdb->update( $t, array( 'status' => 'failed', 'error' => nafcorp_cut( $row_lib->get_error_message(), 255 ), 'updated_at' => nafcorp_now() ), array( 'id' => (int) $row['id'] ) );
                 $done++;
                 continue;
@@ -675,7 +675,7 @@ if ( ! function_exists( 'nafcorp_kb_items_page' ) ) {
         }
         $per   = 20;
         $total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE {$where}", array_merge( array( $t ), $args ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where is built from fixed strings above.
-        $items = $wpdb->get_results( $wpdb->prepare( "SELECT id, post_id, url, title, status, error, chars, synced_at, excluded, (custom_body IS NOT NULL AND custom_body <> '') AS edited FROM %i WHERE {$where} ORDER BY title ASC, id ASC LIMIT %d OFFSET %d", array_merge( array( $t ), $args, array( $per, ( max( 1, (int) $page ) - 1 ) * $per ) ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $items = $wpdb->get_results( $wpdb->prepare( "SELECT id, post_id, url, title, status, error, chars, synced_at, excluded, (custom_body IS NOT NULL AND custom_body <> '') AS edited FROM %i WHERE {$where} ORDER BY title ASC, id ASC LIMIT %d OFFSET %d", array_merge( array( $t ), $args, array( $per, ( max( 1, (int) $page ) - 1 ) * $per ) ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
         return array( 'items' => $items, 'total' => $total, 'per' => $per );
     }
 }

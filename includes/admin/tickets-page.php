@@ -129,8 +129,8 @@ if ( ! function_exists( 'nafcorp_app_render_tickets' ) ) {
         }
         $slug     = 'nafcorp-ai-intake-tickets';
         $f        = nafcorp_tickets_filters( nafcorp_get_fields( nafcorp_tickets_fields() ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- filters for display.
-        $page     = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $open_id  = isset( $_GET['ticket'] ) ? absint( $_GET['ticket'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $page     = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only page and filter values.
+        $open_id  = isset( $_GET['ticket'] ) ? absint( $_GET['ticket'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only page and filter values.
         $table    = nafcorp_table( 'conversations' );
         $per_page = 30;
 
@@ -151,7 +151,7 @@ if ( ! function_exists( 'nafcorp_app_render_tickets' ) ) {
         $ids   = array_filter( array_map( 'intval', wp_list_pluck( $tickets, 'ticket_message_id' ) ) );
         if ( $ids ) {
             $marks = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
-            foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, body, meta FROM %i WHERE id IN ({$marks})", array_merge( array( nafcorp_table( 'messages' ) ), $ids ) ), ARRAY_A ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+            foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, body, meta FROM %i WHERE id IN ({$marks})", array_merge( array( nafcorp_table( 'messages' ) ), $ids ) ), ARRAY_A ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
                 $first[ (int) $row['id'] ] = $row;
             }
         }
@@ -310,7 +310,7 @@ if ( ! function_exists( 'nafcorp_tickets_render_detail' ) ) {
         $labels     = nafcorp_tickets_delivery_labels();
         $name       = '' !== $t['visitor_name'] ? $t['visitor_name'] : __( 'Visitor', 'plug-chatbot' );
         $post       = admin_url( 'admin-post.php' );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $thread = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, sender, user_id, body, meta, created_at FROM %i WHERE conversation_id = %d AND id >= %d AND flag <> %s ORDER BY id ASC LIMIT 100', nafcorp_table( 'messages' ), $id, (int) $t['ticket_message_id'], 'team_only' ), ARRAY_A );
         $ticket_msg = null;
         foreach ( $thread as $i => $m ) {
@@ -320,7 +320,7 @@ if ( ! function_exists( 'nafcorp_tickets_render_detail' ) ) {
             }
         }
         // The chat before the ticket (the AI chat, an earlier form), newest 30.
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $earlier = array_reverse( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, sender, user_id, body, created_at FROM %i WHERE conversation_id = %d AND id < %d AND flag <> %s ORDER BY id DESC LIMIT 30', nafcorp_table( 'messages' ), $id, (int) $t['ticket_message_id'], 'team_only' ), ARRAY_A ) );
         $meta    = $ticket_msg ? (array) json_decode( (string) $ticket_msg['meta'], true ) : array();
         $who     = array(
@@ -566,7 +566,7 @@ add_action(
         check_admin_referer( 'nafcorp_ticket_resend' );
         $id  = nafcorp_tickets_post_id();
         $mid = isset( $_POST['message_id'] ) ? absint( $_POST['message_id'] ) : 0;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $ok = $id && $mid && (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE id = %d AND conversation_id = %d AND sender = %s', nafcorp_table( 'messages' ), $mid, $id, 'agent' ) );
         if ( ! $ok ) {
             nafcorp_tickets_return( 'error' );

@@ -136,17 +136,17 @@ if ( ! function_exists( 'nafcorp_chat_list_open' ) ) {
         global $wpdb;
         $conversation_id = absint( $conversation_id );
         $table           = nafcorp_table( 'conversations' );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $conversation = $wpdb->get_row( $wpdb->prepare( 'SELECT id, status FROM %i WHERE id = %d AND channel = %s', $table, $conversation_id, 'website' ), ARRAY_A );
         if ( ! $conversation ) {
             return null;
         }
         if ( 'open' !== $conversation['status'] ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $wpdb->update( $table, array( 'status' => 'open', 'closed_at' => null ), array( 'id' => $conversation_id ), array( '%s', '%s' ), array( '%d' ) );
         }
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $rows = array_reverse( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, sender, user_id, body FROM %i WHERE conversation_id = %d AND sender IN (%s, %s, %s) AND flag <> %s ORDER BY id DESC LIMIT 100', nafcorp_table( 'messages' ), $conversation_id, 'visitor', 'ai', 'agent', 'team_only' ), ARRAY_A ) );
 
         $messages = array();

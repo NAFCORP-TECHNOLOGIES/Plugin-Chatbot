@@ -487,7 +487,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
                 $table = $wpdb->prefix . 'nafcorp_chat_logs';
 
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
                 if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) {
                     $remote_ip = nafcorp_get_valid_remote_ip();
 
@@ -767,7 +767,7 @@ if ( ! defined( 'ABSPATH' ) ) {
             return new WP_Error( 'nafcorp_upload_too_large', __( 'File is too large. Maximum allowed size is 10 MB.', 'plug-chatbot' ) );
         }
 
-        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- reads the checked upload (is_uploaded_file, type and size) to send it to the AI service; it is never saved.
         $content = file_get_contents( $tmp_name );
         if ( false === $content || '' === $content ) {
             return new WP_Error( 'nafcorp_upload_read_failed', __( 'Failed to read uploaded file.', 'plug-chatbot' ) );
@@ -1791,7 +1791,7 @@ if ( ! function_exists( 'nafcorp_transcript_saved_messages' ) ) {
             return array();
         }
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $rows  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT sender, user_id, body FROM %i WHERE conversation_id = %d AND sender IN ('visitor','ai','agent') ORDER BY id ASC LIMIT 500", nafcorp_table( 'messages' ), $id ), ARRAY_A );
         $roles = array( 'visitor' => 'user', 'ai' => 'assistant', 'agent' => 'agent' );
         $out   = array();
@@ -1824,7 +1824,7 @@ if ( ! function_exists( 'nafcorp_transcript_names' ) ) {
             $id = (int) nafcorp_current_conversation_id( false );
             if ( $id > 0 ) {
                 global $wpdb;
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
                 $visitor = trim( (string) $wpdb->get_var( $wpdb->prepare( 'SELECT visitor_name FROM %i WHERE id = %d', nafcorp_table( 'conversations' ), $id ) ) );
             }
         }

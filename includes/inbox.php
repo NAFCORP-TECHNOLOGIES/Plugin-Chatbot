@@ -85,7 +85,7 @@ if ( ! function_exists( 'nafcorp_inbox_team_members' ) ) {
 if ( ! function_exists( 'nafcorp_inbox_get' ) ) {
     function nafcorp_inbox_get( $id ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', nafcorp_table( 'conversations' ), absint( $id ) ), ARRAY_A );
         return $row ? $row : null;
     }
@@ -119,7 +119,7 @@ if ( ! function_exists( 'nafcorp_inbox_update' ) ) {
         }
         $values[] = absint( $id );
         $sql      = 'UPDATE %i SET ' . implode( ', ', $sets ) . ' WHERE id = %d';
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
         return false !== $wpdb->query( $wpdb->prepare( $sql, array_merge( array( nafcorp_table( 'conversations' ) ), $values ) ) );
     }
 }
@@ -154,7 +154,7 @@ if ( ! function_exists( 'nafcorp_inbox_add_message' ) ) {
         }
         $message_id = (int) $wpdb->insert_id;
         $preview    = nafcorp_truncate_text( preg_replace( '/\s+/', ' ', $body ), 250 );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query(
             $wpdb->prepare(
                 'UPDATE %i SET message_count = message_count + 1, agent_message_count = agent_message_count + %d, last_message = %s, last_message_at = %s WHERE id = %d',
@@ -417,7 +417,7 @@ if ( ! function_exists( 'nafcorp_inbox_messages_after' ) ) {
      */
     function nafcorp_inbox_messages_after( $id, $after_id = 0, $limit = 100 ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $rows = $wpdb->get_results(
             $wpdb->prepare(
                 'SELECT id, sender, user_id, body, flag, created_at FROM %i WHERE conversation_id = %d AND id > %d ORDER BY id ASC LIMIT %d',
@@ -435,7 +435,7 @@ if ( ! function_exists( 'nafcorp_inbox_messages_after' ) ) {
 if ( ! function_exists( 'nafcorp_inbox_mark_seen' ) ) {
     function nafcorp_inbox_mark_seen( $id ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $max = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(id) FROM %i WHERE conversation_id = %d', nafcorp_table( 'messages' ), absint( $id ) ) );
         return nafcorp_inbox_update( $id, array( 'team_seen_id' => $max ) );
     }
@@ -478,7 +478,7 @@ if ( ! function_exists( 'nafcorp_inbox_add_note' ) ) {
 if ( ! function_exists( 'nafcorp_inbox_notes' ) ) {
     function nafcorp_inbox_notes( $id ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, user_id, body, created_at, updated_at FROM %i WHERE conversation_id = %d ORDER BY id DESC LIMIT 100', nafcorp_table( 'notes' ), absint( $id ) ), ARRAY_A );
     }
 }
@@ -498,7 +498,7 @@ if ( ! function_exists( 'nafcorp_inbox_tags' ) ) {
      */
     function nafcorp_inbox_tags() {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, name, color FROM %i ORDER BY name ASC LIMIT 50', nafcorp_table( 'tags' ) ), ARRAY_A );
     }
 }
@@ -521,12 +521,12 @@ if ( ! function_exists( 'nafcorp_inbox_create_tag' ) ) {
             $color = 'blue';
         }
         $table = nafcorp_table( 'tags' );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $existing = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE LOWER(name) = LOWER(%s) LIMIT 1', $table, $name ) );
         if ( $existing > 0 ) {
             return $existing;
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         if ( (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) ) >= 50 ) {
             return new WP_Error( 'limit', __( 'You can have up to 50 tags.', 'plug-chatbot' ) );
         }
@@ -546,7 +546,7 @@ if ( ! function_exists( 'nafcorp_inbox_delete_tag' ) ) {
 if ( ! function_exists( 'nafcorp_inbox_conversation_tag_ids' ) ) {
     function nafcorp_inbox_conversation_tag_ids( $id ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT tag_id FROM %i WHERE conversation_id = %d LIMIT 10', nafcorp_table( 'conversation_tags' ), absint( $id ) ) ) );
     }
 }
@@ -576,7 +576,7 @@ if ( ! function_exists( 'nafcorp_inbox_set_conversation_tags' ) ) {
 if ( ! function_exists( 'nafcorp_inbox_saved_replies' ) ) {
     function nafcorp_inbox_saved_replies() {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, title, body FROM %i ORDER BY title ASC LIMIT 200', nafcorp_table( 'saved_replies' ) ), ARRAY_A );
     }
 }
@@ -603,7 +603,7 @@ if ( ! function_exists( 'nafcorp_inbox_save_reply' ) ) {
             $done = $wpdb->update( $table, array( 'title' => $title, 'body' => $body, 'updated_at' => $now ), array( 'id' => absint( $reply_id ) ), array( '%s', '%s', '%s' ), array( '%d' ) );
             return false === $done ? new WP_Error( 'failed', __( 'Could not save.', 'plug-chatbot' ) ) : absint( $reply_id );
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         if ( (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) ) >= 200 ) {
             return new WP_Error( 'limit', __( 'You can have up to 200 saved replies.', 'plug-chatbot' ) );
         }
@@ -644,7 +644,7 @@ if ( ! function_exists( 'nafcorp_inbox_visitor_waiting' ) ) {
      */
     function nafcorp_inbox_visitor_waiting( $id ) {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $wpdb->query( $wpdb->prepare( 'UPDATE %i SET waiting_since = %s WHERE id = %d AND waiting_since IS NULL', nafcorp_table( 'conversations' ), nafcorp_now(), absint( $id ) ) );
     }
 }
@@ -661,7 +661,7 @@ add_action(
         }
         $placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
         foreach ( array( 'notes', 'conversation_tags' ) as $name ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
             $wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE conversation_id IN ($placeholders)", array_merge( array( nafcorp_table( $name ) ), $ids ) ) );
         }
     }
@@ -796,7 +796,7 @@ if ( ! function_exists( 'nafcorp_handoff_reason_for' ) ) {
         if ( 'topic' === nafcorp_state_get( 'person_offer_reason', '' ) ) {
             return 'topic';
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $unanswered = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE conversation_id = %d AND flag = %s LIMIT 1', nafcorp_table( 'messages' ), (int) ( $conversation['id'] ?? 0 ), 'unanswered' ) );
         return $unanswered ? 'low_confidence' : 'asked';
     }
@@ -893,7 +893,7 @@ if ( ! function_exists( 'nafcorp_inbox_update_tag' ) ) {
             $color = 'blue';
         }
         $table = nafcorp_table( 'tags' );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $taken = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE LOWER(name) = LOWER(%s) AND id <> %d LIMIT 1', $table, $name, $tag_id ) );
         if ( $taken > 0 ) {
             return new WP_Error( 'taken', __( 'There is already a tag with that name.', 'plug-chatbot' ) );
@@ -911,7 +911,7 @@ if ( ! function_exists( 'nafcorp_inbox_tag_usage' ) ) {
      */
     function nafcorp_inbox_tag_usage() {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT tag_id, COUNT(*) AS n FROM %i GROUP BY tag_id LIMIT 50', nafcorp_table( 'conversation_tags' ) ), ARRAY_A );
         $out  = array();
         foreach ( $rows as $row ) {
@@ -943,7 +943,7 @@ if ( ! function_exists( 'nafcorp_inbox_summary_transcript' ) ) {
         if ( ! $conversation ) {
             return '';
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $rows   = array_reverse( (array) $wpdb->get_results( $wpdb->prepare( "SELECT sender, body FROM %i WHERE conversation_id = %d AND sender <> 'system' ORDER BY id DESC LIMIT 80", nafcorp_table( 'messages' ), absint( $id ) ), ARRAY_A ) );
         $labels = array(
             'visitor' => 'Visitor',

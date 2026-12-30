@@ -50,7 +50,7 @@ if ( ! function_exists( 'nafcorp_leads_channel_map' ) ) {
         $map = array();
         foreach ( array_chunk( $ids, 500 ) as $chunk ) {
             $marks = implode( ',', array_fill( 0, count( $chunk ), '%d' ) );
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
             $rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, channel FROM %i WHERE id IN ({$marks})", array_merge( array( nafcorp_table( 'conversations' ) ), $chunk ) ), ARRAY_A );
             foreach ( $rows as $row ) {
                 $map[ (int) $row['id'] ] = '' === (string) $row['channel'] ? 'website' : (string) $row['channel'];
@@ -1014,7 +1014,7 @@ if ( ! function_exists( 'nafcorp_leads_set_status' ) ) {
         $changed = 0;
         foreach ( $ids as $id ) {
             if ( 'auto' === $status ) {
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
                 $lead = $wpdb->get_row( $wpdb->prepare( 'SELECT name, email, phone FROM %i WHERE id = %d', $table, $id ), ARRAY_A );
                 if ( ! $lead ) {
                     continue;
@@ -1109,7 +1109,7 @@ if ( ! function_exists( 'nafcorp_app_handle_lead_summary' ) ) {
         check_admin_referer( 'nafcorp_app_lead_summary' );
 
         $lead_id = isset( $_POST['lead_id'] ) ? absint( $_POST['lead_id'] ) : 0;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $conv   = $lead_id ? (int) $wpdb->get_var( $wpdb->prepare( 'SELECT conversation_id FROM %i WHERE id = %d', nafcorp_table( 'leads' ), $lead_id ) ) : 0;
         $notice = $conv ? nafcorp_ai_summary_notice_for( nafcorp_ai_summary_write( $conv ) ) : 'error';
 
@@ -1204,7 +1204,7 @@ if ( ! function_exists( 'nafcorp_app_handle_lead_forget' ) ) {
         check_admin_referer( 'nafcorp_app_lead_forget' );
 
         $lead_id = isset( $_POST['lead_id'] ) ? absint( $_POST['lead_id'] ) : 0;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $key    = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT c.visitor_key FROM %i l INNER JOIN %i c ON c.id = l.conversation_id WHERE l.id = %d', nafcorp_table( 'leads' ), nafcorp_table( 'conversations' ), $lead_id ) );
         $notice = 'error';
         if ( '' !== $key && function_exists( 'nafcorp_memory_forget' ) ) {
@@ -1311,7 +1311,7 @@ if ( ! function_exists( 'nafcorp_leads_send_csv' ) ) {
                 )
             );
         }
-        fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+        fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- closes the php://output stream opened above for the download.
         exit;
     }
 }

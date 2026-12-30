@@ -736,7 +736,7 @@ if ( ! function_exists( 'nafcorp_meta_webhook_receive' ) ) {
         $seen  = array();
         foreach ( nafcorp_meta_parse( $data ) as $item ) {
             // The unique key (channel, external_id) drops a message Meta sends twice.
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $added += (int) $wpdb->query(
                 $wpdb->prepare(
                     'INSERT IGNORE INTO %i (channel, contact, name, body, kind, external_id, status, created_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)',
@@ -900,7 +900,7 @@ if ( ! function_exists( 'nafcorp_meta_counts' ) ) {
         $placeholders = implode( ',', array_fill( 0, count( $channels ), '%s' ) );
         $out          = array( 'done' => 0, 'queued' => 0, 'failed' => 0 );
         // Bounded: the table keeps 7 days at most.
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
         $rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT status, COUNT(*) AS n FROM %i WHERE channel IN ($placeholders) GROUP BY status", array_merge( array( nafcorp_table( 'channel_queue' ) ), $channels ) ), ARRAY_A );
         foreach ( $rows as $row ) {
             if ( isset( $out[ $row['status'] ] ) ) {
@@ -922,7 +922,7 @@ if ( ! function_exists( 'nafcorp_meta_recent_errors' ) ) {
         global $wpdb;
         $channels     = 'wa' === $part ? array( 'whatsapp' ) : array( 'messenger', 'instagram' );
         $placeholders = implode( ',', array_fill( 0, count( $channels ), '%s' ) );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
         return (array) $wpdb->get_results( $wpdb->prepare( "SELECT channel, error, created_at FROM %i WHERE status = 'failed' AND channel IN ($placeholders) ORDER BY id DESC LIMIT 5", array_merge( array( nafcorp_table( 'channel_queue' ) ), $channels ) ), ARRAY_A );
     }
 }
