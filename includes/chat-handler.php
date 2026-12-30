@@ -643,8 +643,9 @@ if ( ! defined( 'ABSPATH' ) ) {
                 wp_send_json_error(
                     array(
                         'error' => current_user_can( 'manage_options' ) && '' !== $err_msg
-                            ? 'Knowledge Base connection error: ' . $err_msg
-                            : 'The Knowledge Base connection is no longer valid. Please ask the site administrator to reconnect it.',
+                            /* translators: %s: error from the AI service. */
+                            ? sprintf( __( 'Knowledge connection error: %s', 'plug-chatbot' ), $err_msg )
+                            : __( 'The chatbot cannot reach its knowledge right now. Please ask the site owner to reconnect it in Plug ChatBot → AI Builder → Knowledge.', 'plug-chatbot' ),
                     ),
                     502
                 );
