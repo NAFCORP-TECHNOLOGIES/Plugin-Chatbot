@@ -396,8 +396,13 @@ if ( ! function_exists( 'nafcorp_appt_email_visitor' ) ) {
             $lines[] = '';
             /* translators: %s: link. */
             $lines[] = sprintf( __( 'Need to change or cancel? %s', 'plug-chatbot' ), nafcorp_appt_manage_url( $row ) );
-            /* translators: %d: hours. */
-            $lines[] = sprintf( _n( 'Changes online are possible until %d hour before the appointment.', 'Changes online are possible until %d hours before the appointment.', (int) $a['min_notice_hours'], 'plug-chatbot' ), (int) $a['min_notice_hours'] );
+            $notice_hours = (int) $a['min_notice_hours'];
+            if ( $notice_hours <= 0 ) {
+                $lines[] = __( 'Changes online are possible until the appointment starts.', 'plug-chatbot' );
+            } else {
+                /* translators: %d: hours. */
+                $lines[] = sprintf( _n( 'Changes online are possible until %d hour before the appointment.', 'Changes online are possible until %d hours before the appointment.', $notice_hours, 'plug-chatbot' ), $notice_hours );
+            }
         }
         $lines[] = '';
         $lines[] = $business;
