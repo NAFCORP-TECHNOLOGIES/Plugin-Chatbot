@@ -559,8 +559,7 @@ if ( ! function_exists( 'nafcorp_ticket_ajax_create' ) ) {
         }
         $in = array_merge(
             array( 'kind' => 'message' ),
-            nafcorp_request_fields(
-                $_POST,
+            nafcorp_post_fields(
                 array(
                     'kind'      => 'key',
                     'name'      => 'text',

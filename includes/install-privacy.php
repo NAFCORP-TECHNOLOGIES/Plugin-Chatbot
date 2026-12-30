@@ -64,12 +64,8 @@ if ( ! function_exists( 'nafcorp_ai_intake_activate' ) ) {
 
         update_option( 'nafcorp_ai_intake_version', NAFCORP_AI_INTAKE_VERSION, false );
 
-        // Create audio directory
-        $upload_dir = wp_upload_dir();
-        $audio_dir  = $upload_dir['basedir'] . '/nafcorp-ai/';
-        if ( ! file_exists( $audio_dir ) ) {
-            wp_mkdir_p( $audio_dir );
-        }
+        // Voice replies are sent as data in the chat, so no uploads folder is
+        // created. Uninstall still removes the folder older versions made.
 
         // Schedule cleanup for old audio files
         if ( ! wp_next_scheduled( 'nafcorp_cleanup_audio_files' ) ) {

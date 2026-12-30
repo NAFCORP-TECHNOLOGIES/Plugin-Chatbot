@@ -1566,8 +1566,7 @@ if ( ! function_exists( 'nafcorp_inbox_settings_handle_post' ) ) {
         $do     = isset( $_POST['do'] ) ? sanitize_key( wp_unslash( $_POST['do'] ) ) : '';
         $result = nafcorp_inbox_settings_run(
             $do,
-            nafcorp_request_fields(
-                $_POST,
+            nafcorp_post_fields(
                 array(
                     'title'    => 'text',
                     'body'     => 'textarea',

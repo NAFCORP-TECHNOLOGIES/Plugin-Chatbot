@@ -293,8 +293,12 @@ if ( ! class_exists( 'Nafcorp_Stream_Relay' ) ) {
                 $this->start();
             }
             echo 'event: ' . esc_attr( $event ) . "\n" . 'data: ' . wp_json_encode( $data ) . "\n\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON for the widget, which shows it as text.
-            if ( function_exists( 'ob_get_level' ) && ob_get_level() > 0 ) {
-                @ob_flush(); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+            if ( ob_get_level() > 0 ) {
+                $status = ob_get_status();
+                // Only flush a buffer that allows it (no notice otherwise).
+                if ( ! empty( $status['flags'] ) && ( (int) $status['flags'] & PHP_OUTPUT_HANDLER_FLUSHABLE ) ) {
+                    ob_flush();
+                }
             }
             flush();
         }
@@ -311,8 +315,13 @@ if ( ! class_exists( 'Nafcorp_Stream_Relay' ) ) {
                 header( 'Cache-Control: no-cache, no-store, no-transform' );
                 header( 'X-Accel-Buffering: no' );
             }
+            // Close the output buffers that allow it, so each event goes out at once.
             while ( ob_get_level() > 0 ) {
-                @ob_end_flush(); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+                $status = ob_get_status();
+                if ( empty( $status['flags'] ) || ! ( (int) $status['flags'] & PHP_OUTPUT_HANDLER_REMOVABLE ) ) {
+                    break;
+                }
+                ob_end_flush();
             }
             // Some servers wait for a little data before sending anything.
             echo ':' . str_repeat( ' ', 1024 ) . "\n\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped

@@ -1177,8 +1177,7 @@ if ( ! function_exists( 'nafcorp_app_handle_lead_add' ) ) {
         check_admin_referer( 'nafcorp_app_lead_add' );
 
         $id   = nafcorp_leads_add(
-            nafcorp_request_fields(
-                $_POST,
+            nafcorp_post_fields(
                 array(
                     'name'          => 'text',
                     'email'         => 'text',

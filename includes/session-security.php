@@ -157,60 +157,6 @@ if ( ! function_exists( 'nafcorp_get_openai_error_message' ) ) {
 
 /*
 |--------------------------------------------------------------------------
-| CSP Hardening (Optional)
-|--------------------------------------------------------------------------
-*/
-if ( ! function_exists( 'nafcorp_csp_nonce' ) ) {
-    function nafcorp_csp_nonce() {
-        static $nonce = null;
-        if ( $nonce !== null ) return $nonce;
-        try {
-            $nonce = base64_encode( random_bytes( 16 ) );
-        } catch ( Exception $e ) {
-            $nonce = base64_encode( wp_generate_password( 22, true, true ) );
-        }
-        return $nonce;
-    }
-}
-
-if ( ! function_exists( 'nafcorp_send_csp_headers' ) ) {
-    function nafcorp_send_csp_headers() {
-        if ( is_admin() ) return;
-        if ( ! defined( 'NAFCORP_ENABLE_CSP' ) || ! NAFCORP_ENABLE_CSP ) return;
-        $nonce = nafcorp_csp_nonce();
-        $csp   = "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; "
-               . "img-src 'self' data: blob:; connect-src 'self' https:; "
-               . "style-src 'self' 'unsafe-inline' https:; script-src 'self' 'nonce-{$nonce}' https:; ";
-        // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.header_header
-        header( "Content-Security-Policy: {$csp}" );
-    }
-}
-add_action( 'send_headers', 'nafcorp_send_csp_headers' );
-
-if ( ! function_exists( 'nafcorp_add_csp_nonce_to_scripts' ) ) {
-    function nafcorp_add_csp_nonce_to_scripts( $tag, $handle, $src ) {
-        if ( ! defined( 'NAFCORP_ENABLE_CSP' ) || ! NAFCORP_ENABLE_CSP ) return $tag;
-        if ( strpos( (string) $handle, 'nafcorp' ) !== false || strpos( (string) $handle, 'chatbot' ) !== false ) {
-            $nonce = nafcorp_csp_nonce();
-            if ( strpos( $tag, ' nonce=' ) === false )
-                $tag = str_replace( ' src', ' nonce="' . esc_attr( $nonce ) . '" src', $tag );
-        }
-        return $tag;
-    }
-}
-add_filter( 'script_loader_tag', 'nafcorp_add_csp_nonce_to_scripts', 10, 3 );
-
-if ( ! function_exists( 'nafcorp_inline_script_nonce_attributes' ) ) {
-    function nafcorp_inline_script_nonce_attributes( $attributes ) {
-        if ( ! defined( 'NAFCORP_ENABLE_CSP' ) || ! NAFCORP_ENABLE_CSP ) return $attributes;
-        $attributes['nonce'] = nafcorp_csp_nonce();
-        return $attributes;
-    }
-}
-add_filter( 'wp_inline_script_attributes', 'nafcorp_inline_script_nonce_attributes' );
-
-/*
-|--------------------------------------------------------------------------
 | IP Validation Helper
 |--------------------------------------------------------------------------
 */

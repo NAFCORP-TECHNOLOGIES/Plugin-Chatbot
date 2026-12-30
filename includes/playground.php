@@ -542,8 +542,7 @@ if ( ! function_exists( 'nafcorp_playground_ajax_save' ) ) {
     function nafcorp_playground_ajax_save() {
         check_ajax_referer( 'nafcorp_playground', 'pg_nonce' );
         $template_id = nafcorp_playground_check();
-        $in          = nafcorp_request_fields(
-            $_POST,
+        $in          = nafcorp_post_fields(
             array(
                 'bot_name'        => 'text',
                 'opening_message' => 'textarea',

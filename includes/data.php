@@ -645,13 +645,19 @@ if ( ! function_exists( 'nafcorp_reply_is_unanswered' ) ) {
             )
         );
 
+        // Patterns can come from a filter: a broken one is skipped (preg_match
+        // returns false) instead of showing a PHP warning.
+        set_error_handler( '__return_true' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- only around preg_match, restored right after.
+        $found = false;
         foreach ( (array) $patterns as $pattern ) {
-            if ( @preg_match( (string) $pattern, (string) $reply ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- patterns can come from a filter.
-                return true;
+            if ( 1 === preg_match( (string) $pattern, (string) $reply ) ) {
+                $found = true;
+                break;
             }
         }
+        restore_error_handler();
 
-        return false;
+        return $found;
     }
 }
 

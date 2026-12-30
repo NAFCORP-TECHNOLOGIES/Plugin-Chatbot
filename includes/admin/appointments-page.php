@@ -951,8 +951,7 @@ add_action(
         $in   = array_merge(
             array_fill_keys( array( 'bot', 'service', 'date', 'time', 'name', 'email', 'phone', 'team_note' ), '' ),
             array( 'minutes' => 0 ),
-            nafcorp_request_fields(
-                $_POST,
+            nafcorp_post_fields(
                 array(
                     'bot'       => 'key',
                     'service'   => 'text',

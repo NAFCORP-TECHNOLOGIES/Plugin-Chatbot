@@ -102,8 +102,11 @@ if ( ! function_exists( 'nafcorp_uninstall_site' ) ) {
                 }
             }
 
-            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
-            @rmdir( $audio_dir );
+            $left = scandir( $audio_dir );
+            if ( is_array( $left ) && 2 === count( $left ) ) {
+                // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- removes the plugin's own empty uploads folder on uninstall.
+                rmdir( $audio_dir );
+            }
         }
     }
 }

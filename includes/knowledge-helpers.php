@@ -32,7 +32,7 @@ if ( ! function_exists( 'nafcorp_kb_connection_error_notice' ) ) {
         }
 
         printf(
-            '<div class="notice notice-warning"><p>%s</p></div>',
+            '<div class="notice notice-warning is-dismissible"><p>%s</p></div>',
             esc_html(
                 sprintf(
                     /* translators: %s: date and time of the error. */
