@@ -971,6 +971,9 @@ jQuery(document).ready(function($) {
                     if (res.data.message) addMessage(res.data.message, 'bot');
                     if (res.data.order) chatBox.append(orderCard(res.data.order));
                     if (res.data.customer) chatBox.append(customerCard(res.data.customer));
+                    if (Array.isArray(res.data.appt_list)) {
+                        res.data.appt_list.slice(0, 5).forEach(function(item) { chatBox.append(apptCard(item)); });
+                    }
                     chatBox.animate({ scrollTop: chatBox.prop('scrollHeight') }, 300);
                 })
                 .fail(function(xhr) {
@@ -1190,6 +1193,15 @@ jQuery(document).ready(function($) {
         // Agent actions: ticket card with Confirm, look-up code box, customer card.
         if (data.action_confirm && data.action_confirm.token) {
             chatBox.append(apptConfirm(data.action_confirm));
+            added = true;
+        }
+        if (data.appt_code && (data.appt_code.ask || data.appt_code.test)) {
+            chatBox.append(orderCodeBox({
+                action: 'nafcorp_appt_code',
+                button: storeString('appt_code_check', 'Show my appointments'),
+                ask: data.appt_code.ask,
+                test: data.appt_code.test
+            }));
             added = true;
         }
         if (data.lookup_code && (data.lookup_code.ask || data.lookup_code.test)) {

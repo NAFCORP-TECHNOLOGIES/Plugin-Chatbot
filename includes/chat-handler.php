@@ -781,6 +781,7 @@ if ( ! defined( 'ABSPATH' ) ) {
             'appt_slots'   => $store_extras['appt_slots'] ?? null,
             'appt_confirm' => $store_extras['appt_confirm'] ?? null,
             'appt_list'    => $store_extras['appt_list'] ?? array(),
+            'appt_code'    => $store_extras['appt_code'] ?? null,
             'action_confirm' => $store_extras['action_confirm'] ?? null,
             'lookup_code'    => $store_extras['lookup_code'] ?? null,
             'customer'       => $store_extras['customer'] ?? null,

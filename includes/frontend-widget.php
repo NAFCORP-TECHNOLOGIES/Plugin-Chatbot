@@ -391,6 +391,7 @@ if ( ! function_exists( 'nafcorp_widget_strings' ) ) {
             'memory_forgotten'      => __( 'Done. This chat will not remember you.', 'plug-chatbot' ),
             'offer_person_hint'     => __( 'Want to talk to a person?', 'plug-chatbot' ),
             'lookup_code_check'     => __( 'Show my details', 'plug-chatbot' ),
+            'appt_code_check'       => __( 'Show my appointments', 'plug-chatbot' ),
             'action_test'           => __( 'Test chat: nothing is created.', 'plug-chatbot' ),
             'your_chats'            => __( 'Your chats', 'plug-chatbot' ),
             'new_chat'              => __( 'New chat', 'plug-chatbot' ),

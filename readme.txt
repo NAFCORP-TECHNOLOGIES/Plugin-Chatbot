@@ -251,7 +251,7 @@ Yes. New installs save conversations and leads in WordPress so the Dashboard, Co
 
 = 2.2.0 =
 
-* Chat fixes: "ok", "thanks" or "done" no longer end the chat (only a goodbye like "bye" does); questions such as "What are your rules for returns?" are no longer blocked; the visitor's message is saved even when the chatbot declines it; the end-of-chat transcript email includes team replies; a visitor can see and change a booking in the chat after New chat or the next day (a 180-day booking cookie, set only after a booking).
+* Chat fixes: "ok", "thanks" or "done" no longer end the chat (only a goodbye like "bye" does); questions such as "What are your rules for returns?" are no longer blocked; the visitor's message is saved even when the chatbot declines it; the end-of-chat transcript email includes team replies; a visitor can see and change a booking in the chat after New chat or the next day (a 180-day booking cookie, set only after a booking), or from another browser by typing a 6-digit code sent to the email they booked with.
 * Saved replies: use {customer_name}, {agent_name} and {business_name} (buttons add them; the older {name}, {first_name} and {email} still work), up to 200 replies. Visitor details form mode: the first question is answered, then the form opens.
 * Integrations: connect GoHighLevel with your own Private Integration token to send leads as contacts with chat notes; HubSpot and GoHighLevel can add appointment and ticket notes; Leads shows "Synced to HubSpot" with a filter; leads you add can have a country and city (also sent as contact details); WhatsApp has "Send a test message".
 * AI Builder: change the "Talk to a person" button text, choose the voice model for spoken answers, and mark a day "Open 24 hours" in business hours.

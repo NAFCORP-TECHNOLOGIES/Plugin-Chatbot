@@ -100,6 +100,211 @@ if ( ! function_exists( 'nafcorp_appt_visitor_key' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_appt_verified_email' ) ) {
+    /**
+     * The email this chat proved with a code (bookings or customer look-up), or ''.
+     *
+     * @return string
+     */
+    function nafcorp_appt_verified_email() {
+        $email = (string) nafcorp_state_get( 'nafcorp_appt_ok', '' );
+        if ( '' === $email && function_exists( 'nafcorp_lookup_verified' ) ) {
+            $email = nafcorp_lookup_verified();
+        }
+        return is_email( $email ) ? $email : '';
+    }
+}
+
+if ( ! function_exists( 'nafcorp_appt_is_mine' ) ) {
+    /**
+     * Whether a booking belongs to this visitor: made in this browser, or
+     * made with the email they proved with a code in this chat.
+     *
+     * @param array $row Booking.
+     * @return bool
+     */
+    function nafcorp_appt_is_mine( $row ) {
+        if ( ! is_array( $row ) ) {
+            return false;
+        }
+        if ( hash_equals( (string) $row['visitor_key'], nafcorp_appt_visitor_key() ) ) {
+            return true;
+        }
+        $email = nafcorp_appt_verified_email();
+        return '' !== $email && '' !== (string) $row['email'] && 0 === strcasecmp( (string) $row['email'], $email );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_appt_list_mine' ) ) {
+    /**
+     * Up to 5 upcoming bookings of this visitor (see nafcorp_appt_is_mine()).
+     *
+     * @param array $ctx Context.
+     * @return array{cards: array, ai: array}
+     */
+    function nafcorp_appt_list_mine( $ctx ) {
+        global $wpdb;
+        $email = nafcorp_appt_verified_email();
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $ids = $wpdb->get_col(
+            $wpdb->prepare(
+                'SELECT id FROM %i WHERE template_id = %s AND status IN (%s, %s) AND ends_at > %s AND ( visitor_key = %s OR ( email <> %s AND email = %s ) ) ORDER BY starts_at LIMIT 5',
+                nafcorp_table( 'appointments' ),
+                (string) $ctx['template'],
+                'pending',
+                'confirmed',
+                nafcorp_now(),
+                nafcorp_appt_visitor_key(),
+                '',
+                $email
+            )
+        );
+        $a     = $ctx['a'];
+        $zone  = nafcorp_appt_zone_label( $a );
+        $cards = array();
+        $ai    = array();
+        foreach ( $ids as $id ) {
+            $row = nafcorp_appt_get( (int) $id );
+            if ( ! $row ) {
+                continue;
+            }
+            $card    = nafcorp_appt_card( $row, $a );
+            $cards[] = $card;
+            $ai[]    = array(
+                'reference' => $card['ref'],
+                'when'      => $card['when'] . ' (' . $zone . ')',
+                'service'   => $card['service'],
+                'status'    => $card['label'],
+            );
+        }
+        return array( 'cards' => $cards, 'ai' => $ai );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_appt_code_key' ) ) {
+    function nafcorp_appt_code_key() {
+        return 'nafcorp_apptcode_' . md5( nafcorp_get_client_state_id() );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_appt_code_hash' ) ) {
+    function nafcorp_appt_code_hash( $code, $email ) {
+        return hash_hmac( 'sha256', 'appt|' . strtolower( (string) $email ) . '|' . (string) $code, wp_salt( 'nonce' ) );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_appt_send_code' ) ) {
+    /**
+     * Email a 6-digit code so the visitor can see bookings made with this
+     * email in another browser. The code is only sent when the email has an
+     * upcoming booking, but the visitor is told the same either way.
+     *
+     * @param array  $ctx    Context.
+     * @param string $email  Email.
+     * @param array  $extras Reply extras (by reference).
+     * @return array What the AI is told.
+     */
+    function nafcorp_appt_send_code( $ctx, $email, &$extras ) {
+        $told = 'If that email has upcoming appointments, a 6-digit code was emailed to it. Tell the visitor to type the code into the box shown in the chat. Do not ask for the code in your message.';
+        if ( function_exists( 'nafcorp_is_playground' ) && nafcorp_is_playground() ) {
+            $extras['appt_code'] = array( 'test' => true );
+            return array( 'note' => 'Test chat: no code email is sent. Tell the visitor a code would be emailed to them.' );
+        }
+        if ( ! nafcorp_rate_counters_allow(
+            array(
+                array( 'apptcode|s|' . nafcorp_get_client_state_id(), 3 ),
+                array( 'apptcode|ip|' . nafcorp_get_rate_limit_ip(), 5 ),
+            ),
+            HOUR_IN_SECONDS
+        ) ) {
+            return array( 'error' => 'Too many code requests. Ask the visitor to try again in an hour.' );
+        }
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $has = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE template_id = %s AND email = %s AND status IN (%s, %s) AND ends_at > %s', nafcorp_table( 'appointments' ), (string) $ctx['template'], $email, 'pending', 'confirmed', nafcorp_now() ) );
+        $extras['appt_code'] = array( 'ask' => true );
+        if ( $has <= 0 ) {
+            return array( 'note' => $told );
+        }
+        $code = (string) wp_rand( 100000, 999999 );
+        set_transient(
+            nafcorp_appt_code_key(),
+            array(
+                'email'   => $email,
+                'hash'    => nafcorp_appt_code_hash( $code, $email ),
+                'tries'   => 0,
+                'expires' => time() + NAFCORP_APPT_CONFIRM_TTL,
+            ),
+            NAFCORP_APPT_CONFIRM_TTL
+        );
+        $site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+        /* translators: %s: site name. */
+        $subject = sprintf( __( 'Your code for %s', 'plug-chatbot' ), $site );
+        $body    = sprintf(
+            /* translators: 1: the 6-digit code, 2: minutes. */
+            __( "Your code is: %1\$s\n\nType it into the chat to see your appointments. It works for %2\$d minutes.\n\nIf you did not ask for it, you can ignore this email.", 'plug-chatbot' ),
+            $code,
+            (int) ( NAFCORP_APPT_CONFIRM_TTL / MINUTE_IN_SECONDS )
+        );
+        wp_mail( $email, $subject, $body );
+        return array( 'note' => $told );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_appt_check_code' ) ) {
+    /**
+     * Check a code typed in the chat and list the bookings of that email.
+     *
+     * @param string $code Typed code.
+     * @return array|WP_Error message + appt_list.
+     */
+    function nafcorp_appt_check_code( $code ) {
+        $key     = nafcorp_appt_code_key();
+        $pending = get_transient( $key );
+        if ( ! is_array( $pending ) || empty( $pending['hash'] ) ) {
+            return new WP_Error( 'expired', __( 'This code has run out or was not sent. Ask again in the chat for a new one.', 'plug-chatbot' ) );
+        }
+        $code = preg_replace( '/\D/', '', (string) $code );
+        if ( 6 !== strlen( $code ) || ! hash_equals( (string) $pending['hash'], nafcorp_appt_code_hash( $code, (string) $pending['email'] ) ) ) {
+            $pending['tries'] = (int) $pending['tries'] + 1;
+            if ( $pending['tries'] >= 5 ) {
+                delete_transient( $key );
+                return new WP_Error( 'locked', __( 'Too many wrong codes. Ask again in the chat for a new one.', 'plug-chatbot' ) );
+            }
+            set_transient( $key, $pending, max( 1, (int) $pending['expires'] - time() ) );
+            return new WP_Error( 'wrong', __( 'That code is not right. Please check the email and try again.', 'plug-chatbot' ) );
+        }
+        delete_transient( $key );
+        nafcorp_state_set( 'nafcorp_appt_ok', (string) $pending['email'] );
+        $mine    = nafcorp_appt_list_mine( nafcorp_appt_chat_context( get_option( 'nafcorp_ai_intake_settings', array() ) ) );
+        $message = $mine['cards']
+            ? __( 'Thanks, here are your upcoming appointments. You can ask me to change or cancel one.', 'plug-chatbot' )
+            : __( 'Thanks. There are no upcoming appointments for this email.', 'plug-chatbot' );
+        return array(
+            'message'   => $message,
+            'appt_list' => $mine['cards'],
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_appt_ajax_code' ) ) {
+    function nafcorp_appt_ajax_code() {
+        check_ajax_referer( 'nafcorp_chat_nonce', 'nonce' );
+        if ( ! nafcorp_rate_counters_allow( array( array( 'apptcheck|' . nafcorp_get_rate_limit_ip(), 30 ) ), HOUR_IN_SECONDS ) ) {
+            wp_send_json_error( array( 'error' => __( 'Too many requests. Please try again later.', 'plug-chatbot' ) ), 429 );
+        }
+        $code   = isset( $_POST['code'] ) ? sanitize_text_field( wp_unslash( $_POST['code'] ) ) : '';
+        $result = nafcorp_appt_check_code( $code );
+        if ( is_wp_error( $result ) ) {
+            wp_send_json_error( array( 'error' => $result->get_error_message(), 'code' => $result->get_error_code() ), 400 );
+        }
+        nafcorp_chat_history_add( 'assistant', $result['message'] );
+        wp_send_json_success( $result );
+    }
+}
+add_action( 'wp_ajax_nafcorp_appt_code', 'nafcorp_appt_ajax_code' );
+add_action( 'wp_ajax_nopriv_nafcorp_appt_code', 'nafcorp_appt_ajax_code' );
+
 if ( ! function_exists( 'nafcorp_appt_tool_names' ) ) {
     /**
      * Tool => hourly limit per visitor.
@@ -176,8 +381,10 @@ if ( ! function_exists( 'nafcorp_appt_tools' ) ) {
             ),
             $tool(
                 'my_appointments',
-                'List the visitor\'s upcoming appointments made in this browser. Call it before changing or cancelling one.',
-                array()
+                'List the visitor\'s upcoming appointments (made in this browser, or with an email they proved with a code). Call it before changing or cancelling one. If nothing is found, ask for the email they booked with and call it again with that email: a code is emailed so they can prove it.',
+                array(
+                    'email' => $nstr + array( 'description' => 'The email the visitor booked with, only when they gave it, else null.' ),
+                )
             ),
         );
         if ( ! empty( $ctx['a']['visitor_changes'] ) ) {
@@ -254,6 +461,7 @@ if ( ! function_exists( 'nafcorp_appt_prompt' ) ) {
             : '- After Confirm, the appointment is booked straight away.';
         if ( $a['visitor_changes'] ) {
             $lines[] = '- To change or cancel, call my_appointments first, then reschedule_my_appointment or cancel_my_appointment with the reference.';
+            $lines[] = '- If my_appointments finds nothing, the visitor may have booked in another browser: ask for the email they booked with and call my_appointments with it. They get a code by email and type it in the box.';
         } else {
             $lines[] = '- Visitors cannot change or cancel bookings in the chat: ask them to contact the business.';
         }
@@ -307,8 +515,8 @@ if ( ! function_exists( 'nafcorp_appt_find_mine' ) ) {
     function nafcorp_appt_find_mine( $ctx, $ref ) {
         $ref = strtoupper( trim( (string) $ref ) );
         $row = preg_match( '/^A-[A-Z0-9]{8}$/', $ref ) ? nafcorp_appt_get( $ref ) : null;
-        if ( ! $row || ! hash_equals( (string) $row['visitor_key'], nafcorp_appt_visitor_key() ) || (string) $row['template_id'] !== (string) $ctx['template'] ) {
-            return new WP_Error( 'missing', 'No appointment with that reference was made in this browser. Call my_appointments.' );
+        if ( ! $row || ! nafcorp_appt_is_mine( $row ) || (string) $row['template_id'] !== (string) $ctx['template'] ) {
+            return new WP_Error( 'missing', 'No appointment with that reference was found for this visitor. Call my_appointments.' );
         }
         if ( ! in_array( $row['status'], array( 'pending', 'confirmed' ), true ) || $row['start_ts'] <= time() ) {
             return new WP_Error( 'status', 'This appointment can no longer be changed.' );
@@ -519,41 +727,20 @@ if ( ! function_exists( 'nafcorp_appt_run_tool' ) ) {
         }
 
         if ( 'my_appointments' === $name ) {
-            global $wpdb;
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-            $ids  = $wpdb->get_col(
-                $wpdb->prepare(
-                    'SELECT id FROM %i WHERE visitor_key = %s AND template_id = %s AND status IN (%s, %s) AND ends_at > %s ORDER BY starts_at LIMIT 5',
-                    nafcorp_table( 'appointments' ),
-                    nafcorp_appt_visitor_key(),
-                    (string) $ctx['template'],
-                    'pending',
-                    'confirmed',
-                    nafcorp_now()
-                )
+            // An email the visitor has not proved yet: email them a code.
+            $asked = sanitize_email( (string) ( $args['email'] ?? '' ) );
+            if ( is_email( $asked ) && 0 !== strcasecmp( $asked, nafcorp_appt_verified_email() ) ) {
+                return nafcorp_appt_send_code( $ctx, $asked, $extras );
+            }
+            $mine = nafcorp_appt_list_mine( $ctx );
+            if ( $mine['cards'] ) {
+                $extras['appt_list'] = $mine['cards'];
+                return array( 'appointments' => $mine['ai'], 'note' => 'The appointments are shown as cards.' );
+            }
+            return array(
+                'appointments' => array(),
+                'note'         => 'No upcoming appointments were found in this browser. If they booked in another browser or on another device, ask for the email they booked with and call my_appointments again with it (a code is emailed to prove it).',
             );
-            $list = array();
-            $ai   = array();
-            foreach ( $ids as $id ) {
-                $row = nafcorp_appt_get( (int) $id );
-                if ( ! $row ) {
-                    continue;
-                }
-                $card   = nafcorp_appt_card( $row, $a );
-                $list[] = $card;
-                $ai[]   = array(
-                    'reference' => $card['ref'],
-                    'when'      => $card['when'] . ' (' . $zone . ')',
-                    'service'   => $card['service'],
-                    'status'    => $card['label'],
-                );
-            }
-            if ( $list ) {
-                $extras['appt_list'] = $list;
-            }
-            return $ai
-                ? array( 'appointments' => $ai, 'note' => 'The appointments are shown as cards.' )
-                : array( 'appointments' => array(), 'note' => ( ! empty( $a['email_visitor'] ) && ! empty( $a['visitor_changes'] ) ) ? 'No upcoming appointments were made in this browser. If they booked elsewhere, they can use the change or cancel link in their booking email.' : 'No upcoming appointments were made in this browser. If they booked elsewhere, ask them to contact the business.' );
         }
 
         if ( 'cancel_my_appointment' === $name || 'reschedule_my_appointment' === $name ) {
@@ -674,7 +861,7 @@ if ( ! function_exists( 'nafcorp_appt_confirm' ) ) {
                     : sprintf( __( 'Your request for %1$s is sent. The business will confirm it. Your reference is %2$s.', 'plug-chatbot' ), nafcorp_appt_when_label( $row['start_ts'], $a ), $row['ref'] ) );
         } else {
             $row = nafcorp_appt_get( (int) ( $data['id'] ?? 0 ) );
-            if ( ! $row || ! hash_equals( (string) $row['visitor_key'], nafcorp_appt_visitor_key() ) ) {
+            if ( ! $row || ! nafcorp_appt_is_mine( $row ) ) {
                 return new WP_Error( 'missing', __( 'Appointment not found.', 'plug-chatbot' ) );
             }
             if ( ! $a['visitor_changes'] ) {
