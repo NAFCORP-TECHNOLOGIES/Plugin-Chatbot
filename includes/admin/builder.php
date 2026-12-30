@@ -1628,13 +1628,19 @@ if ( ! function_exists( 'nafcorp_builder_request' ) ) {
     /**
      * The AI Builder form fields, read by name and cleaned at the read.
      *
-     * @param array $source $_POST (the caller checked the nonce).
+     * @param array|null $source Fields to read (tests); null = $_POST, read key by key (the caller checked the nonce).
      * @return array
      */
-    function nafcorp_builder_request( $source ) {
+    function nafcorp_builder_request( $source = null ) {
         $out = array();
         foreach ( nafcorp_builder_field_names() as $key ) {
-            if ( isset( $source[ $key ] ) ) {
+            if ( null === $source ) {
+                // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the caller checks the nonce first.
+                if ( isset( $_POST[ $key ] ) ) {
+                    // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- one listed field, cleaned in nafcorp_builder_clean_value().
+                    $out[ $key ] = nafcorp_builder_clean_value( wp_unslash( $_POST[ $key ] ), $key );
+                }
+            } elseif ( isset( $source[ $key ] ) ) {
                 $out[ $key ] = nafcorp_builder_clean_value( wp_unslash( $source[ $key ] ), $key );
             }
         }
@@ -1868,7 +1874,7 @@ if ( ! function_exists( 'nafcorp_builder_handle_save' ) ) {
         // The template being edited (the option filter shows it while saving).
         $settings = get_option( 'nafcorp_ai_intake_settings', array() );
         $settings = is_array( $settings ) ? $settings : array();
-        $settings = nafcorp_builder_sanitize( $settings, nafcorp_builder_request( $_POST ) );
+        $settings = nafcorp_builder_sanitize( $settings, nafcorp_builder_request() );
 
         $template_id = nafcorp_template_store_settings( $settings );
 

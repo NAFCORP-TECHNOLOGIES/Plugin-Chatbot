@@ -271,6 +271,70 @@ if ( ! function_exists( 'nafcorp_request_return_args' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_get_fields' ) ) {
+    /**
+     * Read only the listed fields of $_GET, one key at a time, and clean
+     * each one by type (see nafcorp_request_fields()). The whole $_GET is
+     * never passed on. The caller checks the nonce where one is needed.
+     *
+     * @param array $schema Field name => type.
+     * @return array Field name => clean value.
+     */
+    function nafcorp_get_fields( $schema ) {
+        $out = array();
+        foreach ( (array) $schema as $key => $type ) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display filters; the caller checks nonces for actions.
+            if ( isset( $_GET[ $key ] ) ) {
+                // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- one listed key; unslashed and cleaned by type in nafcorp_request_fields().
+                $out += nafcorp_request_fields( array( $key => $_GET[ $key ] ), array( $key => $type ) );
+            }
+        }
+        return $out;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_post_fields' ) ) {
+    /**
+     * Read only the listed fields of $_POST, one key at a time, and clean
+     * each one by type (see nafcorp_request_fields()). The whole $_POST is
+     * never passed on. The caller has already checked the nonce.
+     *
+     * @param array $schema Field name => type.
+     * @return array Field name => clean value.
+     */
+    function nafcorp_post_fields( $schema ) {
+        $out = array();
+        foreach ( (array) $schema as $key => $type ) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the caller checks the nonce first.
+            if ( isset( $_POST[ $key ] ) ) {
+                // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- one listed key; unslashed and cleaned by type in nafcorp_request_fields().
+                $out += nafcorp_request_fields( array( $key => $_POST[ $key ] ), array( $key => $type ) );
+            }
+        }
+        return $out;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_post_return_args' ) ) {
+    /**
+     * The "return_<name>" fields of $_POST, read one key at a time.
+     *
+     * @param array $schema Name (without "return_") => type.
+     * @return array Name => clean value.
+     */
+    function nafcorp_post_return_args( $schema ) {
+        $prefixed = array();
+        foreach ( (array) $schema as $key => $type ) {
+            $prefixed[ 'return_' . $key ] = $type;
+        }
+        $out = array();
+        foreach ( nafcorp_post_fields( $prefixed ) as $key => $value ) {
+            $out[ substr( $key, 7 ) ] = $value;
+        }
+        return $out;
+    }
+}
+
 if ( ! function_exists( 'nafcorp_clean_path' ) ) {
     /**
      * A site path such as /pricing: always starts with "/", no query, no

@@ -415,7 +415,7 @@ if ( ! function_exists( 'nafcorp_app_render_leads' ) ) {
 
         $slug     = 'nafcorp-ai-intake-leads';
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- filters for display only.
-        $get      = nafcorp_request_fields( $_GET, array_merge( nafcorp_leads_fields(), array( 'paged' => 'int', 'lead' => 'int' ) ) );
+        $get      = nafcorp_get_fields( array_merge( nafcorp_leads_fields(), array( 'paged' => 'int', 'lead' => 'int' ) ) );
         $f        = nafcorp_leads_filters( $get );
         $page     = max( 1, (int) ( $get['paged'] ?? 1 ) );
         $open_id  = (int) ( $get['lead'] ?? 0 );
@@ -966,7 +966,7 @@ if ( ! function_exists( 'nafcorp_leads_return_args' ) ) {
      */
     function nafcorp_leads_return_args() {
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the caller checked the nonce.
-        $src  = nafcorp_request_return_args( $_POST, array_merge( nafcorp_leads_fields(), array( 'paged' => 'int', 'lead' => 'int' ) ) );
+        $src  = nafcorp_post_return_args( array_merge( nafcorp_leads_fields(), array( 'paged' => 'int', 'lead' => 'int' ) ) );
         $args = nafcorp_leads_args( nafcorp_leads_filters( $src ) );
         if ( ! empty( $src['paged'] ) ) {
             $args['paged'] = absint( $src['paged'] );
@@ -1321,7 +1321,7 @@ if ( ! function_exists( 'nafcorp_app_handle_leads_csv' ) ) {
     function nafcorp_app_handle_leads_csv() {
         nafcorp_app_require_cap();
         check_admin_referer( 'nafcorp_app_leads_csv' );
-        nafcorp_leads_send_csv( null, nafcorp_leads_filters( nafcorp_request_fields( $_GET, nafcorp_leads_fields() ) ) );
+        nafcorp_leads_send_csv( null, nafcorp_leads_filters( nafcorp_get_fields( nafcorp_leads_fields() ) ) );
     }
 }
 add_action( 'admin_post_nafcorp_app_leads_csv', 'nafcorp_app_handle_leads_csv' );

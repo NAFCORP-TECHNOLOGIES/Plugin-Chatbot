@@ -128,7 +128,7 @@ if ( ! function_exists( 'nafcorp_app_render_tickets' ) ) {
             return;
         }
         $slug     = 'nafcorp-ai-intake-tickets';
-        $f        = nafcorp_tickets_filters( nafcorp_request_fields( $_GET, nafcorp_tickets_fields() ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- filters for display.
+        $f        = nafcorp_tickets_filters( nafcorp_get_fields( nafcorp_tickets_fields() ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- filters for display.
         $page     = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         $open_id  = isset( $_GET['ticket'] ) ? absint( $_GET['ticket'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         $table    = nafcorp_table( 'conversations' );
@@ -512,7 +512,7 @@ if ( ! function_exists( 'nafcorp_tickets_page_assets' ) ) {
 if ( ! function_exists( 'nafcorp_tickets_return' ) ) {
     function nafcorp_tickets_return( $notice, $keep_ticket = true, $extra = array() ) {
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the caller checked the nonce.
-        $src  = nafcorp_request_return_args( $_POST, array_merge( nafcorp_tickets_fields(), array( 'paged' => 'int', 'ticket' => 'int' ) ) );
+        $src  = nafcorp_post_return_args( array_merge( nafcorp_tickets_fields(), array( 'paged' => 'int', 'ticket' => 'int' ) ) );
         $args = nafcorp_tickets_args( nafcorp_tickets_filters( $src ) );
         if ( ! empty( $src['paged'] ) ) {
             $args['paged'] = absint( $src['paged'] );

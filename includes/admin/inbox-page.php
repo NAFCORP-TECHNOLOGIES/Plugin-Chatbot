@@ -1181,35 +1181,33 @@ if ( ! function_exists( 'nafcorp_inbox_action_fields' ) ) {
     /**
      * The fields inbox actions read, cleaned at the read.
      *
-     * @param array $source $_POST (the caller checked the nonce).
+     * @param array|null $source Fields to read (tests); null = $_POST, read key by key (the caller checked the nonce).
      * @return array
      */
-    function nafcorp_inbox_action_fields( $source ) {
-        return nafcorp_request_fields(
-            $source,
-            array(
-                'priority'    => 'key',
-                'department'  => 'key',
-                'body'        => 'textarea',
-                'assignee_id' => 'int',
-                'note_id'     => 'int',
-                'tag_ids'     => 'ids',
-                'new_tag'     => 'text',
-                'email'       => 'text',
-                'phone'       => 'text',
-                'template'    => 'text',
-                'var_1'       => 'text',
-                'var_2'       => 'text',
-                'var_3'       => 'text',
-                'var_4'       => 'text',
-                'var_5'       => 'text',
-                'var_6'       => 'text',
-                'var_7'       => 'text',
-                'var_8'       => 'text',
-                'var_9'       => 'text',
-                'var_10'      => 'text',
-            )
+    function nafcorp_inbox_action_fields( $source = null ) {
+        $schema = array(
+            'priority'    => 'key',
+            'department'  => 'key',
+            'body'        => 'textarea',
+            'assignee_id' => 'int',
+            'note_id'     => 'int',
+            'tag_ids'     => 'ids',
+            'new_tag'     => 'text',
+            'email'       => 'text',
+            'phone'       => 'text',
+            'template'    => 'text',
+            'var_1'       => 'text',
+            'var_2'       => 'text',
+            'var_3'       => 'text',
+            'var_4'       => 'text',
+            'var_5'       => 'text',
+            'var_6'       => 'text',
+            'var_7'       => 'text',
+            'var_8'       => 'text',
+            'var_9'       => 'text',
+            'var_10'      => 'text',
         );
+        return null === $source ? nafcorp_post_fields( $schema ) : nafcorp_request_fields( $source, $schema );
     }
 }
 
@@ -1233,7 +1231,7 @@ if ( ! function_exists( 'nafcorp_inbox_handle_post' ) ) {
         $do     = isset( $_POST['do'] ) ? sanitize_key( wp_unslash( $_POST['do'] ) ) : '';
         $id     = isset( $_POST['conversation_id'] ) ? absint( $_POST['conversation_id'] ) : 0;
         $return = nafcorp_inbox_safe_return( isset( $_POST['return'] ) ? esc_url_raw( wp_unslash( $_POST['return'] ) ) : '' );
-        $result = nafcorp_inbox_run_action( $do, $id, nafcorp_inbox_action_fields( $_POST ) );
+        $result = nafcorp_inbox_run_action( $do, $id, nafcorp_inbox_action_fields() );
         $args   = array( 'nafcorp_notice' => $result['notice'] );
         if ( ! empty( $result['trash'] ) ) {
             $args['nafcorp_trash'] = (int) $result['trash'];
@@ -1254,7 +1252,7 @@ if ( ! function_exists( 'nafcorp_inbox_ajax_reply' ) ) {
         }
         check_ajax_referer( 'nafcorp_inbox', 'nafcorp_inbox_nonce' );
         $id     = isset( $_POST['conversation_id'] ) ? absint( $_POST['conversation_id'] ) : 0;
-        $result = nafcorp_inbox_run_action( 'reply', $id, nafcorp_inbox_action_fields( $_POST ) );
+        $result = nafcorp_inbox_run_action( 'reply', $id, nafcorp_inbox_action_fields() );
         if ( 'replied' !== $result['notice'] ) {
             wp_send_json_error( array( 'error' => $result['error'] ?? __( 'Not sent. Try again.', 'plug-chatbot' ) ), 400 );
         }

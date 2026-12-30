@@ -237,7 +237,7 @@ if ( ! function_exists( 'nafcorp_app_render_appointments' ) ) {
         $slug     = NAFCORP_APPT_PAGE;
         $now      = time();
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- filters for display only.
-        $get      = nafcorp_request_fields( $_GET, array_merge( nafcorp_appt_page_fields(), array( 'paged' => 'int', 'appointment' => 'int', 'new' => 'flag', 'move' => 'flag' ) ) );
+        $get      = nafcorp_get_fields( array_merge( nafcorp_appt_page_fields(), array( 'paged' => 'int', 'appointment' => 'int', 'new' => 'flag', 'move' => 'flag' ) ) );
         $f        = nafcorp_appt_page_filters( $get );
         $page     = max( 1, (int) ( $get['paged'] ?? 1 ) );
         $open_id  = (int) ( $get['appointment'] ?? 0 );
@@ -788,7 +788,7 @@ if ( ! function_exists( 'nafcorp_appt_page_assets' ) ) {
 if ( ! function_exists( 'nafcorp_appt_page_return' ) ) {
     function nafcorp_appt_page_return( $notice, $extra = array() ) {
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the caller checked the nonce.
-        $src  = nafcorp_request_return_args( $_POST, array_merge( nafcorp_appt_page_fields(), array( 'paged' => 'int', 'appointment' => 'int' ) ) );
+        $src  = nafcorp_post_return_args( array_merge( nafcorp_appt_page_fields(), array( 'paged' => 'int', 'appointment' => 'int' ) ) );
         $args = nafcorp_appt_page_args( nafcorp_appt_page_filters( $src ) );
         if ( ! empty( $src['paged'] ) ) {
             $args['paged'] = absint( $src['paged'] );
@@ -1047,7 +1047,7 @@ add_action(
         global $wpdb;
         nafcorp_app_require_cap();
         check_admin_referer( 'nafcorp_appt_csv' );
-        $f                          = nafcorp_appt_page_filters( nafcorp_request_return_args( $_POST, nafcorp_appt_page_fields() ) );
+        $f                          = nafcorp_appt_page_filters( nafcorp_post_return_args( nafcorp_appt_page_fields() ) );
         list( $base, $base_values ) = nafcorp_appt_page_where( $f );
         list( $tw, $tv, $order )    = nafcorp_appt_page_tab_sql( $f['tab'], time() );
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare

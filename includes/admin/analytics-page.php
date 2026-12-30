@@ -204,7 +204,7 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
             return;
         }
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- display filters only.
-        $req     = nafcorp_request_fields( $_GET, array( 'range' => 'key', 'from' => 'text', 'to' => 'text', 'bot' => 'text', 'channel' => 'key' ) );
+        $req     = nafcorp_get_fields( array( 'range' => 'key', 'from' => 'text', 'to' => 'text', 'bot' => 'text', 'channel' => 'key' ) );
         $p       = nafcorp_an_period_from_request( $req );
         $bot_id  = nafcorp_an_bot_from_request( $req );
         $channel = nafcorp_an_channel_from_request( $req );
@@ -973,7 +973,7 @@ if ( ! function_exists( 'nafcorp_app_handle_analytics_csv' ) ) {
             wp_die( esc_html__( 'You are not allowed to do this.', 'plug-chatbot' ), 403 );
         }
         check_admin_referer( 'nafcorp_app_analytics_csv' );
-        $req     = nafcorp_request_fields( $_GET, array( 'range' => 'key', 'from' => 'text', 'to' => 'text', 'bot' => 'text', 'channel' => 'key' ) );
+        $req     = nafcorp_get_fields( array( 'range' => 'key', 'from' => 'text', 'to' => 'text', 'bot' => 'text', 'channel' => 'key' ) );
         $p       = nafcorp_an_period_from_request( $req );
         $bot     = nafcorp_an_scope( nafcorp_an_bot_from_request( $req ), nafcorp_an_channel_from_request( $req ) );
         $dataset = isset( $_GET['dataset'] ) ? sanitize_key( wp_unslash( $_GET['dataset'] ) ) : 'summary';
