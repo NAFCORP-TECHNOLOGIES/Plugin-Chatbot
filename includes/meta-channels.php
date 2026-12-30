@@ -847,14 +847,22 @@ if ( ! function_exists( 'nafcorp_meta_run' ) ) {
             if ( microtime( true ) - $started > 40 ) {
                 break;
             }
-            $error = nafcorp_meta_handle( $row );
+            // Count the try before answering, so a message whose answer never
+            // finishes (time-out, crash) is not picked again for ever.
+            $tries = (int) $row['attempts'] + 1;
+            if ( $tries > 3 ) {
+                $error = __( 'Stopped after 3 tries: the answer did not finish.', 'plug-chatbot' );
+            } else {
+                $wpdb->update( $table, array( 'attempts' => $tries ), array( 'id' => (int) $row['id'] ), array( '%d' ), array( '%d' ) );
+                $error = nafcorp_meta_handle( $row );
+            }
             $wpdb->update(
                 $table,
                 array(
                     'status'   => '' === $error ? 'done' : 'failed',
                     'error'    => nafcorp_truncate_text( $error, 191 ),
                     'body'     => '',
-                    'attempts' => (int) $row['attempts'] + 1,
+                    'attempts' => min( 3, $tries ),
                     'done_at'  => nafcorp_now(),
                 ),
                 array( 'id' => (int) $row['id'] ),
