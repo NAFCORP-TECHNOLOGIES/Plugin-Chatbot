@@ -36,7 +36,7 @@ if ( ! function_exists( 'nafcorp_kb_connection_error_notice' ) ) {
             esc_html(
                 sprintf(
                     /* translators: %s: date and time of the error. */
-                    __( 'Plug ChatBot could not reach your Knowledge Base on %s. Please check the Knowledge Base page and reconnect it if needed. This notice clears when you save settings or change the Knowledge Base.', 'plug-chatbot' ),
+                    __( 'Plug ChatBot could not reach its knowledge on %s. Please check Plug ChatBot → AI Builder → Knowledge and reconnect it if needed. This notice clears when you save settings or change the knowledge.', 'plug-chatbot' ),
                     wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) ( $error['time'] ?? time() ) )
                 )
             )
