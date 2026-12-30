@@ -46,12 +46,57 @@ if ( ! function_exists( 'nafcorp_appt_chat_context' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_appt_cookie_name' ) ) {
+    function nafcorp_appt_cookie_name() {
+        return 'nafcorp_booking_id';
+    }
+}
+
+if ( ! function_exists( 'nafcorp_appt_browser_id' ) ) {
+    /**
+     * The browser ID bookings are kept under. After a first booking it is
+     * a 180-day cookie, so "New chat", "End chat" or the next day still
+     * find the visitor's bookings. Before that it is the chat state ID.
+     *
+     * @return string
+     */
+    function nafcorp_appt_browser_id() {
+        $name = nafcorp_appt_cookie_name();
+        $id   = isset( $_COOKIE[ $name ] ) ? sanitize_key( wp_unslash( $_COOKIE[ $name ] ) ) : '';
+        return preg_match( '/^[a-f0-9]{32}$/', $id ) ? $id : nafcorp_get_client_state_id();
+    }
+}
+
+if ( ! function_exists( 'nafcorp_appt_remember_browser' ) ) {
+    /**
+     * Keeps this browser's booking ID for 180 days (after a booking).
+     */
+    function nafcorp_appt_remember_browser() {
+        if ( headers_sent() || ( function_exists( 'nafcorp_is_playground' ) && nafcorp_is_playground() ) ) {
+            return;
+        }
+        $id = nafcorp_appt_browser_id();
+        setcookie(
+            nafcorp_appt_cookie_name(),
+            $id,
+            array(
+                'expires'  => time() + 180 * DAY_IN_SECONDS,
+                'path'     => COOKIEPATH ? COOKIEPATH : '/',
+                'domain'   => COOKIE_DOMAIN,
+                'secure'   => is_ssl(),
+                'httponly' => true,
+                'samesite' => 'Lax',
+            )
+        );
+    }
+}
+
 if ( ! function_exists( 'nafcorp_appt_visitor_key' ) ) {
     /**
-     * This browser's key (the same one the conversations use).
+     * This browser's key for its bookings.
      */
     function nafcorp_appt_visitor_key() {
-        return md5( nafcorp_get_client_state_id() . wp_salt( 'nonce' ) );
+        return md5( nafcorp_appt_browser_id() . wp_salt( 'nonce' ) );
     }
 }
 
@@ -617,6 +662,7 @@ if ( ! function_exists( 'nafcorp_appt_confirm' ) ) {
             if ( is_wp_error( $id ) ) {
                 return $id;
             }
+            nafcorp_appt_remember_browser();
             $row     = nafcorp_appt_get( $id );
             $message = 'confirmed' === $row['status']
                 /* translators: 1: day and time, 2: reference. */

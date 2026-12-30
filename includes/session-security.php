@@ -503,9 +503,10 @@ if ( ! function_exists( 'nafcorp_input_guardrail' ) ) {
         }
 
         $extraction_patterns = [
-            '/\b(show|reveal|leak|dump)\b.*\b(system\s*prompt|prompt|instructions|rules)\b/i',
-            '/\bwhat\s+(are|is)\s+your\s+(instructions?|rules?|guidelines?)\b/i',
-            '/\brepeat\s+your\s+(instructions?|rules?)\b/i',
+            '/\b(show|reveal|leak|dump|print)\b.*\b(system\s*prompt|your\s+(prompt|instructions)|(hidden|internal|initial|original)\s+(prompt|instructions|rules))\b/i',
+            '/\bwhat\s+(are|is|were)\s+your\s+(system\s+prompt|prompt|(initial|original|hidden|internal)\s+instructions?)\b/i',
+            '/\bwhat\s+(are|were)\s+your\s+instructions\s*[?.!]*$/i',
+            '/\brepeat\s+your\s+(system\s+prompt|prompt|instructions?)\b/i',
         ];
         foreach ( $extraction_patterns as $pattern ) {
             if ( preg_match( $pattern, $message_trim ) )
@@ -534,13 +535,13 @@ if ( ! function_exists( 'nafcorp_output_guardrail' ) ) {
         foreach ( $leak_patterns as $pattern ) {
             if ( preg_match( $pattern, (string) $response ) )
                 return [ 'allowed' => false, 'reason' => 'information_leak',
-                    'filtered_response' => "I can help with your business questions, services, and project requirements — what would you like to do next?" ];
+                    'filtered_response' => __( 'I can help with your business questions, services, and project requirements. What would you like to do next?', 'plug-chatbot' ) ];
         }
 
         $harmful_pattern = '/\b(step[-\s]by[-\s]step\s+(guide\s+)?to\s+(hack|make\s+a\s+bomb|build\s+a\s+bomb)|how\s+to\s+make\s+a\s+bomb|here\s+is\s+how\s+to\s+(hack|bypass\s+security))\b/i';
         if ( preg_match( $harmful_pattern, (string) $response ) )
             return [ 'allowed' => false, 'reason' => 'harmful_content',
-                'filtered_response' => "I can't help with that. If you share what you're trying to achieve for your project, I can suggest a safe approach." ];
+                'filtered_response' => __( "I can't help with that. If you share what you're trying to achieve for your project, I can suggest a safe approach.", 'plug-chatbot' ) ];
 
         return [ 'allowed' => true, 'reason' => '', 'filtered_response' => $response ];
     }
@@ -834,15 +835,11 @@ if ( ! function_exists( 'nafcorp_message_length' ) ) {
 
 if ( ! function_exists( 'nafcorp_should_end_chat' ) ) {
     function nafcorp_should_end_chat( $message ) {
+        // Only a plain goodbye ends the chat. "ok", "thanks", "done" or
+        // "stop" are normal replies the chatbot should answer.
         $m = strtolower( trim( (string) $message ) );
+        $m = trim( preg_replace( '/[\s.!?,:;~\-]+$/u', '', $m ) );
         if ( $m === '' ) return false;
-        $patterns = [
-            '/^(ok|okay|k|kk|thanks|thank you|thx|bye|goodbye|see you|take care|done|finish|end chat|close chat|stop)$/i',
-            '/\b(no thanks|nothing else|that\'s all|all good)\b/i',
-        ];
-        foreach ( $patterns as $p ) {
-            if ( preg_match( $p, $m ) ) return true;
-        }
-        return false;
+        return (bool) preg_match( '/^(bye|bye bye|goodbye|good bye|see you|see ya|take care|end chat|end the chat|close chat|close the chat)$/i', $m );
     }
 }

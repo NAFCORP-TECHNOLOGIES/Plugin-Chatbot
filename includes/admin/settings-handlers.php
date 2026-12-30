@@ -372,6 +372,13 @@ if ( ! defined( 'ABSPATH' ) ) {
         $mail_failures = array();
         $settings      = get_option( 'nafcorp_ai_intake_settings', array() );
 
+        // The saved chat also has the team's replies, which the session
+        // history never gets. Fall back to the history when chats aren't saved.
+        $saved = nafcorp_transcript_saved_messages();
+        if ( ! empty( $saved ) ) {
+            $history = $saved;
+        }
+
         // A transcript needs at least one visitor message.
         $has_visitor_message = false;
         foreach ( $history as $history_msg ) {
@@ -387,7 +394,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
             foreach ( $history as $msg ) {
                 $role    = isset( $msg['role'] ) ? sanitize_key( (string) $msg['role'] ) : '';
-                $role    = '' !== $role ? ( $names[ $role ] ?? $names['team'] ) : '';
+                $role    = '' !== $role ? ( '' !== (string) ( $msg['name'] ?? '' ) ? (string) $msg['name'] : ( $names[ $role ] ?? $names['team'] ) ) : '';
                 $content = isset( $msg['content'] ) ? wp_strip_all_tags( (string) $msg['content'] ) : '';
 
                 if ( $role !== '' && $content !== '' ) {
@@ -542,6 +549,10 @@ if ( ! defined( 'ABSPATH' ) ) {
         }
 
         $history = nafcorp_get_session_chat_history();
+        $saved   = nafcorp_transcript_saved_messages();
+        if ( ! empty( $saved ) ) {
+            $history = $saved;
+        }
 
         wp_send_json_success(
             array(
@@ -1711,6 +1722,40 @@ if ( ! defined( 'ABSPATH' ) ) {
     }
 
 
+
+if ( ! function_exists( 'nafcorp_transcript_saved_messages' ) ) {
+    /**
+     * The saved messages of this browser's current chat (visitor, chatbot
+     * and team replies), oldest first, as role/content pairs.
+     *
+     * @return array
+     */
+    function nafcorp_transcript_saved_messages() {
+        if ( ! function_exists( 'nafcorp_state_get' ) || ! function_exists( 'nafcorp_table' ) ) {
+            return array();
+        }
+        $id = (int) nafcorp_state_get( 'nafcorp_conversation_id', 0 );
+        if ( $id <= 0 ) {
+            return array();
+        }
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+        $rows  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT sender, user_id, body FROM %i WHERE conversation_id = %d AND sender IN ('visitor','ai','agent') ORDER BY id ASC LIMIT 500", nafcorp_table( 'messages' ), $id ), ARRAY_A );
+        $roles = array( 'visitor' => 'user', 'ai' => 'assistant', 'agent' => 'agent' );
+        $out   = array();
+        foreach ( $rows as $row ) {
+            $msg = array(
+                'role'    => $roles[ $row['sender'] ],
+                'content' => (string) $row['body'],
+            );
+            if ( 'agent' === $row['sender'] && function_exists( 'nafcorp_inbox_agent_name' ) ) {
+                $msg['name'] = (string) nafcorp_inbox_agent_name( (int) $row['user_id'] );
+            }
+            $out[] = $msg;
+        }
+        return $out;
+    }
+}
 
 if ( ! function_exists( 'nafcorp_transcript_names' ) ) {
     /**
