@@ -1156,16 +1156,22 @@ if ( ! function_exists( 'nafcorp_meta_handle' ) ) {
 if ( ! function_exists( 'nafcorp_meta_split' ) ) {
     /**
      * Split a long reply for the app's limit (WhatsApp 4,096, Messenger and
-     * Instagram 1,000 characters), at most 4 parts.
+     * Instagram 1,000 characters), at most 4 parts. When the text is longer
+     * than that, the last part ends with "…" and $cut_off is set to true.
      *
+     * @param string    $text    Reply.
+     * @param int       $max     Characters per part.
+     * @param bool|null $cut_off Set to true when the end was dropped.
      * @return string[]
      */
-    function nafcorp_meta_split( $text, $max ) {
+    function nafcorp_meta_split( $text, $max, &$cut_off = null ) {
+        $cut_off = false;
         $parts = array();
         $text  = trim( (string) $text );
         while ( '' !== $text && count( $parts ) < 4 ) {
             if ( nafcorp_message_length( $text ) <= $max ) {
                 $parts[] = $text;
+                $text    = '';
                 break;
             }
             $piece = nafcorp_truncate_text( $text, $max );
@@ -1175,6 +1181,12 @@ if ( ! function_exists( 'nafcorp_meta_split' ) ) {
             }
             $parts[] = trim( $piece );
             $text    = trim( substr( $text, strlen( $piece ) ) );
+        }
+        if ( '' !== $text && $parts ) {
+            // Show the customer that the reply goes on, instead of a silent cut.
+            $cut_off = true;
+            $last    = count( $parts ) - 1;
+            $parts[ $last ] = rtrim( nafcorp_truncate_text( $parts[ $last ], $max - 1 ) ) . '…';
         }
         return $parts;
     }
@@ -1197,7 +1209,9 @@ if ( ! function_exists( 'nafcorp_meta_send' ) ) {
         }
         $token    = nafcorp_meta_token( $channel );
         $max      = 'whatsapp' === $channel ? 4096 : 1000;
-        foreach ( nafcorp_meta_split( wp_strip_all_tags( (string) $text ), $max ) as $part ) {
+        $cut_off  = false;
+        $parts    = nafcorp_meta_split( wp_strip_all_tags( (string) $text ), $max, $cut_off );
+        foreach ( $parts as $part ) {
             if ( 'whatsapp' === $channel ) {
                 $res = nafcorp_meta_request(
                     'POST',
@@ -1241,6 +1255,17 @@ if ( ! function_exists( 'nafcorp_meta_send' ) ) {
                 $id   = 'whatsapp' === $channel ? (string) ( $body['messages'][0]['id'] ?? '' ) : (string) ( $body['message_id'] ?? '' );
                 nafcorp_channel_out_record( $channel, $contact, $conversation_id, $id );
             }
+        }
+        if ( $cut_off && $conversation_id > 0 && function_exists( 'nafcorp_inbox_add_note' ) ) {
+            nafcorp_inbox_add_note(
+                $conversation_id,
+                0,
+                sprintf(
+                    /* translators: %s: WhatsApp, Messenger or Instagram. */
+                    __( 'This reply was too long for %s, so the end was cut off. The customer saw "…". Send the rest yourself if it matters.', 'plug-chatbot' ),
+                    nafcorp_channel_label( $channel )
+                )
+            );
         }
         return true;
     }
