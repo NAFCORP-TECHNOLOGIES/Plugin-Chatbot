@@ -627,11 +627,20 @@ if ( ! function_exists( 'nafcorp_appt_when_label' ) ) {
 
 if ( ! function_exists( 'nafcorp_appt_zone_label' ) ) {
     /**
-     * "Dhaka time" or "UTC+06:00 time".
+     * "Dhaka time", "UTC+6 time", "UTC+5:30 time" or "UTC time".
      */
     function nafcorp_appt_zone_label( $a ) {
-        $tz   = (string) $a['timezone'];
-        $name = false !== strpos( $tz, '/' ) ? str_replace( '_', ' ', substr( $tz, strrpos( $tz, '/' ) + 1 ) ) : ( 'UTC' === $tz ? 'UTC' : 'UTC' . $tz );
+        $tz = (string) $a['timezone'];
+        if ( false !== strpos( $tz, '/' ) ) {
+            $name = str_replace( '_', ' ', substr( $tz, strrpos( $tz, '/' ) + 1 ) );
+        } elseif ( preg_match( '/^([+-])(\d{1,2}):?(\d{2})$/', $tz, $m ) ) {
+            // WordPress stores offsets as "+06:00"; people read "UTC+6".
+            $hours   = (int) $m[2];
+            $minutes = (int) $m[3];
+            $name    = 0 === $hours && 0 === $minutes ? 'UTC' : 'UTC' . $m[1] . $hours . ( $minutes ? ':' . $m[3] : '' );
+        } else {
+            $name = 'UTC';
+        }
         /* translators: %s: city or UTC offset. */
         return sprintf( __( '%s time', 'plug-chatbot' ), $name );
     }
