@@ -10,6 +10,20 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+if ( ! function_exists( 'nafcorp_widget_opening_message' ) ) {
+    /**
+     * The chatbot's opening line: the one set in AI Builder (line breaks
+     * kept), or a translatable default when it is empty.
+     *
+     * @param array $settings Chat settings.
+     * @return string
+     */
+    function nafcorp_widget_opening_message( $settings ) {
+        $text = trim( sanitize_textarea_field( (string) ( is_array( $settings ) ? ( $settings['opening_message'] ?? '' ) : '' ) ) );
+        return '' !== $text ? $text : __( 'How can I help you today?', 'plug-chatbot' );
+    }
+}
+
 
     add_action( 'admin_menu',         'nafcorp_app_register_menu' );
     add_action( 'wp_enqueue_scripts', 'nafcorp_ai_intake_enqueue_scripts' );
@@ -115,7 +129,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                 'botName'                 => sanitize_text_field( (string) ( $settings['bot_name'] ?? __( 'AI Assistant', 'plug-chatbot' ) ) ),
                 'starters'                => $starters,
                 'primaryColor'            => sanitize_hex_color( (string) ( $settings['primary_color'] ?? '#1DFF85' ) ) ?: '#1DFF85',
-                'openingMsg'              => sanitize_textarea_field( (string) ( $settings['opening_message'] ?? __( 'How can I help you today?', 'plug-chatbot' ) ) ),
+                'openingMsg'              => nafcorp_widget_opening_message( $settings ),
                 'position'                => nafcorp_sanitize_allowed_key( (string) ( $settings['position'] ?? 'right' ), array( 'right', 'left', 'top_right', 'top_left' ), 'right' ),
                 'model'                   => sanitize_text_field( (string) ( $settings['model'] ?? '' ) ),
                 'temperature'             => isset( $settings['temperature'] ) ? max( 0, min( 2, (float) $settings['temperature'] ) ) : 0.7,

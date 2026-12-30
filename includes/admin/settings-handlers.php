@@ -512,9 +512,8 @@ if ( ! defined( 'ABSPATH' ) ) {
         nafcorp_close_current_conversation();
         nafcorp_clear_state();
 
-        $opening = ! empty( $settings['opening_message'] )
-            ? sanitize_text_field( (string) $settings['opening_message'] )
-            : 'How can I help you today?';
+        // The same opening line as when the chat first opens (line breaks kept).
+        $opening = nafcorp_widget_opening_message( $settings );
 
         if ( ! empty( $mail_failures ) ) {
             wp_send_json_success(
