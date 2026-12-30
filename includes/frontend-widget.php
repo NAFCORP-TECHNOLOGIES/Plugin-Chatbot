@@ -33,8 +33,6 @@ if ( ! function_exists( 'nafcorp_widget_opening_message' ) ) {
     add_action( 'wp_ajax_nopriv_nafcorp_chat_message',           'nafcorp_handle_responses_message' );
     add_action( 'wp_ajax_nafcorp_log_frontend_event',            'nafcorp_log_frontend_event' );
     add_action( 'wp_ajax_nopriv_nafcorp_log_frontend_event',     'nafcorp_log_frontend_event' );
-    add_action( 'wp_ajax_nafcorp_visitor_capture_status',        'nafcorp_visitor_capture_status' );
-    add_action( 'wp_ajax_nopriv_nafcorp_visitor_capture_status', 'nafcorp_visitor_capture_status' );
     add_action( 'wp_ajax_nafcorp_visitor_capture_submit',        'nafcorp_visitor_capture_submit' );
     add_action( 'wp_ajax_nopriv_nafcorp_visitor_capture_submit', 'nafcorp_visitor_capture_submit' );
     add_action( 'wp_ajax_nafcorp_get_chat_nonce',               'nafcorp_get_chat_nonce' );
@@ -190,15 +188,6 @@ if ( ! function_exists( 'nafcorp_widget_opening_message' ) ) {
                 'nonce' => wp_create_nonce( 'nafcorp_chat_nonce' ),
             )
         );
-    }
-
-    function nafcorp_visitor_capture_status() {
-        check_ajax_referer( 'nafcorp_chat_nonce', 'nonce' );
-        $visitor = nafcorp_get_visitor_profile();
-        wp_send_json_success( [
-            'identified' => ! empty( $visitor['email'] ),
-            'visitor'    => [ 'name' => $visitor['name'], 'email' => $visitor['email'], 'phone' => $visitor['phone'] ],
-        ] );
     }
 
     function nafcorp_visitor_capture_submit() {
