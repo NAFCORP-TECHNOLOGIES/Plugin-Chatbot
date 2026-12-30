@@ -90,7 +90,8 @@ if ( ! function_exists( 'nafcorp_appt_page_tab_sql' ) ) {
         $stamp = gmdate( 'Y-m-d H:i:s', (int) $now );
         switch ( $tab ) {
             case 'waiting':
-                return array( 'status = %s AND ends_at >= %s', array( 'pending', $stamp ), 'starts_at ASC, id ASC' );
+                // Not started yet: Accept / Decline is only offered before the start.
+                return array( 'status = %s AND starts_at > %s', array( 'pending', $stamp ), 'starts_at ASC, id ASC' );
             case 'past':
                 return array( 'status <> %s AND ends_at < %s', array( 'cancelled', $stamp ), 'starts_at DESC, id DESC' );
             case 'cancelled':
@@ -145,7 +146,7 @@ if ( ! function_exists( 'nafcorp_appt_waiting_count' ) ) {
         static $count = null;
         if ( null === $count ) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-            $count = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE status = %s AND ends_at >= %s', nafcorp_table( 'appointments' ), 'pending', gmdate( 'Y-m-d H:i:s' ) ) );
+            $count = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE status = %s AND starts_at > %s', nafcorp_table( 'appointments' ), 'pending', gmdate( 'Y-m-d H:i:s' ) ) );
         }
         return $count;
     }
