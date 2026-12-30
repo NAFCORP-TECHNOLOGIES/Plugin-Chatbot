@@ -99,7 +99,6 @@ if ( ! function_exists( 'nafcorp_widget_opening_message' ) ) {
             ? array_slice( array_values( array_filter( array_map( 'sanitize_text_field', $settings['starters'] ) ) ), 0, 4 )
             : array();
 
-        wp_enqueue_style( 'dashicons' );
         wp_enqueue_style(
             'nafcorp-ai-intake-styles',
             plugin_dir_url( NAFCORP_CHATBOT_FILE ) . 'assets/css/styles.css',

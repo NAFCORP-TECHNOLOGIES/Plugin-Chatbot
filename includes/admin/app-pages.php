@@ -117,15 +117,30 @@ if ( ! function_exists( 'nafcorp_app_register_menu' ) ) {
             58
         );
 
+        // Menu counts are kept for a minute, so other admin screens do not
+        // count waiting chats, tickets and bookings on every page load.
+        $badges = get_transient( 'nafcorp_menu_badges' );
+        $fresh  = ! is_array( $badges );
+        $badges = $fresh ? array() : $badges;
         foreach ( nafcorp_app_pages() as $slug => $page ) {
             if ( empty( $page['hidden'] ) ) {
                 $menu_title = $page['title'];
-                $count      = ! empty( $page['badge'] ) && is_callable( $page['badge'] ) ? (int) call_user_func( $page['badge'] ) : 0;
+                $count      = 0;
+                if ( ! empty( $page['badge'] ) && is_callable( $page['badge'] ) ) {
+                    if ( ! isset( $badges[ $slug ] ) ) {
+                        $badges[ $slug ] = (int) call_user_func( $page['badge'] );
+                        $fresh           = true;
+                    }
+                    $count = (int) $badges[ $slug ];
+                }
                 if ( $count > 0 ) {
                     $menu_title .= ' <span class="awaiting-mod count-' . (int) $count . '"><span class="pending-count">' . esc_html( $count > 99 ? '99+' : (string) $count ) . '</span></span>';
                 }
                 add_submenu_page( $parent, $page['title'], $menu_title, empty( $page['agent'] ) ? 'manage_options' : $agent_cap, $slug, $page['render'] );
             }
+        }
+        if ( $fresh ) {
+            set_transient( 'nafcorp_menu_badges', $badges, MINUTE_IN_SECONDS );
         }
 
         // The old Knowledge address (bookmarks, older links) opens the AI
