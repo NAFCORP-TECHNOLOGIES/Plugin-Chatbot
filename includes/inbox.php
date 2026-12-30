@@ -1052,3 +1052,41 @@ if ( ! function_exists( 'nafcorp_inbox_summary_text' ) ) {
         return $summary;
     }
 }
+
+/* Also used by emails sent from scheduled tasks and webhooks, so they
+   live here and not on the Conversations page. */
+
+if ( ! function_exists( 'nafcorp_inbox_channels' ) ) {
+    /**
+     * Channels a conversation can come from, for the filter.
+     *
+     * @return array<string,string>
+     */
+    function nafcorp_inbox_channels() {
+        $channels = array( 'website' => __( 'Website', 'plug-chatbot' ) );
+        if ( function_exists( 'nafcorp_meta_channels' ) ) {
+            $channels += nafcorp_meta_channels();
+        }
+        return $channels;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_inbox_who' ) ) {
+    function nafcorp_inbox_who( $conversation ) {
+        if ( '' !== (string) $conversation['visitor_name'] ) {
+            return (string) $conversation['visitor_name'];
+        }
+        if ( '' !== (string) $conversation['visitor_email'] ) {
+            return (string) $conversation['visitor_email'];
+        }
+        if ( '' !== (string) ( $conversation['visitor_phone'] ?? '' ) ) {
+            return (string) $conversation['visitor_phone'];
+        }
+        $channel = (string) ( $conversation['channel'] ?? 'website' );
+        if ( 'website' !== $channel && '' !== $channel && function_exists( 'nafcorp_channel_label' ) ) {
+            /* translators: %s: WhatsApp, Messenger or Instagram. */
+            return sprintf( __( '%s customer', 'plug-chatbot' ), nafcorp_channel_label( $channel ) );
+        }
+        return __( 'Website visitor', 'plug-chatbot' );
+    }
+}
