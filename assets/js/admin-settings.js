@@ -3,6 +3,11 @@
 
     var config = window.nafcorpAdminPage || {};
     var ajaxUrl = config.ajaxUrl || window.ajaxurl || '';
+    // Texts come translated from PHP (nafcorpAdminPage.strings); English is the fallback.
+    var strings = config.strings || {};
+    function L(key, fallback) {
+        return strings[key] || fallback;
+    }
 
     function qs(selector, context) {
         return (context || document).querySelector(selector);
@@ -38,7 +43,7 @@
 
     function postAjax(action, payload, file) {
         if (!ajaxUrl) {
-            return Promise.reject(new Error('WordPress AJAX is not available on this page.'));
+            return Promise.reject(new Error(L('ajax_missing', 'This page could not reach the server. Please reload the page.')));
         }
 
         var body = new FormData();
@@ -59,12 +64,12 @@
             body: body
         }).then(function (response) {
             if (!response.ok) {
-                throw new Error('The server returned an unexpected response.');
+                throw new Error(L('bad_response', 'The server returned an unexpected response.'));
             }
             return response.json();
         }).then(function (response) {
             if (!response || response.success !== true) {
-                var error = response && response.data && response.data.error ? response.data.error : 'The request could not be completed.';
+                var error = response && response.data && response.data.error ? response.data.error : L('request_failed', 'The request could not be completed.');
                 throw new Error(String(error));
             }
             return response.data || {};
@@ -182,7 +187,7 @@
             var selectedRadio = qs('input[name="ai_provider"]:checked');
             var selectedProvider = provider || (selectedRadio && selectedRadio.value === 'xai' ? 'xai' : 'openai');
             var voiceEnabled = selectedProvider === 'openai' && ttsInput && ttsInput.checked;
-            setText(previewStatusText, voiceEnabled ? 'Online · AI-generated voice' : 'Online');
+            setText(previewStatusText, voiceEnabled ? L('online_voice', 'Online · AI-generated voice') : L('online', 'Online'));
         }
 
         if (colorText) {
@@ -199,12 +204,12 @@
         }
         if (nameInput) {
             nameInput.addEventListener('input', function () {
-                setText(previewName, nameInput.value.trim() || 'AI Assistant');
+                setText(previewName, nameInput.value.trim() || L('assistant', 'AI Assistant'));
             });
         }
         if (messageInput) {
             messageInput.addEventListener('input', function () {
-                setText(previewOpening, messageInput.value.trim() || 'Hello! How can I help you today?');
+                setText(previewOpening, messageInput.value.trim() || L('opening', 'Hello! How can I help you today?'));
             });
         }
         if (positionInput && stage) {
@@ -283,7 +288,7 @@
             var spinner = document.createElement('span');
             spinner.className = 'spinner is-active';
             loader.appendChild(spinner);
-            loader.appendChild(document.createTextNode('Loading your business files…'));
+            loader.appendChild(document.createTextNode(L('loading_files', 'Loading your business files…')));
             filesContainer.appendChild(loader);
         }
 
@@ -305,15 +310,15 @@
         function fileStatus(file) {
             var statusValue = String(file.vs_status || file.status || '').toLowerCase();
             if (file.in_vs && (statusValue === 'completed' || statusValue === 'processed' || statusValue === 'ready')) {
-                return { text: 'Ready for answers', className: 'is-ready' };
+                return { text: L('ready', 'Ready for answers'), className: 'is-ready' };
             }
             if (file.in_vs && (statusValue === 'failed' || statusValue === 'error')) {
-                return { text: 'Needs attention', className: 'is-error' };
+                return { text: L('attention', 'Needs attention'), className: 'is-error' };
             }
             if (file.in_vs) {
-                return { text: 'Preparing', className: 'is-processing' };
+                return { text: L('preparing', 'Preparing'), className: 'is-processing' };
             }
-            return { text: 'Not used in answers', className: 'is-unused' };
+            return { text: L('unused', 'Not used in answers'), className: 'is-unused' };
         }
 
         function makeButton(label, className, handler) {
@@ -327,14 +332,14 @@
 
         function runFileAction(action, file, button) {
             var messages = {
-                nafcorp_kb_attach_file: 'Adding the file to customer answers…',
-                nafcorp_kb_detach_file: 'Removing the file from customer answers…',
-                nafcorp_kb_delete_file: 'Deleting the file…'
+                nafcorp_kb_attach_file: L('attaching', 'Adding the file to customer answers…'),
+                nafcorp_kb_detach_file: L('detaching', 'Removing the file from customer answers…'),
+                nafcorp_kb_delete_file: L('deleting', 'Deleting the file…')
             };
             button.disabled = true;
-            status(messages[action] || 'Updating the file…', 'info');
+            status(messages[action] || L('updating', 'Updating the file…'), 'info');
             postAjax(action, { provider: provider, file_id: file.file_id }).then(function () {
-                status(action === 'nafcorp_kb_delete_file' ? 'The file was deleted.' : 'The file setting was updated.', 'info');
+                status(action === 'nafcorp_kb_delete_file' ? L('deleted', 'The file was deleted.') : L('updated', 'The file setting was updated.'), 'info');
                 loadFiles();
             }).catch(function (error) {
                 button.disabled = false;
@@ -350,7 +355,7 @@
                 var used = files.filter(function (f) { return f.in_vs; });
                 document.dispatchEvent(new CustomEvent('nafcorp-kb-files', { detail: {
                     used: used.length,
-                    failed: used.filter(function (f) { return fileStatus(f).className === 'is-error'; }).map(function (f) { return String(f.file_name || 'Business file'); })
+                    failed: used.filter(function (f) { return fileStatus(f).className === 'is-error'; }).map(function (f) { return String(f.file_name || L('business_file', 'Business file')); })
                 } }));
             } catch (e) {}
 
@@ -361,9 +366,9 @@
                 icon.className = 'dashicons dashicons-media-document';
                 icon.setAttribute('aria-hidden', 'true');
                 var heading = document.createElement('h2');
-                heading.textContent = showAll && showAll.checked ? 'No files were found in this account' : 'No business files are connected yet';
+                heading.textContent = showAll && showAll.checked ? L('none_account', 'No files were found in this account') : L('none_yet', 'No business files are connected yet');
                 var copy = document.createElement('p');
-                copy.textContent = showAll && showAll.checked ? 'Upload a file here or check that the selected provider key has access to the expected account.' : 'Upload a current service guide, FAQ, policy, price list, or support document to get started.';
+                copy.textContent = showAll && showAll.checked ? L('none_account_help', 'Upload a file here or check that the selected provider key has access to the expected account.') : L('none_yet_help', 'Upload a current service guide, FAQ, policy, price list, or support document to get started.');
                 empty.appendChild(icon);
                 empty.appendChild(heading);
                 empty.appendChild(copy);
@@ -386,7 +391,7 @@
                 var details = document.createElement('div');
                 details.className = 'nafcorp-kb-file-details';
                 var name = document.createElement('strong');
-                name.textContent = String(file.file_name || 'Business file');
+                name.textContent = String(file.file_name || L('business_file', 'Business file'));
                 name.title = name.textContent;
                 var meta = document.createElement('div');
                 meta.className = 'nafcorp-kb-file-meta';
@@ -406,16 +411,16 @@
                 var actions = document.createElement('div');
                 actions.className = 'nafcorp-kb-file-actions';
                 if (file.in_vs) {
-                    actions.appendChild(makeButton('Stop using', 'button button-small', function (event) {
+                    actions.appendChild(makeButton(L('stop_using', 'Stop using'), 'button button-small', function (event) {
                         runFileAction('nafcorp_kb_detach_file', file, event.currentTarget);
                     }));
                 } else {
-                    actions.appendChild(makeButton('Use for answers', 'button button-small', function (event) {
+                    actions.appendChild(makeButton(L('use_for_answers', 'Use for answers'), 'button button-small', function (event) {
                         runFileAction('nafcorp_kb_attach_file', file, event.currentTarget);
                     }));
                 }
-                actions.appendChild(makeButton('Delete', 'button-link button-link-delete', function (event) {
-                    if (window.confirm('Delete this file from the connected AI account? This cannot be undone.')) {
+                actions.appendChild(makeButton(L('delete', 'Delete'), 'button-link button-link-delete', function (event) {
+                    if (window.confirm(L('delete_confirm', 'Delete this file from the connected AI account? This cannot be undone.'))) {
                         runFileAction('nafcorp_kb_delete_file', file, event.currentTarget);
                     }
                 }));
@@ -446,7 +451,7 @@
                 var empty = document.createElement('div');
                 empty.className = 'nafcorp-empty-state';
                 var heading = document.createElement('h2');
-                heading.textContent = 'Business files could not be loaded';
+                heading.textContent = L('load_failed', 'Business files could not be loaded');
                 var copy = document.createElement('p');
                 copy.textContent = error.message;
                 empty.appendChild(heading);
@@ -466,14 +471,14 @@
                 selectedFile = null;
                 fileInput.value = '';
                 uploadSummary.hidden = true;
-                status('Please choose a PDF, TXT, DOC, DOCX, MD, or JSON file.', 'warning');
+                status(L('bad_type', 'Please choose a PDF, TXT, DOC, DOCX, MD, or JSON file.'), 'warning');
                 return;
             }
             if (selectedFile.size > 10 * 1024 * 1024) {
                 selectedFile = null;
                 fileInput.value = '';
                 uploadSummary.hidden = true;
-                status('The selected file is larger than 10 MB.', 'warning');
+                status(L('too_big', 'The selected file is larger than 10 MB.'), 'warning');
                 return;
             }
             setText(selectedName, selectedFile.name);
@@ -484,23 +489,23 @@
 
         function uploadSelectedFile() {
             if (!selectedFile) {
-                status('Choose a file before uploading.', 'warning');
+                status(L('choose_file', 'Choose a file before uploading.'), 'warning');
                 return;
             }
             uploadButton.disabled = true;
-            uploadButton.textContent = 'Uploading…';
-            status('Uploading and preparing the file for customer answers…', 'info');
+            uploadButton.textContent = L('uploading', 'Uploading…');
+            status(L('uploading_status', 'Uploading and preparing the file for customer answers…'), 'info');
             postAjax('nafcorp_kb_upload_file', { provider: provider }, selectedFile).then(function () {
                 selectedFile = null;
                 fileInput.value = '';
                 uploadSummary.hidden = true;
                 uploadButton.disabled = false;
-                uploadButton.textContent = 'Upload business file';
-                status('The file was uploaded. It may take a short time before it is ready for answers.', 'info');
+                uploadButton.textContent = L('upload_button', 'Upload business file');
+                status(L('uploaded', 'The file was uploaded. It may take a short time before it is ready for answers.'), 'info');
                 loadFiles();
             }).catch(function (error) {
                 uploadButton.disabled = false;
-                uploadButton.textContent = 'Upload business file';
+                uploadButton.textContent = L('upload_button', 'Upload business file');
                 status(error.message, 'warning');
             });
         }
@@ -589,8 +594,8 @@
             writeButton.addEventListener('click', function () {
                 var label = writeButton.innerHTML;
                 writeButton.disabled = true;
-                writeButton.textContent = 'Writing…';
-                status('Your AI service is writing the page from your notes…', 'info');
+                writeButton.textContent = L('writing', 'Writing…');
+                status(L('writing_status', 'Your AI service is writing the page from your notes…'), 'info');
                 postAjax('nafcorp_kb_write_ai', { notes: notesField.value }).then(function (draft) {
                     pageTitle.value = draft.title || '';
                     pageText.value = draft.text || '';
@@ -604,7 +609,7 @@
                         });
                         missingBox.hidden = !(draft.missing || []).length;
                     }
-                    status('Draft ready. Check it, change anything that is wrong, then click Add to knowledge.', 'info');
+                    status(L('draft_ready', 'Draft ready. Check it, change anything that is wrong, then click Add to knowledge.'), 'info');
                     pageText.focus();
                 }).catch(function (error) {
                     status(error.message, 'warning');
@@ -618,7 +623,7 @@
         if (saveTextButton && pageTitle && pageText) {
             saveTextButton.addEventListener('click', function () {
                 saveTextButton.disabled = true;
-                status('Adding the page to your knowledge…', 'info');
+                status(L('adding_page', 'Adding the page to your knowledge…'), 'info');
                 postAjax('nafcorp_kb_save_text', { provider: provider, title: pageTitle.value, text: pageText.value }).then(function () {
                     pageTitle.value = '';
                     pageText.value = '';
@@ -628,7 +633,7 @@
                     if (missingBox) {
                         missingBox.hidden = true;
                     }
-                    status('The page was added. It may take a short time before it is ready for answers.', 'info');
+                    status(L('page_added', 'The page was added. It may take a short time before it is ready for answers.'), 'info');
                     loadFiles();
                 }).catch(function (error) {
                     status(error.message, 'warning');

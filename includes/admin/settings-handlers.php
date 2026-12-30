@@ -300,6 +300,7 @@ if ( ! defined( 'ABSPATH' ) ) {
             'activeProvider'       => nafcorp_get_active_ai_provider( $settings ),
             'hasXaiManagementKey'  => '' !== nafcorp_get_xai_management_api_key_plain(),
             'isSettingsPage'       => ( 'nafcorp-ai-intake-settings' === $page ),
+            'strings'              => nafcorp_admin_settings_strings(),
             'providerTools'        => array(
                 'openai' => array(
                     'fileSearch'     => nafcorp_get_provider_tool_setting( 'openai', 'file_search', $settings ),
@@ -1721,6 +1722,58 @@ if ( ! defined( 'ABSPATH' ) ) {
     }
 
 
+
+if ( ! function_exists( 'nafcorp_admin_settings_strings' ) ) {
+    /**
+     * Texts for assets/js/admin-settings.js (knowledge files and preview), translated here.
+     *
+     * @return array<string, string>
+     */
+    function nafcorp_admin_settings_strings() {
+        return array(
+            'ajax_missing'      => __( 'This page could not reach the server. Please reload the page.', 'plug-chatbot' ),
+            'bad_response'      => __( 'The server returned an unexpected response.', 'plug-chatbot' ),
+            'request_failed'    => __( 'The request could not be completed.', 'plug-chatbot' ),
+            'online_voice'      => __( 'Online · AI-generated voice', 'plug-chatbot' ),
+            'online'            => __( 'Online', 'plug-chatbot' ),
+            'assistant'         => __( 'AI Assistant', 'plug-chatbot' ),
+            'opening'           => __( 'Hello! How can I help you today?', 'plug-chatbot' ),
+            'loading_files'     => __( 'Loading your business files…', 'plug-chatbot' ),
+            'ready'             => __( 'Ready for answers', 'plug-chatbot' ),
+            'attention'         => __( 'Needs attention', 'plug-chatbot' ),
+            'preparing'         => __( 'Preparing', 'plug-chatbot' ),
+            'unused'            => __( 'Not used in answers', 'plug-chatbot' ),
+            'attaching'         => __( 'Adding the file to customer answers…', 'plug-chatbot' ),
+            'detaching'         => __( 'Removing the file from customer answers…', 'plug-chatbot' ),
+            'deleting'          => __( 'Deleting the file…', 'plug-chatbot' ),
+            'updating'          => __( 'Updating the file…', 'plug-chatbot' ),
+            'deleted'           => __( 'The file was deleted.', 'plug-chatbot' ),
+            'updated'           => __( 'The file setting was updated.', 'plug-chatbot' ),
+            'business_file'     => __( 'Business file', 'plug-chatbot' ),
+            'none_account'      => __( 'No files were found in this account', 'plug-chatbot' ),
+            'none_yet'          => __( 'No business files are connected yet', 'plug-chatbot' ),
+            'none_account_help' => __( 'Upload a file here or check that the selected provider key has access to the expected account.', 'plug-chatbot' ),
+            'none_yet_help'     => __( 'Upload a current service guide, FAQ, policy, price list, or support document to get started.', 'plug-chatbot' ),
+            'stop_using'        => __( 'Stop using', 'plug-chatbot' ),
+            'use_for_answers'   => __( 'Use for answers', 'plug-chatbot' ),
+            'delete'            => __( 'Delete', 'plug-chatbot' ),
+            'delete_confirm'    => __( 'Delete this file from the connected AI account? This cannot be undone.', 'plug-chatbot' ),
+            'load_failed'       => __( 'Business files could not be loaded', 'plug-chatbot' ),
+            'bad_type'          => __( 'Please choose a PDF, TXT, DOC, DOCX, MD, or JSON file.', 'plug-chatbot' ),
+            'too_big'           => __( 'The selected file is larger than 10 MB.', 'plug-chatbot' ),
+            'choose_file'       => __( 'Choose a file before uploading.', 'plug-chatbot' ),
+            'uploading'         => __( 'Uploading…', 'plug-chatbot' ),
+            'uploading_status'  => __( 'Uploading and preparing the file for customer answers…', 'plug-chatbot' ),
+            'upload_button'     => __( 'Upload business file', 'plug-chatbot' ),
+            'uploaded'          => __( 'The file was uploaded. It may take a short time before it is ready for answers.', 'plug-chatbot' ),
+            'writing'           => __( 'Writing…', 'plug-chatbot' ),
+            'writing_status'    => __( 'Your AI service is writing the page from your notes…', 'plug-chatbot' ),
+            'draft_ready'       => __( 'Draft ready. Check it, change anything that is wrong, then click Add to knowledge.', 'plug-chatbot' ),
+            'adding_page'       => __( 'Adding the page to your knowledge…', 'plug-chatbot' ),
+            'page_added'        => __( 'The page was added. It may take a short time before it is ready for answers.', 'plug-chatbot' ),
+        );
+    }
+}
 
 if ( ! function_exists( 'nafcorp_transcript_saved_messages' ) ) {
     /**

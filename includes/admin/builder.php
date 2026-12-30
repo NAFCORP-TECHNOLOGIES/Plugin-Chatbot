@@ -155,6 +155,7 @@ if ( ! function_exists( 'nafcorp_builder_knowledge_assets' ) ) {
                 'activeProvider'      => nafcorp_get_active_ai_provider( $settings ),
                 'hasXaiManagementKey' => '' !== nafcorp_get_xai_management_api_key_plain(),
                 'providerTools'       => array(),
+                'strings'             => nafcorp_admin_settings_strings(),
             )
         );
     }
