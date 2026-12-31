@@ -6195,7 +6195,7 @@ body:has(.nafcorp-ib) #wpcontent {
 }
 
 .nafcorp-ld-profile.is-low i {
-	background: var(--nafcorp-ui-red);
+	background: var(--nafcorp-ui-muted);
 }
 
 .nafcorp-ld-card .nafcorp-ui-table-scroll {
