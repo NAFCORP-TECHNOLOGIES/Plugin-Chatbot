@@ -4,7 +4,7 @@ Tags: chatbot, ai, openai, grok, xai
 Requires at least: 6.2
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 2.2.0
+Stable tag: 2.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,19 +19,21 @@ The administrator can connect OpenAI, Grok, or both, then choose which service p
 Current capabilities include:
 
 * Dashboard with conversations, visitors, leads, conversion funnel and top questions
-* Conversations inbox and Leads list (with status and CSV download), all stored in your own WordPress database
+* Conversations inbox (unread counts) and Leads list (status, CSV), stored in your WordPress database
+* Visitors can trash, restore or remove chats from their history; your copy stays
+* Continue on WhatsApp, only with the visitor's consent
 * Provider-specific business knowledge files
 * Custom AI identity, welcome message, conversation shortcuts, and business guidelines
 * Optional visitor name and email capture with an optional phone number
-* Conversation history stored in WordPress (can be turned off)
-* Team email copies of completed conversations
+* Conversation history stored in WordPress (can be turned off), with team email copies
 * Optional OpenAI voice replies with an AI-generated voice disclosure
 * OpenAI-only extra content safety when OpenAI is the active provider
 * Brand colour, widget position, reply length, and usage protection controls
 * AI Builder with templates, a Playground to test answers, and an Improve answers page
 * Analytics page with trends, funnel, questions, team performance and visitor ratings
-* Appointments: visitors book a free day and time in the chat, and you accept, move or cancel bookings on the Appointments page
-* Tickets: "Leave a message" and "Request a call" when your team is offline, with email replies
+* Appointments: visitors verify their email, pick a staff member and time; you accept, move or cancel
+* Show the same chatbot on your Webflow or Wix site (allowed addresses only)
+* Tickets: "Leave a message" and "Request a call" when offline, with email replies; optionally also in HubSpot
 * Learn from your own pages and posts, and from other websites or sitemaps you add
 * Visitor ratings, suggested next questions, light or dark chat window, 14 visitor languages and answers shown while they are written
 * Optional PluginChatBot AI, to use the chatbot without an OpenAI key
@@ -73,7 +75,7 @@ Requests go to OpenAI's API at https://api.openai.com. OpenAI may receive:
 * When the Store step is on: product names and prices from your WooCommerce store that match the visitor's question (links, images and stock data stay on your site)
 * When order help is on: only that a code was emailed or an order card is shown (never the code, address, phone or payment details)
 * Notes you type in "Write a Knowledge Page", to draft the page (sent with `store` off)
-* When appointments are on: your services and opening hours, the free times found for the visitor, and the name, email, phone and note the visitor gives to book
+* When appointments are on: your services, booking time zone, configured staff names and free times calculated from your booking hours, and the name, email, phone and note the visitor gives to book
 
 Chat requests are sent with OpenAI's `store` option turned on, so OpenAI keeps the conversation on its side to continue it on the next message (OpenAI's own data-retention rules apply).
 
@@ -115,7 +117,8 @@ HubSpot receives:
 * About a minute after a lead is saved or changed (and again when its chat ends): the lead's name, email address, phone number, country and city, to create or update a HubSpot contact
 * When "Add the chat as a note" is on (the default): a note on that contact with the page the chat started on, the start time, the lead score, what the visitor asked about, the budget, timeline and need, and the chat messages
 * When "Add an AI summary to the note" is on (off by default): a short summary of the ended chat, written by your own AI service (see OpenAI or xAI above)
-* When "Add appointments and tickets as notes" is on (the default): a note with the details when a booking or ticket is made or changed
+* When "Add appointments and tickets as notes" is on (the default): a note with the details when a booking or ticket is made or changed, including the assigned staff member when one is selected
+* When AI Builder > Actions > "Send confirmed tickets to" is set to "PluginChatBot and HubSpot" and a visitor confirms an AI-suggested support ticket: the ticket subject and details, visitor name, email and phone, priority, and a WordPress reference are sent to create a HubSpot ticket. The WordPress copy remains if the HubSpot request fails. This needs HubSpot ticket read and write permissions and controls ticket records only; the separate ticket-as-note option still applies.
 * When you click "Send all leads now": the same data for your newest 1,000 leads
 * When "Customer look-up in HubSpot" is on and a visitor typed the code emailed to them: their email address, to show them their own contact's name, stage and dates
 
@@ -133,6 +136,7 @@ Only when you connect WhatsApp, or Messenger & Instagram, on the Plug ChatBot > 
 * When you connect: your site checks the details with Meta and subscribes your app to that number's or Page's messages.
 * When someone messages your WhatsApp number, Page or Instagram account: Meta sends the message, the sender's ID (for WhatsApp, their phone number and profile name) to your site's webhook (/wp-json/plug-chatbot/v1/meta). Every request must be signed with your App secret, or it is refused.
 * When the chatbot or your team replies: the reply text and the customer's ID are sent to Meta. After 24 hours without a customer message, your team can send an approved WhatsApp template: the template list is loaded from Meta (kept 1 hour), then the template and its values are sent.
+* When a website visitor consents to Continue on WhatsApp and sends the prefilled message: a short summary and a temporary reference are sent to Meta in that message. The reference is stored briefly to handle webhook retries and removed by daily cleanup, generally within 48 hours.
 * After a reply: Meta sends delivery and read updates to the same webhook; only the status is saved.
 * "Send a test message": the number you type and the chosen template or text.
 
@@ -149,7 +153,7 @@ Only when you connect GoHighLevel on the Plug ChatBot > Integrations page with y
 
 * When you connect: a check that the token can read contacts, and a request for the location name
 * About a minute after a lead is saved or changed, when you click "Send all leads now" or "Try again": the lead's name, email, phone, country and city, to create or update a contact, and a note with the chat (when "Add the chat as a note" is on)
-* When "Add appointments and tickets as notes" is on: the same booking and ticket notes as for HubSpot
+* When "Add appointments and tickets as notes" is on: the same booking and ticket notes as for HubSpot, including the assigned staff member when one is selected
 
 Disconnect on the same page to stop this; the token is then deleted. Contacts and notes already in GoHighLevel stay there.
 
@@ -162,19 +166,20 @@ Disconnect on the same page to stop this; the token is then deleted. Contacts an
 
 When a visitor ends a chat, the transcript is emailed with your site's own email system (`wp_mail`) to the team addresses you set on the Email & logs page. If the visitor gave an email address, they get a copy too. Resetting a chat never sends email. Visitor copies are limited to 3 per visitor IP and 50 per site each day.
 
-Appointment emails are off until you turn them on in AI Builder, Appointments. "Email the visitor" sends the visitor an email when a booking is received, accepted, declined, changed or cancelled, and a reminder before the time you choose. These emails include a calendar file (.ics), an "Add to Google Calendar" link (it only opens Google Calendar in the visitor's browser; your site sends nothing to Google) and a private link to change or cancel. "Email the team" tells your team addresses when a visitor books, changes or cancels. All are sent with `wp_mail`, at most 20 a day to one visitor address and 300 a day per site. Reminders are sent hourly, once per booking.
+Appointment notification emails are off until you turn them on in AI Builder, Appointments. Before a chat booking is saved, the visitor must verify their email with a one-time code; if they have already verified that address in the same chat, no new code is sent. This verification email is separate from appointment notification settings. "Email the visitor" sends the visitor an email when a booking is received, accepted, declined, changed or cancelled, and a reminder before the time you choose. These emails include a calendar file (.ics), an "Add to Google Calendar" link (it only opens Google Calendar in the visitor's browser; your site sends nothing to Google) and a private link to change or cancel. "Email the team" tells your team addresses when a visitor books, changes or cancels. All are sent with `wp_mail`, at most 20 a day to one visitor address and 300 a day per site. Reminders are sent hourly, once per booking.
 
 Team notifications are off until you turn them on in Email & logs, Email Copies. They email your team addresses when a new lead is captured, a visitor asks to talk to a person or a chat is rated Bad, email a team member when someone else assigns a chat to them, and send a weekly summary every Monday morning. All are sent with `wp_mail`, at most one of each kind per chat an hour and 200 a day per site. Desktop alerts for waiting chats are browser notifications each team member turns on in Conversations; nothing is sent to an outside service.
 
 = Data stored in WordPress =
 
-All data stays in this site's own database. When "Save conversations and leads" is on (default for new installs), the plugin stores chat messages, the start page, browser language, the country your host or CDN already sends (such as Cloudflare's CF-IPCountry; no lookup service), and any name, email, phone, rating or feedback the visitor gives. It also stores, only when the feature is on: bookings (name, email, phone, note, service, time), back in stock requests (email and product, up to 180 days), chat summaries and visitor memory (with consent), agent action history (90 days), HubSpot and GoHighLevel keys (encrypted) with each lead's contact and note IDs, Meta tokens (encrypted) with WhatsApp, Messenger and Instagram chats and leads, and team-added lead country and city. Meta message IDs and delivery status are kept 7 days. Nothing is sent to PluginChatBot or NAFCORP, except when PluginChatBot AI is turned on (see External services). Older versions may have saved the visitor's IP address in transcripts. Daily counts without personal details are kept up to two years. Chat state uses a short-lived HTTP-only cookie, transients and browser session storage; no PHP sessions. Conversations are deleted after the days set on the Email & logs page (180 by default); leads stay until you delete them. Deleted conversations, tickets and leads stay in Recently deleted for 30 days. The WordPress personal data tools (Tools > Export / Erase Personal Data) cover all of this by email; the eraser reminds you to delete the person in HubSpot or GoHighLevel too. A WhatsApp lead with only a phone number is deleted from the Leads page.
+Chats, leads, tickets and bookings are stored in this site's own database. The full list is in the FAQ: "What does the plugin store in WordPress?"
 
 == Features ==
 
 * Select OpenAI or Grok as the active customer chat service
 * Configure separate authenticated-encrypted API keys and refresh available provider models from the connected account
 * Preview the widget before saving
+* Embed the live chatbot on an allowed HTTPS Webflow or Wix site from AI Builder > Install; the widget and conversations remain hosted by WordPress
 * Route chats that need a person, and tickets, to departments and to the team member with the fewest open chats, with out of office and a department filter (off until you turn it on)
 * Give team members the Chat agent role so they can answer chats, tickets and appointments without managing the site or the chatbot's settings
 
@@ -213,6 +218,10 @@ All data stays in this site's own database. When "Save conversations and leads" 
 
 == Frequently Asked Questions ==
 
+= What does the plugin store in WordPress? =
+
+Chat and lead records are stored in this site's own database. When "Save conversations and leads" is on (default for new installs), the plugin stores chat messages, the start page, browser language, the country your host or CDN already sends (such as Cloudflare's CF-IPCountry; no lookup service), and any name, email, phone, rating or feedback the visitor gives. It also stores, only when the feature is on: bookings (name, email, phone, note, service, time), back in stock requests (email and product, up to 180 days), chat summaries and visitor memory (with consent), agent action history (90 days), HubSpot and GoHighLevel keys (encrypted), lead contact and note IDs, and HubSpot ticket IDs and sync status with their WordPress ticket messages; Meta tokens (encrypted) with WhatsApp, Messenger and Instagram chats and leads; and team-added lead country and city. Appointment verification challenges are stored only briefly as hashes while a chat booking awaits email verification. Meta message IDs and delivery status are kept 7 days. Nothing is sent to PluginChatBot or NAFCORP, except when PluginChatBot AI is turned on (see External services). Older versions may have saved the visitor's IP address in transcripts. Daily counts without personal details are kept up to two years. Chat state uses a short-lived HTTP-only cookie, transients and browser session storage; no PHP sessions. When Webflow embedding is enabled, the visitor's browser also keeps a signed anonymous session token in local storage so the WordPress-hosted chatbot works without third-party cookies; temporary chat state is kept in WordPress transients for up to 24 hours. Conversations are deleted after the days set on the Email & logs page (180 by default); leads stay until you delete them. Deleted conversations, tickets and leads stay in Recently deleted for 30 days. The WordPress personal data tools (Tools > Export / Erase Personal Data) cover all of this by email; the eraser reminds you to delete the person and any HubSpot ticket in HubSpot, or the person in GoHighLevel. A WhatsApp lead with only a phone number is deleted from the Leads page.
+
 = Do I need both OpenAI and xAI API keys? =
 
 No. Connect the service you want to use for customer chat. Both can be saved so you can switch later.
@@ -232,6 +241,20 @@ No. Voice replies and extra content safety are shown and executed only when Open
 = Is a visitor phone number required? =
 
 No. A visitor name and valid email address are sufficient when visitor follow-up is enabled. The phone number is optional.
+
+= Can visitors restore or permanently remove a chat from their chat list? =
+
+Yes. Visitors can move a chat to Trash and restore it for 30 days, or permanently remove it from their widget chat history. This does not delete the business's conversation record in WordPress.
+
+= Can I use my WordPress chatbot on a Webflow or Wix site? =
+
+Yes. In AI Builder > Install, enable Webflow embedding, enter each HTTPS site origin, save, then add the generated embed code to the Webflow site's footer custom code and publish. Only the exact origins you allow can load the widget. The chatbot and its conversations continue to run on your WordPress site.
+
+For Wix, turn on the Wix website card in the same place, add your connected domain, save, then paste the code in Wix Settings > Custom code (All pages, Body - end) and publish. Wix needs a Premium plan with a connected domain for custom code.
+
+= How does Continue on WhatsApp work? =
+
+When WhatsApp is connected and enabled in AI Builder, a visitor can agree to prepare a WhatsApp message containing a short summary and temporary reference. Nothing is sent until the visitor sends the message in WhatsApp. The reference links their replies and the team's WhatsApp responses to the original website conversation.
 
 = Does this plugin send data to external services? =
 

@@ -280,6 +280,14 @@ if ( ! function_exists( 'nafcorp_ticket_create' ) ) {
         );
         if ( $ai ) {
             $meta['aiSuggested'] = true;
+            if ( ! empty( $opts['send_to_hubspot'] ) ) {
+                $meta['hubspotTicket'] = array(
+                    'provider' => 'hubspot',
+                    'status'   => 'pending',
+                    'error'    => '',
+                    'attempts' => 0,
+                );
+            }
         }
         $wpdb->insert(
             $messages,
@@ -341,7 +349,22 @@ if ( ! function_exists( 'nafcorp_ticket_create' ) ) {
          */
         do_action( 'nafcorp_ticket_created', $id );
 
-        return array( 'conversation' => $id, 'message' => nafcorp_ticket_thanks( $t ), 'duplicate' => false );
+        $hubspot_sync = '';
+        if ( $ai && ! empty( $opts['send_to_hubspot'] ) ) {
+            if ( function_exists( 'nafcorp_hubspot_ticket_queue' ) ) {
+                $queued       = nafcorp_hubspot_ticket_queue( $id, $message_id );
+                $hubspot_sync = is_wp_error( $queued ) ? 'failed' : 'queued';
+            } else {
+                $hubspot_sync = 'failed';
+            }
+        }
+
+        return array(
+            'conversation' => $id,
+            'message'      => nafcorp_ticket_thanks( $t ),
+            'duplicate'    => false,
+            'hubspot_sync' => $hubspot_sync,
+        );
     }
 }
 

@@ -222,7 +222,15 @@ if ( ! function_exists( 'nafcorp_vl_ajax_labels' ) ) {
      * same for everybody, so it needs no nonce and writes nothing.
      */
     function nafcorp_vl_ajax_labels() {
-        $lang = isset( $_GET['lang'] ) ? nafcorp_normalize_visitor_language( sanitize_key( wp_unslash( $_GET['lang'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public read-only labels.
+        // phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended -- public, read-only labels that are the same for every visitor.
+        $lang_value = '';
+        if ( isset( $_POST['lang'] ) && is_scalar( $_POST['lang'] ) ) {
+            $lang_value = sanitize_key( wp_unslash( $_POST['lang'] ) );
+        } elseif ( isset( $_GET['lang'] ) && is_scalar( $_GET['lang'] ) ) {
+            $lang_value = sanitize_key( wp_unslash( $_GET['lang'] ) );
+        }
+        // phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
+        $lang = '' !== $lang_value ? nafcorp_normalize_visitor_language( $lang_value ) : '';
         if ( '' === $lang ) {
             wp_send_json_error( array( 'error' => 'unknown_language' ), 400 );
         }

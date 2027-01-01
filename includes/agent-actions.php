@@ -212,12 +212,19 @@ if ( ! function_exists( 'nafcorp_action_ticket_propose' ) ) {
         }
         $test  = function_exists( 'nafcorp_is_playground' ) && nafcorp_is_playground();
         $token = wp_generate_password( 24, false, false );
+        $settings   = get_option( 'nafcorp_ai_intake_settings', array() );
+        $destination = nafcorp_sanitize_allowed_key(
+            nafcorp_setting( $settings, 'action_ticket_destination' ),
+            array( 'builtin', 'hubspot' ),
+            'builtin'
+        );
         nafcorp_state_set(
             'nafcorp_action_pending',
             array(
                 'token' => $token,
                 'kind'  => 'ticket',
                 'data'  => $t,
+                'destination' => $destination,
                 'test'  => $test,
                 'at'    => time(),
             )
@@ -229,6 +236,9 @@ if ( ! function_exists( 'nafcorp_action_ticket_propose' ) ) {
             array( __( 'Email', 'plug-chatbot' ), $t['email'] ),
             array( __( 'Phone', 'plug-chatbot' ), $t['phone'] ),
         );
+        if ( 'hubspot' === $destination ) {
+            $rows[] = array( __( 'Also send to', 'plug-chatbot' ), 'HubSpot' );
+        }
         $extras['action_confirm'] = array(
             'token'    => $token,
             'endpoint' => 'nafcorp_action_confirm',
@@ -281,13 +291,26 @@ if ( ! function_exists( 'nafcorp_action_confirm' ) ) {
         if ( ! nafcorp_actions_ctx()['ticket'] ) {
             return new WP_Error( 'off', __( 'This is not available right now.', 'plug-chatbot' ) );
         }
-        $result = nafcorp_ticket_create( array_merge( $data, array( 'consent' => '1' ) ), array( 'ai' => true ) );
+        $destination = nafcorp_sanitize_allowed_key( $pending['destination'] ?? 'builtin', array( 'builtin', 'hubspot' ), 'builtin' );
+        $result = nafcorp_ticket_create(
+            array_merge( $data, array( 'consent' => '1' ) ),
+            array(
+                'ai'                  => true,
+                'send_to_hubspot'     => 'hubspot' === $destination,
+            )
+        );
         if ( is_wp_error( $result ) ) {
             nafcorp_action_log_add( 'ticket', 'failed', (string) ( $data['subject'] ?? '' ) );
             return $result;
         }
         nafcorp_action_log_add( 'ticket', 'done', (string) ( $data['subject'] ?? '' ), (int) $result['conversation'] );
-        $message = __( 'Your ticket is created. Our team will reply by email.', 'plug-chatbot' );
+        if ( 'queued' === ( $result['hubspot_sync'] ?? '' ) ) {
+            $message = __( 'Your ticket is saved in WordPress and will also be sent to HubSpot. Our team will reply by email.', 'plug-chatbot' );
+        } elseif ( 'failed' === ( $result['hubspot_sync'] ?? '' ) ) {
+            $message = __( 'Your ticket is saved in WordPress, but could not be queued for HubSpot. Our team still has the ticket and will reply by email.', 'plug-chatbot' );
+        } else {
+            $message = __( 'Your ticket is created. Our team will reply by email.', 'plug-chatbot' );
+        }
         nafcorp_chat_history_add( 'assistant', $message );
         return array( 'message' => $message );
     }
@@ -511,6 +534,9 @@ if ( ! function_exists( 'nafcorp_lookup_check_code' ) ) {
         }
         delete_transient( $key );
         nafcorp_state_set( 'nafcorp_lookup_ok', (string) $pending['email'] );
+        if ( function_exists( 'nafcorp_appt_remember_verified_email' ) ) {
+            nafcorp_appt_remember_verified_email( (string) $pending['email'] );
+        }
         return nafcorp_lookup_show( (string) $pending['email'] );
     }
 }

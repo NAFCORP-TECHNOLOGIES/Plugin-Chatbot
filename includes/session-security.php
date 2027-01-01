@@ -239,17 +239,19 @@ if ( ! function_exists( 'nafcorp_state_cookie_name' ) ) {
 if ( ! function_exists( 'nafcorp_state_hold' ) ) {
     /**
      * Chat state IDs kept for this request only, so $_COOKIE is never
-     * written: 'override' (a Playground or WhatsApp/Messenger/Instagram run
-     * sets its own chat), 'made' (a new ID made in this request) and
-     * 'dropped' (the cookie value a reset cleared).
+     * written: 'override' (a Playground, Webflow embed or messaging-channel
+     * run sets its own chat), 'webflow_page_path' (external page context),
+     * 'made' (a new ID made in this request) and 'dropped' (the cookie value
+     * a reset cleared).
      *
-     * @param string $key   override | made | dropped.
+     * @param string $key   override | webflow_page_path | conversation | made | dropped.
      * @param mixed  $value New value (leave out to read).
      * @return mixed
      */
     function nafcorp_state_hold( $key, $value = null ) {
         static $held = array(
             'override' => null,
+            'conversation' => 0,
             'made'     => '',
             'dropped'  => '',
         );

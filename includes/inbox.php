@@ -441,6 +441,43 @@ if ( ! function_exists( 'nafcorp_inbox_mark_seen' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_inbox_unread_counts' ) ) {
+    /**
+     * Count visitor messages newer than the team's seen id for a bounded set
+     * of conversations.
+     *
+     * @param int[] $conversation_ids Conversation IDs.
+     * @return array<int,int>|WP_Error Conversation ID to unread count.
+     */
+    function nafcorp_inbox_unread_counts( $conversation_ids ) {
+        global $wpdb;
+
+        $ids = array_slice( array_values( array_unique( array_filter( array_map( 'absint', (array) $conversation_ids ) ) ) ), 0, 25 );
+        if ( ! $ids ) {
+            return array();
+        }
+
+        $counts       = array_fill_keys( $ids, 0 );
+        $placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own tables; only generated %d markers for a bounded ID list are interpolated and every value is prepared.
+        $rows = $wpdb->get_results( $wpdb->prepare(
+            "SELECT c.id AS conversation_id, COUNT(m.id) AS unread_count FROM %i c LEFT JOIN %i m ON m.conversation_id = c.id AND m.id > c.team_seen_id AND m.sender = %s WHERE c.id IN ({$placeholders}) GROUP BY c.id",
+            array_merge( array( nafcorp_table( 'conversations' ), nafcorp_table( 'messages' ), 'visitor' ), $ids )
+        ), ARRAY_A );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+        if ( $wpdb->last_error ) {
+            return new WP_Error( 'inbox_unread_read_failed', __( 'Unread conversation counts could not be loaded. Please try again.', 'plug-chatbot' ) );
+        }
+        foreach ( (array) $rows as $row ) {
+            $id = absint( $row['conversation_id'] );
+            if ( isset( $counts[ $id ] ) ) {
+                $counts[ $id ] = absint( $row['unread_count'] );
+            }
+        }
+        return $counts;
+    }
+}
+
 /* ------------------------------------------------------------------ notes */
 
 if ( ! function_exists( 'nafcorp_inbox_add_note' ) ) {
@@ -1081,6 +1118,9 @@ if ( ! function_exists( 'nafcorp_inbox_who' ) ) {
         }
         if ( '' !== (string) ( $conversation['visitor_phone'] ?? '' ) ) {
             return (string) $conversation['visitor_phone'];
+        }
+        if ( function_exists( 'nafcorp_whatsapp_is_continuation' ) && nafcorp_whatsapp_is_continuation( $conversation ) ) {
+            return __( 'WhatsApp customer', 'plug-chatbot' );
         }
         $channel = (string) ( $conversation['channel'] ?? 'website' );
         if ( 'website' !== $channel && '' !== $channel && function_exists( 'nafcorp_channel_label' ) ) {

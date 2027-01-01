@@ -71,10 +71,76 @@ if ( ! function_exists( 'nafcorp_widget_opening_message' ) ) {
     add_action( 'wp_footer', 'nafcorp_render_frontend_widget_container' );
 
     /**
-     * Load the chat on the front end.
+     * Build the public configuration used by the native widget or an external embed.
      *
-     * @param bool $force Load even where the Install step hides the floating chat (shortcode).
+     * @param array  $settings Chat settings.
+     * @param bool   $embed    Whether the widget runs on an external origin.
+     * @param string $path     External page path, when embedded.
+     * @return array
      */
+    function nafcorp_widget_public_config( $settings, $embed = false, $path = '' ) {
+        list( $widget_width, $widget_height ) = nafcorp_widget_dimensions( $settings );
+        $avatar_id  = (int) nafcorp_setting( $settings, 'avatar_id' );
+        $avatar_url = $avatar_id > 0 ? (string) wp_get_attachment_image_url( $avatar_id, 'thumbnail' ) : '';
+
+        $starters = isset( $settings['starters'] ) && is_array( $settings['starters'] )
+            ? array_slice( array_values( array_filter( array_map( 'sanitize_text_field', $settings['starters'] ) ) ), 0, 4 )
+            : array();
+
+        $provider      = nafcorp_get_ai_provider( $settings );
+        $settings_data = array(
+            'ajax_url'                => $embed ? admin_url( 'admin-ajax.php' ) : admin_url( 'admin-ajax.php', 'relative' ),
+            'nonce'                   => wp_create_nonce( 'nafcorp_chat_nonce' ),
+            'botName'                 => sanitize_text_field( (string) ( $settings['bot_name'] ?? __( 'AI Assistant', 'plug-chatbot' ) ) ),
+            'starters'                => $starters,
+            'primaryColor'            => sanitize_hex_color( (string) ( $settings['primary_color'] ?? '#1DFF85' ) ) ?: '#1DFF85',
+            'openingMsg'              => nafcorp_widget_opening_message( $settings ),
+            'position'                => nafcorp_sanitize_allowed_key( (string) ( $settings['position'] ?? 'right' ), array( 'right', 'left', 'top_right', 'top_left' ), 'right' ),
+            'model'                   => sanitize_text_field( (string) ( $settings['model'] ?? '' ) ),
+            'temperature'             => isset( $settings['temperature'] ) ? max( 0, min( 2, (float) $settings['temperature'] ) ) : 0.7,
+            'enable_tts'              => 'openai' === $provider && ! empty( $settings['enable_tts'] ),
+            'visitor_capture_enabled' => ! empty( $settings['visitor_capture_enabled'] ),
+            'visitor_capture_mode'    => nafcorp_sanitize_allowed_key( (string) ( $settings['visitor_capture_mode'] ?? 'chat' ), array( 'chat', 'form' ), 'chat' ),
+            'visitor_capture_prompt'  => sanitize_textarea_field( (string) ( $settings['visitor_capture_prompt'] ?? __( 'Welcome. To continue, please share your name and email address. Phone number is optional.', 'plug-chatbot' ) ) ),
+            'voice'                   => nafcorp_sanitize_allowed_key( (string) ( $settings['voice'] ?? 'alloy' ), nafcorp_get_allowed_tts_voices(), 'alloy' ),
+            'is_logged_in'            => ! $embed && is_user_logged_in(),
+            'avatarUrl'               => esc_url_raw( $avatar_url ),
+            'launcherAvatar'          => (bool) nafcorp_setting( $settings, 'launcher_avatar' ),
+            'chatListEnabled'         => function_exists( 'nafcorp_chat_list_enabled' ) && nafcorp_chat_list_enabled( $settings ),
+            'continueLinks'           => function_exists( 'nafcorp_continue_links' ) ? nafcorp_continue_links( $settings ) : array(),
+            'widgetWidth'             => $widget_width,
+            'widgetHeight'            => $widget_height,
+            'pageGreeting'            => nafcorp_widget_teaser( $settings, '' !== $path ? $path : nafcorp_current_site_path() ),
+            'memoryEnabled'           => nafcorp_memory_settings( $settings )['enabled'],
+            'memoryMode'              => nafcorp_memory_settings( $settings )['mode'],
+            'personEnabled'           => (bool) nafcorp_setting( $settings, 'person_enabled' ) && nafcorp_saving_conversations() && nafcorp_within_live_chat_hours( $settings ),
+            'teamOffline'             => (bool) nafcorp_setting( $settings, 'person_enabled' ) && ! nafcorp_within_live_chat_hours( $settings ),
+            'ticketsEnabled'          => nafcorp_tickets_enabled( $settings ),
+            'offlineText'             => '' !== trim( (string) nafcorp_setting( $settings, 'offline_text' ) ) ? sanitize_textarea_field( (string) nafcorp_setting( $settings, 'offline_text' ) ) : nafcorp_offline_text_default(),
+            'replyFeedback'           => (bool) nafcorp_setting( $settings, 'reply_feedback' ),
+            'streaming'               => (bool) nafcorp_setting( $settings, 'streaming' ) && 'openai' === $provider,
+            'themeMode'               => nafcorp_sanitize_allowed_key( (string) nafcorp_setting( $settings, 'theme_mode' ), array( 'dark', 'light', 'auto' ), 'dark' ),
+            'strings'                 => nafcorp_widget_strings(),
+            'personLabel'             => nafcorp_cut( sanitize_text_field( (string) nafcorp_setting( $settings, 'person_label' ) ), 40 ),
+            'siteLang'                => strtolower( substr( (string) get_locale(), 0, 2 ) ),
+        );
+        if ( $embed ) {
+            $settings_data['pagePath'] = nafcorp_clean_path( (string) $path );
+        }
+        return $settings_data;
+    }
+
+    function nafcorp_widget_ai_config( $settings, $embed = false ) {
+        $provider = nafcorp_get_ai_provider( $settings );
+        return array(
+            'ajax_url'     => $embed ? admin_url( 'admin-ajax.php' ) : admin_url( 'admin-ajax.php', 'relative' ),
+            'nonce'        => wp_create_nonce( 'nafcorp_ai_nonce' ),
+            'voice'        => nafcorp_sanitize_allowed_key( (string) ( $settings['voice'] ?? 'alloy' ), nafcorp_get_allowed_tts_voices(), 'alloy' ),
+            'enable_tts'   => 'openai' === $provider && ! empty( $settings['enable_tts'] ),
+            'is_logged_in' => ! $embed && is_user_logged_in(),
+        );
+    }
+
     function nafcorp_ai_intake_enqueue_scripts( $force = false ) {
         static $done = false;
 
@@ -91,14 +157,6 @@ if ( ! function_exists( 'nafcorp_widget_opening_message' ) ) {
         }
         $done = true;
 
-        list( $widget_width, $widget_height ) = nafcorp_widget_dimensions( $settings );
-        $avatar_id  = (int) nafcorp_setting( $settings, 'avatar_id' );
-        $avatar_url = $avatar_id > 0 ? (string) wp_get_attachment_image_url( $avatar_id, 'thumbnail' ) : '';
-
-        $starters = isset( $settings['starters'] ) && is_array( $settings['starters'] )
-            ? array_slice( array_values( array_filter( array_map( 'sanitize_text_field', $settings['starters'] ) ) ), 0, 4 )
-            : array();
-
         wp_enqueue_style(
             'nafcorp-ai-intake-styles',
             plugin_dir_url( NAFCORP_CHATBOT_FILE ) . 'assets/css/styles.css',
@@ -114,68 +172,16 @@ if ( ! function_exists( 'nafcorp_widget_opening_message' ) ) {
             true
         );
 
-        $nafcorp_selected_provider = nafcorp_get_ai_provider( $settings );
-        $nafcorp_openai_tts_enabled = 'openai' === $nafcorp_selected_provider && ! empty( $settings['enable_tts'] );
-
         wp_localize_script(
             'nafcorp-ai-intake-chatbot',
             'nafcorpSettings',
-            array(
-                'ajax_url'                => admin_url( 'admin-ajax.php', 'relative' ),
-                'nonce'                   => wp_create_nonce( 'nafcorp_chat_nonce' ),
-                'botName'                 => sanitize_text_field( (string) ( $settings['bot_name'] ?? __( 'AI Assistant', 'plug-chatbot' ) ) ),
-                'starters'                => $starters,
-                'primaryColor'            => sanitize_hex_color( (string) ( $settings['primary_color'] ?? '#1DFF85' ) ) ?: '#1DFF85',
-                'openingMsg'              => nafcorp_widget_opening_message( $settings ),
-                'position'                => nafcorp_sanitize_allowed_key( (string) ( $settings['position'] ?? 'right' ), array( 'right', 'left', 'top_right', 'top_left' ), 'right' ),
-                'model'                   => sanitize_text_field( (string) ( $settings['model'] ?? '' ) ),
-                'temperature'             => isset( $settings['temperature'] ) ? max( 0, min( 2, (float) $settings['temperature'] ) ) : 0.7,
-                'enable_tts'              => $nafcorp_openai_tts_enabled,
-                'visitor_capture_enabled' => ! empty( $settings['visitor_capture_enabled'] ),
-                'visitor_capture_mode'    => nafcorp_sanitize_allowed_key( (string) ( $settings['visitor_capture_mode'] ?? 'chat' ), array( 'chat', 'form' ), 'chat' ),
-                'visitor_capture_prompt'  => sanitize_textarea_field( (string) ( $settings['visitor_capture_prompt'] ?? __( 'Welcome. To continue, please share your name and email address. Phone number is optional.', 'plug-chatbot' ) ) ),
-                'voice'                   => nafcorp_sanitize_allowed_key( (string) ( $settings['voice'] ?? 'alloy' ), nafcorp_get_allowed_tts_voices(), 'alloy' ),
-                'is_logged_in'            => is_user_logged_in(),
-                'avatarUrl'               => esc_url_raw( $avatar_url ),
-                'launcherAvatar'          => (bool) nafcorp_setting( $settings, 'launcher_avatar' ),
-                'chatListEnabled'         => function_exists( 'nafcorp_chat_list_enabled' ) && nafcorp_chat_list_enabled( $settings ),
-                'continueLinks'           => function_exists( 'nafcorp_continue_links' ) ? nafcorp_continue_links( $settings ) : array(),
-                'widgetWidth'             => $widget_width,
-                'widgetHeight'            => $widget_height,
-                'pageGreeting'            => nafcorp_widget_teaser( $settings, $path ),
-                'memoryEnabled'           => nafcorp_memory_settings( $settings )['enabled'],
-                'memoryMode'              => nafcorp_memory_settings( $settings )['mode'],
-                'personEnabled'           => (bool) nafcorp_setting( $settings, 'person_enabled' ) && nafcorp_saving_conversations() && nafcorp_within_live_chat_hours( $settings ),
-                'teamOffline'             => (bool) nafcorp_setting( $settings, 'person_enabled' ) && ! nafcorp_within_live_chat_hours( $settings ),
-                'ticketsEnabled'          => nafcorp_tickets_enabled( $settings ),
-                'offlineText'             => '' !== trim( (string) nafcorp_setting( $settings, 'offline_text' ) ) ? sanitize_textarea_field( (string) nafcorp_setting( $settings, 'offline_text' ) ) : nafcorp_offline_text_default(),
-                'replyFeedback'           => (bool) nafcorp_setting( $settings, 'reply_feedback' ),
-                'streaming'               => (bool) nafcorp_setting( $settings, 'streaming' ) && 'openai' === $nafcorp_selected_provider,
-                'themeMode'               => nafcorp_sanitize_allowed_key( (string) nafcorp_setting( $settings, 'theme_mode' ), array( 'dark', 'light', 'auto' ), 'dark' ),
-                'strings'                 => nafcorp_widget_strings(),
-                'personLabel'             => nafcorp_cut( sanitize_text_field( (string) nafcorp_setting( $settings, 'person_label' ) ), 40 ),
-                'siteLang'                => strtolower( substr( (string) get_locale(), 0, 2 ) ),
-            )
+            nafcorp_widget_public_config( $settings )
         );
-
-        $nafcorp_ai_voice = nafcorp_sanitize_allowed_key(
-            (string) ( $settings['voice'] ?? 'alloy' ),
-            nafcorp_get_allowed_tts_voices(),
-            'alloy'
-        );
-
-        $nafcorp_ai_enable_tts = $nafcorp_openai_tts_enabled;
 
         wp_localize_script(
             'nafcorp-ai-intake-chatbot',
             'nafcorpAI',
-            array(
-                'ajax_url'     => admin_url( 'admin-ajax.php', 'relative' ),
-                'nonce'        => wp_create_nonce( 'nafcorp_ai_nonce' ),
-                'voice'        => $nafcorp_ai_voice,
-                'enable_tts'   => (bool) $nafcorp_ai_enable_tts,
-                'is_logged_in' => (bool) is_user_logged_in(),
-            )
+            nafcorp_widget_ai_config( $settings )
         );
     }
 
@@ -399,14 +405,36 @@ if ( ! function_exists( 'nafcorp_widget_strings' ) ) {
             'offer_person_hint'     => __( 'Want to talk to a person?', 'plug-chatbot' ),
             'lookup_code_check'     => __( 'Show my details', 'plug-chatbot' ),
             'appt_code_check'       => __( 'Show my appointments', 'plug-chatbot' ),
+            'appt_verify_code_check' => __( 'Verify and book', 'plug-chatbot' ),
+            'appt_verify_code_resend' => __( 'Resend code', 'plug-chatbot' ),
             'action_test'           => __( 'Test chat: nothing is created.', 'plug-chatbot' ),
             'your_chats'            => __( 'Your chats', 'plug-chatbot' ),
             'new_chat'              => __( 'New chat', 'plug-chatbot' ),
+            'whatsapp_title'        => __( 'Continue on WhatsApp', 'plug-chatbot' ),
+            'whatsapp_consent_copy' => __( 'A short summary and temporary reference will be added to a WhatsApp message. It is shared only if you send the message.', 'plug-chatbot' ),
+            'whatsapp_consent_check' => __( 'I agree to share this chat summary with the business through WhatsApp.', 'plug-chatbot' ),
+            'whatsapp_open'         => __( 'Open WhatsApp', 'plug-chatbot' ),
+            'whatsapp_cancel'       => __( 'Cancel', 'plug-chatbot' ),
+            'whatsapp_preparing'    => __( 'Preparing…', 'plug-chatbot' ),
+            'whatsapp_consent_required' => __( 'Please agree before continuing on WhatsApp.', 'plug-chatbot' ),
+            'whatsapp_prepare_failed' => __( 'Could not prepare WhatsApp. Please try again.', 'plug-chatbot' ),
+            'whatsapp_ready'        => __( 'WhatsApp is ready. Send the prefilled message to continue.', 'plug-chatbot' ),
+            'whatsapp_popup_blocked' => __( 'Your browser blocked the new tab. Use the link below to open WhatsApp.', 'plug-chatbot' ),
+            'whatsapp_fallback'     => __( 'WhatsApp is ready. Click to open it.', 'plug-chatbot' ),
+            'trash_title'           => __( 'Trash', 'plug-chatbot' ),
+            'view_chat_trash'       => __( 'View trash', 'plug-chatbot' ),
+            'back_to_chats'         => __( 'Back to chats', 'plug-chatbot' ),
             'no_chats'              => __( 'No past chats yet.', 'plug-chatbot' ),
-            'chats_note'            => __( 'Kept in this browser only.', 'plug-chatbot' ),
+            'trash_empty'           => __( 'Trash is empty.', 'plug-chatbot' ),
+            'chats_note'            => __( 'Your chat list is kept in this browser. Trash status is saved on this website.', 'plug-chatbot' ),
+            'trash_note'            => __( 'Chats stay in Trash for 30 days. The business keeps its copy.', 'plug-chatbot' ),
             'rename_chat'           => __( 'Rename', 'plug-chatbot' ),
-            'remove_chat'           => __( 'Remove from list', 'plug-chatbot' ),
-            'remove_chat_confirm'   => __( 'Remove this chat from your list? The business keeps its copy.', 'plug-chatbot' ),
+            'remove_chat'           => __( 'Move to trash', 'plug-chatbot' ),
+            'remove_chat_confirm'   => __( 'Move this chat to Trash? You can restore it within 30 days. The business keeps its copy.', 'plug-chatbot' ),
+            'restore_chat'          => __( 'Restore', 'plug-chatbot' ),
+            'delete_chat_permanently' => __( 'Delete for good', 'plug-chatbot' ),
+            'delete_chat_permanently_confirm' => __( 'Delete this chat from your chat history for good? The business keeps its copy.', 'plug-chatbot' ),
+            'chat_list_action_failed' => __( 'Could not update your chats. Please try again.', 'plug-chatbot' ),
             'chat_unavailable'      => __( 'This chat is no longer available.', 'plug-chatbot' ),
             'current_chat'          => __( 'Current', 'plug-chatbot' ),
             'close_list'            => __( 'Close list', 'plug-chatbot' ),
@@ -437,6 +465,10 @@ if ( ! function_exists( 'nafcorp_widget_strings' ) ) {
             'order_code_short'      => __( 'The code has 6 digits.', 'plug-chatbot' ),
             'order_code_test'       => __( 'Test chat: no code email is sent.', 'plug-chatbot' ),
             'appt_free_times'       => __( 'Free times', 'plug-chatbot' ),
+            'appt_choose_staff'     => __( 'Staff member', 'plug-chatbot' ),
+            'appt_select_staff'     => __( 'Select a staff member', 'plug-chatbot' ),
+            'appt_select_staff_note' => __( 'Choose a staff member to see their free times.', 'plug-chatbot' ),
+            'appt_no_staff_times'   => __( 'No free times for this staff member on this day.', 'plug-chatbot' ),
             /* translators: %s: time zone, like "Dhaka time". */
             'appt_times_in'         => __( 'Times in %s', 'plug-chatbot' ),
             /* translators: %s: day and time the visitor tapped. */

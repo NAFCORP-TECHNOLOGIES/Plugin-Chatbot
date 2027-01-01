@@ -192,9 +192,43 @@
 		lastId = Math.max( lastId, m.id );
 	}
 
+	function applyUnreadCounts( counts ) {
+		if ( ! counts || 'object' !== typeof counts ) {
+			return;
+		}
+		document.querySelectorAll( '.nafcorp-ib-items li[data-conversation-id]' ).forEach( function ( item ) {
+			var id = item.getAttribute( 'data-conversation-id' );
+			if ( ! Object.prototype.hasOwnProperty.call( counts, id ) ) {
+				return;
+			}
+			var count = Math.max( 0, parseInt( counts[ id ], 10 ) || 0 );
+			var badge = item.querySelector( '[data-unread-badge]' );
+			item.classList.toggle( 'has-unread', count > 0 );
+			if ( ! badge ) {
+				return;
+			}
+			badge.hidden = count < 1;
+			badge.textContent = count > 0 ? count.toLocaleString() : '';
+			if ( count > 0 ) {
+				var label = 1 === count ? cfg.text.unreadOne : cfg.text.unreadMany;
+				badge.setAttribute( 'aria-label', label.replace( '%s', count.toLocaleString() ) );
+				badge.removeAttribute( 'aria-hidden' );
+			} else {
+				badge.removeAttribute( 'aria-label' );
+				badge.setAttribute( 'aria-hidden', 'true' );
+			}
+		} );
+	}
+
 	function applyPayload( data ) {
 		var nearBottom = thread && thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
 		( data.messages || [] ).forEach( addMessage );
+		applyUnreadCounts( data.unreadCounts );
+		var pollError = document.querySelector( '[data-inbox-error]' );
+		if ( pollError ) {
+			pollError.hidden = true;
+			pollError.textContent = '';
+		}
 		if ( data.messages && data.messages.length && nearBottom ) {
 			scrollThread();
 		}
@@ -325,14 +359,25 @@
 		}
 		busy = true;
 		lastPoll = Date.now();
+		var listIds = Array.prototype.map.call(
+			document.querySelectorAll( '.nafcorp-ib-items li[data-conversation-id]' ),
+			function ( item ) { return item.getAttribute( 'data-conversation-id' ); }
+		);
 		post( 'nafcorp_inbox_poll', {
 			nonce: cfg.nonce,
 			conversation: cfg.conversation,
 			after: lastId,
-			since: since
+			since: since,
+			conversation_ids: listIds.join( ',' )
 		} ).then( function ( res ) {
 			if ( res && res.success ) {
 				applyPayload( res.data );
+			} else if ( res && res.data && res.data.error ) {
+				var pollError = document.querySelector( '[data-inbox-error]' );
+				if ( pollError ) {
+					pollError.textContent = res.data.error;
+					pollError.hidden = false;
+				}
 			}
 		} ).catch( function () {} ).then( function () {
 			busy = false;

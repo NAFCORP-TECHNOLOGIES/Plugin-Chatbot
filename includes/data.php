@@ -9,7 +9,8 @@
  * - nafcorp_conversations  one row per chat
  * - nafcorp_messages       every message in a chat
  * - nafcorp_leads          visitors who left their details
- * - nafcorp_daily_stats    per-day counters (widget loads, opens, ...)
+ * - nafcorp_daily_stats  per-day counters (widget loads, opens, ...)
+ * - nafcorp_visitor_chat_states  visitor-side chat Trash state
  *
  * @package PlugChatBot
  */
@@ -58,6 +59,8 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
         $ghl           = nafcorp_table( 'ghl_sync' );
         $channel_queue = nafcorp_table( 'channel_queue' );
         $channel_out   = nafcorp_table( 'channel_out' );
+        $whatsapp_handoffs = nafcorp_table( 'whatsapp_handoffs' );
+        $visitor_chat_states = nafcorp_table( 'visitor_chat_states' );
         $trash         = nafcorp_table( 'trash' );
         $stock_alerts  = nafcorp_table( 'stock_alerts' );
         $kb_uses       = nafcorp_table( 'knowledge_uses' );
@@ -371,6 +374,26 @@ if ( ! function_exists( 'nafcorp_data_schema' ) ) {
                 KEY conversation_created (conversation_id, created_at),
                 KEY contact_created (contact_key, created_at),
                 KEY channel_created (channel, created_at)
+            ) {$charset};",
+            "CREATE TABLE {$whatsapp_handoffs} (
+                id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                token_hash char(64) NOT NULL,
+                conversation_id bigint(20) unsigned NOT NULL,
+                expires_at datetime NOT NULL,
+                used_at datetime DEFAULT NULL,
+                used_external_id varchar(191) NOT NULL DEFAULT '',
+                created_at datetime NOT NULL,
+                PRIMARY KEY  (id),
+                UNIQUE KEY token_hash (token_hash),
+                KEY conversation_id (conversation_id),
+                KEY expires_at (expires_at)
+            ) {$charset};",
+            "CREATE TABLE {$visitor_chat_states} (
+                conversation_id bigint(20) unsigned NOT NULL,
+                trashed_at datetime DEFAULT NULL,
+                permanently_deleted_at datetime DEFAULT NULL,
+                PRIMARY KEY  (conversation_id),
+                KEY trashed_at (trashed_at)
             ) {$charset};",
             "CREATE TABLE {$trash} (
                 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -719,6 +742,11 @@ if ( ! function_exists( 'nafcorp_current_conversation_id' ) ) {
     function nafcorp_current_conversation_id( $create = true ) {
         global $wpdb;
 
+        $held_conversation_id = function_exists( 'nafcorp_state_hold' ) ? absint( nafcorp_state_hold( 'conversation' ) ) : 0;
+        if ( $held_conversation_id > 0 ) {
+            return $held_conversation_id;
+        }
+
         $conversation_id = (int) nafcorp_state_get( 'nafcorp_conversation_id', 0 );
         $table           = nafcorp_table( 'conversations' );
 
@@ -745,6 +773,7 @@ if ( ! function_exists( 'nafcorp_current_conversation_id' ) ) {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $returning = (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE visitor_key = %s LIMIT 1', $table, $visitor_key ) );
 
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; WordPress has no API for it.
         $wpdb->insert(
             $table,
             array(
@@ -767,6 +796,7 @@ if ( ! function_exists( 'nafcorp_current_conversation_id' ) ) {
             ),
             array( '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%s' )
         );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
 
         $conversation_id = (int) $wpdb->insert_id;
 
@@ -824,6 +854,7 @@ if ( ! function_exists( 'nafcorp_record_chat_message' ) ) {
         $body  = nafcorp_truncate_text( $content, 20000 );
         $table = nafcorp_table( 'conversations' );
 
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; WordPress has no API for it.
         $wpdb->insert(
             nafcorp_table( 'messages' ),
             array(
@@ -835,6 +866,7 @@ if ( ! function_exists( 'nafcorp_record_chat_message' ) ) {
             ),
             array( '%d', '%s', '%d', '%s', '%s' )
         );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
         if ( function_exists( 'nafcorp_last_recorded_message' ) ) {
             nafcorp_last_recorded_message( (int) $wpdb->insert_id );
         }
@@ -845,6 +877,7 @@ if ( ! function_exists( 'nafcorp_record_chat_message' ) ) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $question_id = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE conversation_id = %d AND sender = %s ORDER BY id DESC LIMIT 1', nafcorp_table( 'messages' ), $conversation_id, 'visitor' ) );
             if ( $question_id > 0 ) {
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
                 $wpdb->update( nafcorp_table( 'messages' ), array( 'flag' => 'unanswered' ), array( 'id' => $question_id ), array( '%s' ), array( '%d' ) );
             }
         }
@@ -891,6 +924,7 @@ if ( ! function_exists( 'nafcorp_close_current_conversation' ) ) {
         $conversation_id = nafcorp_current_conversation_id( false );
 
         if ( $conversation_id > 0 ) {
+            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $wpdb->update(
                 nafcorp_table( 'conversations' ),
                 array(
@@ -901,6 +935,7 @@ if ( ! function_exists( 'nafcorp_close_current_conversation' ) ) {
                 array( '%s', '%s' ),
                 array( '%d' )
             );
+            // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 
             // The whole chat is known now, so update its lead's score.
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
@@ -973,6 +1008,7 @@ if ( ! function_exists( 'nafcorp_record_lead' ) ) {
         $new_lead = false;
 
         if ( $lead_id > 0 ) {
+            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $wpdb->update(
                 $leads,
                 array( 'name' => $name, 'email' => $email, 'phone' => $phone, 'updated_at' => $now ),
@@ -980,6 +1016,7 @@ if ( ! function_exists( 'nafcorp_record_lead' ) ) {
                 array( '%s', '%s', '%s', '%s' ),
                 array( '%d' )
             );
+            // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         } else {
             $source_url = '';
             $country    = '';
@@ -990,6 +1027,7 @@ if ( ! function_exists( 'nafcorp_record_lead' ) ) {
                 $country    = function_exists( 'nafcorp_country_clean' ) ? nafcorp_country_clean( (string) ( $from['country'] ?? '' ) ) : '';
             }
 
+            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; WordPress has no API for it.
             $wpdb->insert(
                 $leads,
                 array(
@@ -1007,12 +1045,14 @@ if ( ! function_exists( 'nafcorp_record_lead' ) ) {
                 ),
                 array( '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
             );
+            // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
             $lead_id = (int) $wpdb->insert_id;
             nafcorp_stat_bump( 'lead' );
             $new_lead = $lead_id > 0;
         }
 
         if ( $conversation_id > 0 ) {
+            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $wpdb->update(
                 nafcorp_table( 'conversations' ),
                 array( 'lead_id' => $lead_id, 'visitor_name' => $name, 'visitor_email' => $email, 'visitor_phone' => $phone ),
@@ -1020,10 +1060,12 @@ if ( ! function_exists( 'nafcorp_record_lead' ) ) {
                 array( '%d', '%s', '%s', '%s' ),
                 array( '%d' )
             );
+            // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         }
 
         if ( $lead_id > 0 ) {
             // Automatic status, unless the team set one.
+            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $wpdb->query(
                 $wpdb->prepare(
                     'UPDATE %i SET status = %s WHERE id = %d AND qualification = %s',
@@ -1033,6 +1075,7 @@ if ( ! function_exists( 'nafcorp_record_lead' ) ) {
                     ''
                 )
             );
+            // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
         }
 
         if ( $lead_id > 0 && function_exists( 'nafcorp_update_lead_score' ) ) {
@@ -1140,6 +1183,7 @@ if ( ! function_exists( 'nafcorp_migrate_legacy_chat_logs' ) ) {
                 }
             }
 
+            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; WordPress has no API for it.
             $wpdb->insert(
                 nafcorp_table( 'conversations' ),
                 array(
@@ -1158,6 +1202,7 @@ if ( ! function_exists( 'nafcorp_migrate_legacy_chat_logs' ) ) {
                 ),
                 array( '%s', '%s', '%d', '%s', '%s', '%s', '%d', '%d', '%d', '%s', '%s', '%s' )
             );
+            // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
             $conversation_id = (int) $wpdb->insert_id;
 
             if ( $conversation_id <= 0 ) {
@@ -1170,19 +1215,24 @@ if ( ! function_exists( 'nafcorp_migrate_legacy_chat_logs' ) ) {
                 if ( '' === $text ) {
                     continue;
                 }
+                // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; WordPress has no API for it.
                 $wpdb->insert(
                     nafcorp_table( 'messages' ),
                     array( 'conversation_id' => $conversation_id, 'sender' => $sender, 'body' => $text, 'created_at' => $created ),
                     array( '%d', '%s', '%s', '%s' )
                 );
+                // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
             }
 
             if ( '' !== $email && is_email( $email ) ) {
+                // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; WordPress has no API for it.
                 $wpdb->insert(
                     nafcorp_table( 'leads' ),
                     array( 'conversation_id' => $conversation_id, 'email' => $email, 'source' => 'website', 'status' => 'new', 'created_at' => $created, 'updated_at' => $created ),
                     array( '%d', '%s', '%s', '%s', '%s', '%s' )
                 );
+                // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
                 $wpdb->update( nafcorp_table( 'conversations' ), array( 'lead_id' => (int) $wpdb->insert_id ), array( 'id' => $conversation_id ), array( '%d' ), array( '%d' ) );
             }
         }
@@ -1225,9 +1275,9 @@ if ( ! function_exists( 'nafcorp_cleanup_old_conversations' ) ) {
             $ids          = array_map( 'absint', $ids );
             $placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
 
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own tables; only generated %d markers for a bounded ID list are interpolated and every value is prepared.
             $wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE conversation_id IN ($placeholders)", array_merge( array( $messages ), $ids ) ) );
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders and column names are built in code; every value goes through $wpdb->prepare().
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own tables; only generated %d markers for a bounded ID list are interpolated and every value is prepared.
             $wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE id IN ($placeholders)", array_merge( array( $conversations ), $ids ) ) );
             do_action( 'nafcorp_conversations_deleted', $ids );
 
@@ -1308,29 +1358,38 @@ if ( ! function_exists( 'nafcorp_privacy_export_conversations' ) ) {
         foreach ( (array) $conversations as $conversation ) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $messages = $wpdb->get_results(
-                $wpdb->prepare( 'SELECT sender, body, created_at FROM %i WHERE conversation_id = %d ORDER BY id ASC LIMIT 1000', nafcorp_table( 'messages' ), (int) $conversation['id'] ),
+                $wpdb->prepare( 'SELECT sender, body, meta, created_at FROM %i WHERE conversation_id = %d ORDER BY id ASC LIMIT 1000', nafcorp_table( 'messages' ), (int) $conversation['id'] ),
                 ARRAY_A
             );
-            $lines = array();
+            $lines              = array();
+            $hubspot_ticket_ids = array();
             foreach ( (array) $messages as $message ) {
                 $lines[] = $message['created_at'] . ' UTC ' . $message['sender'] . ': ' . $message['body'];
+                $meta    = json_decode( (string) ( $message['meta'] ?? '' ), true );
+                if ( ! empty( $meta['hubspotTicket']['id'] ) ) {
+                    $hubspot_ticket_ids[] = sanitize_text_field( (string) $meta['hubspotTicket']['id'] );
+                }
+            }
+            $conversation_data = array(
+                array( 'name' => __( 'Started', 'plug-chatbot' ), 'value' => $conversation['created_at'] . ' UTC' ),
+                array( 'name' => __( 'Name', 'plug-chatbot' ), 'value' => $conversation['visitor_name'] ),
+                array( 'name' => __( 'Email', 'plug-chatbot' ), 'value' => $conversation['visitor_email'] ),
+                array( 'name' => __( 'Phone', 'plug-chatbot' ), 'value' => $conversation['visitor_phone'] ),
+                array( 'name' => __( 'Page', 'plug-chatbot' ), 'value' => $conversation['source_url'] ),
+                array( 'name' => __( 'Messages', 'plug-chatbot' ), 'value' => implode( "\n", $lines ) ),
+                array( 'name' => __( 'Rating', 'plug-chatbot' ), 'value' => trim( (string) ( $conversation['rating'] ?? '' ) . ' ' . (string) ( $conversation['rating_reason'] ?? '' ) ) ),
+                array( 'name' => __( 'Rating comment', 'plug-chatbot' ), 'value' => (string) ( $conversation['rating_comment'] ?? '' ) ),
+                array( 'name' => __( 'AI summary', 'plug-chatbot' ), 'value' => (string) ( $conversation['ai_summary'] ?? '' ) ),
+            );
+            if ( $hubspot_ticket_ids ) {
+                $conversation_data[] = array( 'name' => __( 'HubSpot ticket IDs', 'plug-chatbot' ), 'value' => implode( ', ', array_unique( $hubspot_ticket_ids ) ) );
             }
 
             $items[] = array(
                 'group_id'    => 'plug-chatbot-conversations',
                 'group_label' => __( 'Plug ChatBot conversations', 'plug-chatbot' ),
                 'item_id'     => 'plug-chatbot-conversation-' . (int) $conversation['id'],
-                'data'        => array(
-                    array( 'name' => __( 'Started', 'plug-chatbot' ), 'value' => $conversation['created_at'] . ' UTC' ),
-                    array( 'name' => __( 'Name', 'plug-chatbot' ), 'value' => $conversation['visitor_name'] ),
-                    array( 'name' => __( 'Email', 'plug-chatbot' ), 'value' => $conversation['visitor_email'] ),
-                    array( 'name' => __( 'Phone', 'plug-chatbot' ), 'value' => $conversation['visitor_phone'] ),
-                    array( 'name' => __( 'Page', 'plug-chatbot' ), 'value' => $conversation['source_url'] ),
-                    array( 'name' => __( 'Messages', 'plug-chatbot' ), 'value' => implode( "\n", $lines ) ),
-                    array( 'name' => __( 'Rating', 'plug-chatbot' ), 'value' => trim( (string) ( $conversation['rating'] ?? '' ) . ' ' . (string) ( $conversation['rating_reason'] ?? '' ) ) ),
-                    array( 'name' => __( 'Rating comment', 'plug-chatbot' ), 'value' => (string) ( $conversation['rating_comment'] ?? '' ) ),
-                    array( 'name' => __( 'AI summary', 'plug-chatbot' ), 'value' => (string) ( $conversation['ai_summary'] ?? '' ) ),
-                ),
+                'data'        => $conversation_data,
             );
         }
 
@@ -1379,9 +1438,36 @@ if ( ! function_exists( 'nafcorp_privacy_erase_conversations' ) ) {
         $email   = sanitize_email( (string) $email_address );
         $ids     = nafcorp_privacy_find_conversations( $email, 50 );
         $removed = false;
+        $messages = array();
+        $hubspot_ticket_sent = false;
+
+        if ( $ids ) {
+            $marks = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; each conversation ID is prepared.
+            $message_meta = $wpdb->get_col(
+                // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- the plugin's own tables; only generated %d markers for a bounded ID list are interpolated and every value is prepared.
+                $wpdb->prepare(
+                    "SELECT m.meta FROM %i AS m INNER JOIN %i AS c ON c.ticket_message_id = m.id WHERE c.id IN ({$marks})",
+                    array_merge( array( nafcorp_table( 'messages' ), nafcorp_table( 'conversations' ) ), array_map( 'absint', $ids ) )
+                )
+            );
+                // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+            foreach ( (array) $message_meta as $raw_meta ) {
+                $meta = json_decode( (string) $raw_meta, true );
+                if ( ! empty( $meta['hubspotTicket']['id'] ) ) {
+                    $hubspot_ticket_sent = true;
+                    break;
+                }
+            }
+        }
 
         foreach ( $ids as $id ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $wpdb->delete( nafcorp_table( 'messages' ), array( 'conversation_id' => $id ), array( '%d' ) );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
+            $wpdb->delete( nafcorp_table( 'visitor_chat_states' ), array( 'conversation_id' => $id ), array( '%d' ) );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
+            $wpdb->delete( nafcorp_table( 'whatsapp_handoffs' ), array( 'conversation_id' => $id ), array( '%d' ) );
             if ( $wpdb->delete( nafcorp_table( 'conversations' ), array( 'id' => $id ), array( '%d' ) ) ) {
                 $removed = true;
             }
@@ -1394,7 +1480,9 @@ if ( ! function_exists( 'nafcorp_privacy_erase_conversations' ) ) {
         $lead_ids = array_map( 'absint', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE email = %s LIMIT 500', nafcorp_table( 'leads' ), $email ) ) );
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $leads_deleted = $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE email = %s', nafcorp_table( 'leads' ), $email ) );
-        $messages      = array();
+        if ( $hubspot_ticket_sent ) {
+            $messages[] = __( 'A confirmed support ticket was sent to HubSpot. Delete that ticket in HubSpot too.', 'plug-chatbot' );
+        }
         if ( $leads_deleted ) {
             $removed = true;
             do_action( 'nafcorp_leads_deleted', $lead_ids );

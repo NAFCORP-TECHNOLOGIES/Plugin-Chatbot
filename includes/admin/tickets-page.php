@@ -179,6 +179,8 @@ if ( ! function_exists( 'nafcorp_app_render_tickets' ) ) {
                 'ticket_resent'   => array( 'success', __( 'Email sent again.', 'plug-chatbot' ) ),
                 'ticket_unsent'   => array( 'error', __( 'Your reply was saved, but the email was not sent. See the note under the reply.', 'plug-chatbot' ) ),
                 'ticket_empty'    => array( 'error', __( 'Write a reply first.', 'plug-chatbot' ) ),
+                'ticket_sync_queued' => array( 'success', __( 'HubSpot ticket retry queued.', 'plug-chatbot' ) ),
+                'ticket_sync_failed' => array( 'error', __( 'The HubSpot ticket retry could not be queued. Check the ticket details and try again.', 'plug-chatbot' ) ),
             ) + nafcorp_ai_summary_notices()
         );
         ?>
@@ -232,6 +234,7 @@ if ( ! function_exists( 'nafcorp_app_render_tickets' ) ) {
                                 <?php
                                 $msg     = $first[ (int) $ticket['ticket_message_id'] ] ?? null;
                                 $meta    = $msg ? (array) json_decode( (string) $msg['meta'], true ) : array();
+                                $hs_state = function_exists( 'nafcorp_hubspot_ticket_state' ) ? nafcorp_hubspot_ticket_state( $meta ) : array();
                                 $is_call = 'call_request' === $ticket['handoff_reason'];
                                 $name    = '' !== $ticket['visitor_name'] ? $ticket['visitor_name'] : ( '' !== $ticket['visitor_email'] ? $ticket['visitor_email'] : __( 'Visitor', 'plug-chatbot' ) );
                                 $assignee = (int) $ticket['assignee_id'] ? get_userdata( (int) $ticket['assignee_id'] ) : null;
@@ -260,6 +263,13 @@ if ( ! function_exists( 'nafcorp_app_render_tickets' ) ) {
                                             <?php endif; ?>
                                             <?php if ( $assignee ) : ?>
                                                 <span class="nafcorp-tk-pill"><?php echo esc_html( $assignee->display_name ); ?></span>
+                                            <?php endif; ?>
+                                            <?php if ( 'sent' === ( $hs_state['status'] ?? '' ) ) : ?>
+                                                <span class="nafcorp-tk-pill is-good"><?php esc_html_e( 'In HubSpot', 'plug-chatbot' ); ?></span>
+                                            <?php elseif ( 'pending' === ( $hs_state['status'] ?? '' ) || 'sending' === ( $hs_state['status'] ?? '' ) ) : ?>
+                                                <span class="nafcorp-tk-pill"><?php esc_html_e( 'Sending to HubSpot', 'plug-chatbot' ); ?></span>
+                                            <?php elseif ( 'failed' === ( $hs_state['status'] ?? '' ) ) : ?>
+                                                <span class="nafcorp-tk-pill is-waiting"><?php esc_html_e( 'HubSpot issue', 'plug-chatbot' ); ?></span>
                                             <?php endif; ?>
                                         </span>
                                     </a>
@@ -323,6 +333,7 @@ if ( ! function_exists( 'nafcorp_tickets_render_detail' ) ) {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         $earlier = array_reverse( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, sender, user_id, body, created_at FROM %i WHERE conversation_id = %d AND id < %d AND flag <> %s ORDER BY id DESC LIMIT 30', nafcorp_table( 'messages' ), $id, (int) $t['ticket_message_id'], 'team_only' ), ARRAY_A ) );
         $meta    = $ticket_msg ? (array) json_decode( (string) $ticket_msg['meta'], true ) : array();
+        $hs_state = function_exists( 'nafcorp_hubspot_ticket_state' ) ? nafcorp_hubspot_ticket_state( $meta ) : array();
         $who     = array(
             'visitor' => $name,
             'ai'      => __( 'AI', 'plug-chatbot' ),
@@ -345,6 +356,13 @@ if ( ! function_exists( 'nafcorp_tickets_render_detail' ) ) {
                     <?php if ( '' !== $tk_dept ) : ?>
                         <span class="nafcorp-tk-pill is-dept"><?php echo esc_html( $tk_dept ); ?></span>
                     <?php endif; ?>
+                    <?php if ( 'sent' === ( $hs_state['status'] ?? '' ) ) : ?>
+                        <span class="nafcorp-tk-pill is-good"><?php esc_html_e( 'In HubSpot', 'plug-chatbot' ); ?></span>
+                    <?php elseif ( 'pending' === ( $hs_state['status'] ?? '' ) || 'sending' === ( $hs_state['status'] ?? '' ) ) : ?>
+                        <span class="nafcorp-tk-pill"><?php esc_html_e( 'Sending to HubSpot', 'plug-chatbot' ); ?></span>
+                    <?php elseif ( 'failed' === ( $hs_state['status'] ?? '' ) ) : ?>
+                        <span class="nafcorp-tk-pill is-waiting"><?php esc_html_e( 'HubSpot issue', 'plug-chatbot' ); ?></span>
+                    <?php endif; ?>
                     <span class="nafcorp-tk-muted"><?php echo esc_html( nafcorp_app_when( $ticket_msg ? $ticket_msg['created_at'] : $t['created_at'] ) ); ?></span>
                 </p>
             </div>
@@ -354,6 +372,20 @@ if ( ! function_exists( 'nafcorp_tickets_render_detail' ) ) {
                     <input type="hidden" name="status" value="<?php echo 'closed' === $t['status'] ? 'open' : 'closed'; ?>">
                     <button type="submit" class="nafcorp-ui-btn"><?php echo 'closed' === $t['status'] ? esc_html__( 'Reopen', 'plug-chatbot' ) : esc_html__( 'Close', 'plug-chatbot' ); ?></button>
                 </form>
+                <?php if ( ! empty( $hs_state['id'] ) && function_exists( 'nafcorp_hubspot_ticket_url' ) ) : ?>
+                    <?php $hs_url = nafcorp_hubspot_ticket_url( $hs_state['id'] ); ?>
+                    <?php if ( '' !== $hs_url ) : ?>
+                        <a class="nafcorp-ui-btn" href="<?php echo esc_url( $hs_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open in HubSpot', 'plug-chatbot' ); ?></a>
+                    <?php endif; ?>
+                <?php elseif ( function_exists( 'nafcorp_hubspot_ticket_retryable' ) && nafcorp_hubspot_ticket_retryable( $hs_state ) && $ticket_msg && current_user_can( nafcorp_inbox_capability() ) ) : ?>
+                    <form method="post" action="<?php echo esc_url( $post ); ?>">
+                        <input type="hidden" name="action" value="nafcorp_hubspot_ticket_retry">
+                        <input type="hidden" name="conversation_id" value="<?php echo esc_attr( $id ); ?>">
+                        <input type="hidden" name="message_id" value="<?php echo esc_attr( (int) $ticket_msg['id'] ); ?>">
+                        <?php wp_nonce_field( 'nafcorp_hubspot_ticket_retry_' . (int) $ticket_msg['id'] ); ?>
+                        <button type="submit" class="nafcorp-ui-btn"><?php esc_html_e( 'Retry HubSpot', 'plug-chatbot' ); ?></button>
+                    </form>
+                <?php endif; ?>
                 <?php if ( nafcorp_is_chat_manager() ) : ?>
                 <form method="post" action="<?php echo esc_url( $post ); ?>" data-confirm="<?php /* translators: %s: visitor name. */ echo esc_attr( sprintf( __( 'Delete the ticket from %s? It moves to Recently deleted, where you can restore it for 30 days. The lead stays in Leads.', 'plug-chatbot' ), $name ) ); ?>">
                     <?php nafcorp_tickets_hidden( 'nafcorp_ticket_delete', $id, $args ); ?>
@@ -362,6 +394,9 @@ if ( ! function_exists( 'nafcorp_tickets_render_detail' ) ) {
                 <?php endif; ?>
             </div>
         </header>
+        <?php if ( 'failed' === ( $hs_state['status'] ?? '' ) ) : ?>
+            <p class="nafcorp-tk-muted" role="status"><?php echo esc_html( nafcorp_hubspot_ticket_error_label( $hs_state['error'] ?? '' ) ); ?></p>
+        <?php endif; ?>
 
         <div class="nafcorp-tk-body">
             <dl class="nafcorp-ld-facts nafcorp-tk-facts">

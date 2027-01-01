@@ -7,7 +7,7 @@
 Plugin Name: Plug ChatBot
 Plugin URI: https://pluginchatbot.com/
 Description: Multi-provider AI chatbot for WordPress with OpenAI and Grok responses, visitor capture, transcripts, voice, and provider-specific knowledge bases.
-Version: 2.2.0
+Version: 2.2.1
 Requires at least: 6.2
 Requires PHP: 7.4
 Author: NAFCORP TECHNOLOGIES
@@ -26,7 +26,7 @@ if ( ! defined( 'NAFCORP_DEBUG' ) ) {
 }
 
 if ( ! defined( 'NAFCORP_AI_INTAKE_VERSION' ) ) {
-    define( 'NAFCORP_AI_INTAKE_VERSION', '2.2.0' );
+    define( 'NAFCORP_AI_INTAKE_VERSION', '2.2.1' );
 }
 
 if ( ! defined( 'NAFCORP_AI_INTAKE_URL' ) ) {
@@ -70,8 +70,10 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/appointments.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/appointments-chat.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/hubspot.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/hubspot-notes.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/hubspot-tickets.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/gohighlevel.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/meta-channels.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/whatsapp-handoff.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/channel-report.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/trash.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/csat-channels.php';
@@ -89,6 +91,7 @@ if ( is_admin() ) {
 require_once plugin_dir_path( __FILE__ ) . 'includes/ai-providers.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/session-security.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/frontend-widget.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/webflow-embed.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/tts.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/chat-handler.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/knowledge-helpers.php';

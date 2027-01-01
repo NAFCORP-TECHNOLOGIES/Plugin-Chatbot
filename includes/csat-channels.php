@@ -69,6 +69,9 @@ if ( ! function_exists( 'nafcorp_csat_ask_on_channel' ) ) {
         }
         $row     = function_exists( 'nafcorp_inbox_get' ) ? nafcorp_inbox_get( $conversation_id ) : null;
         $channel = $row ? (string) $row['channel'] : '';
+        if ( function_exists( 'nafcorp_whatsapp_is_continuation' ) && nafcorp_whatsapp_is_continuation( $row ) ) {
+            $channel = 'whatsapp';
+        }
         if ( ! $row || ! isset( nafcorp_meta_channels()[ $channel ] ) || '' === (string) $row['channel_contact'] ) {
             return;
         }

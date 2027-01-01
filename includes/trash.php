@@ -438,6 +438,18 @@ if ( ! function_exists( 'nafcorp_privacy_erase_trash' ) ) {
         $email = sanitize_email( (string) $email_address );
         $done  = 0;
         if ( '' !== $email ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- removes visitor-side state for archived conversations included in this privacy erasure.
+            $rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT item_id, payload FROM %i WHERE email = %s AND kind IN (%s, %s) LIMIT 500', nafcorp_table( 'trash' ), $email, 'conversation', 'ticket' ), ARRAY_A );
+            foreach ( $rows as $row ) {
+                $payload = json_decode( (string) $row['payload'], true );
+                $conversation_id = absint( $payload['conversation']['id'] ?? $row['item_id'] );
+                if ( $conversation_id ) {
+                    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
+                    $wpdb->delete( nafcorp_table( 'visitor_chat_states' ), array( 'conversation_id' => $conversation_id ), array( '%d' ) );
+                    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
+                    $wpdb->delete( nafcorp_table( 'whatsapp_handoffs' ), array( 'conversation_id' => $conversation_id ), array( '%d' ) );
+                }
+            }
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
             $done = (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE email = %s LIMIT 500', nafcorp_table( 'trash' ), $email ) );
         }

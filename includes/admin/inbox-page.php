@@ -329,7 +329,16 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
             foreach ( array_reverse( $rows ) as $row ) {
                 $messages[] = nafcorp_inbox_message_view( $row, $conversation );
             }
-            nafcorp_inbox_mark_seen( $current );
+            if ( ! nafcorp_inbox_mark_seen( $current ) ) {
+                wp_die( esc_html__( 'This conversation could not be marked as read. Please try again.', 'plug-chatbot' ) );
+            }
+        }
+        $unread_counts = nafcorp_inbox_unread_counts( wp_list_pluck( $items, 'id' ) );
+        if ( is_wp_error( $unread_counts ) ) {
+            wp_die( esc_html( $unread_counts->get_error_message() ) );
+        }
+        foreach ( $items as $index => $item ) {
+            $items[ $index ]['unread_count'] = $unread_counts[ (int) $item['id'] ];
         }
 
         $tags    = nafcorp_inbox_tags();
@@ -427,6 +436,7 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                     <?php esc_html_e( 'New messages arrived.', 'plug-chatbot' ); ?>
                     <a href="<?php echo esc_url( $return ); ?>"><?php esc_html_e( 'Show them', 'plug-chatbot' ); ?></a>
                 </p>
+                <p class="nafcorp-ib-live" data-inbox-error role="alert" hidden></p>
 
                 <form method="get" class="nafcorp-ib-search" role="search">
                     <input type="hidden" name="page" value="<?php echo esc_attr( NAFCORP_INBOX_SLUG ); ?>">
@@ -524,14 +534,22 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                                 <?php
                                 $who        = nafcorp_inbox_who( $item );
                                 $is_current = (int) $item['id'] === $current;
+                                $unread     = (int) $item['unread_count'];
+                                $row_classes = array_filter( array( $is_current ? 'is-current' : '', $unread > 0 ? 'has-unread' : '' ) );
+                                $unread_label = '';
+                                if ( $unread > 0 ) {
+                                    /* translators: %s: unread message count. */
+                                    $unread_label = sprintf( _n( '%s unread message', '%s unread messages', $unread, 'plug-chatbot' ), number_format_i18n( $unread ) );
+                                }
                                 list( $state_label, $state_class ) = nafcorp_inbox_state_label( $item );
                                 ?>
-                                <li class="<?php echo esc_attr( $is_current ? 'is-current' : '' ); ?>">
+                                <li class="<?php echo esc_attr( implode( ' ', $row_classes ) ); ?>" data-conversation-id="<?php echo (int) $item['id']; ?>">
                                     <a href="<?php echo esc_url( nafcorp_inbox_url( array_merge( $base_args, array( 'paged' => $page > 1 ? $page : 0, 'conversation' => (int) $item['id'] ) ) ) ); ?>"<?php echo $is_current ? ' aria-current="true"' : ''; ?>>
                                         <span class="nafcorp-ib-avatar" aria-hidden="true"><?php echo esc_html( nafcorp_inbox_letter( $who ) ); ?><i></i></span>
                                         <span class="nafcorp-ib-item-main">
                                             <span class="nafcorp-ib-item-top">
                                                 <strong><?php echo esc_html( $who ); ?></strong>
+                                                <span class="nafcorp-ib-unread" data-unread-badge<?php echo $unread > 0 ? ' aria-label="' . esc_attr( $unread_label ) . '"' : ' hidden aria-hidden="true"'; ?>><?php echo $unread > 0 ? esc_html( number_format_i18n( $unread ) ) : ''; ?></span>
                                                 <time datetime="<?php echo esc_attr( gmdate( 'c', (int) strtotime( $item['last_message_at'] . ' UTC' ) ) ); ?>" title="<?php echo esc_attr( nafcorp_app_when( $item['last_message_at'] ) ); ?>"><?php echo esc_html( nafcorp_inbox_short_ago( $item['last_message_at'] ) ); ?></time>
                                             </span>
                                             <span class="nafcorp-ib-preview"><?php echo esc_html( $item['last_message'] ); ?></span>
@@ -604,8 +622,8 @@ if ( ! function_exists( 'nafcorp_app_render_conversations' ) ) {
                             <h2><?php echo esc_html( $who ); ?></h2>
                             <p>
                                 <?php
-                                $where_from = function_exists( 'nafcorp_channel_label' ) ? nafcorp_channel_label( (string) ( $conversation['channel'] ?? 'website' ) ) : __( 'Website', 'plug-chatbot' );
-                                /* translators: 1: Website, WhatsApp, Messenger or Instagram, 2: chatbot name. */
+                                $where_from = function_exists( 'nafcorp_conversation_channel_label' ) ? nafcorp_conversation_channel_label( $conversation ) : ( function_exists( 'nafcorp_channel_label' ) ? nafcorp_channel_label( (string) ( $conversation['channel'] ?? 'website' ) ) : __( 'Website', 'plug-chatbot' ) );
+                                /* translators: 1: Website, Website and WhatsApp, WhatsApp, Messenger or Instagram, 2: chatbot name. */
                                 echo esc_html( sprintf( __( '%1$s chat · %2$s', 'plug-chatbot' ), $where_from, $bot ) );
                                 ?>
                                 · <span data-inbox-state><?php echo esc_html( ! $is_open ? __( 'Closed', 'plug-chatbot' ) : ( $is_team ? __( 'Team is answering', 'plug-chatbot' ) : __( 'AI is answering', 'plug-chatbot' ) ) ); ?></span>
@@ -762,7 +780,7 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
         $context = array_filter(
             array(
                 __( 'Chatbot', 'plug-chatbot' )  => $bot,
-                __( 'Channel', 'plug-chatbot' )  => function_exists( 'nafcorp_channel_label' ) ? nafcorp_channel_label( (string) ( $conversation['channel'] ?? 'website' ) ) : '',
+                __( 'Channel', 'plug-chatbot' )  => function_exists( 'nafcorp_conversation_channel_label' ) ? nafcorp_conversation_channel_label( $conversation ) : ( function_exists( 'nafcorp_channel_label' ) ? nafcorp_channel_label( (string) ( $conversation['channel'] ?? 'website' ) ) : '' ),
                 __( 'Started', 'plug-chatbot' )  => nafcorp_app_when( $conversation['created_at'] ),
                 __( 'Messages', 'plug-chatbot' ) => number_format_i18n( (int) $conversation['message_count'] ),
                 __( 'Language', 'plug-chatbot' ) => strtoupper( (string) $conversation['language'] ),
@@ -778,8 +796,8 @@ if ( ! function_exists( 'nafcorp_inbox_render_customer' ) ) {
                 <strong><?php echo esc_html( $who ); ?> <span class="nafcorp-ib-mini <?php echo esc_attr( $is_team ? 'is-team' : 'is-ai' ); ?>"><?php echo $is_team ? esc_html__( 'Team', 'plug-chatbot' ) : esc_html__( 'AI', 'plug-chatbot' ); ?></span></strong>
                 <span>
                     <?php
-                    /* translators: %s: Website, WhatsApp, Messenger or Instagram. */
-                    echo esc_html( sprintf( __( '%s chat', 'plug-chatbot' ), function_exists( 'nafcorp_channel_label' ) ? nafcorp_channel_label( (string) ( $conversation['channel'] ?? 'website' ) ) : __( 'Website', 'plug-chatbot' ) ) );
+                    /* translators: %s: Website, Website and WhatsApp, WhatsApp, Messenger or Instagram. */
+                    echo esc_html( sprintf( __( '%s chat', 'plug-chatbot' ), function_exists( 'nafcorp_conversation_channel_label' ) ? nafcorp_conversation_channel_label( $conversation ) : ( function_exists( 'nafcorp_channel_label' ) ? nafcorp_channel_label( (string) ( $conversation['channel'] ?? 'website' ) ) : __( 'Website', 'plug-chatbot' ) ) ) );
                     ?>
                 </span>
             </div>
@@ -1075,6 +1093,10 @@ if ( ! function_exists( 'nafcorp_inbox_page_assets' ) ) {
                     'alertTitle'  => __( 'A visitor is waiting', 'plug-chatbot' ),
                     /* translators: %s: visitor name. */
                     'alertBody'   => __( '%s is waiting for a reply.', 'plug-chatbot' ),
+                    /* translators: %s: unread message count. */
+                    'unreadOne'   => __( '%s unread message', 'plug-chatbot' ),
+                    /* translators: %s: unread message count. */
+                    'unreadMany'  => __( '%s unread messages', 'plug-chatbot' ),
                 ),
             )
         );
@@ -1262,7 +1284,7 @@ if ( ! function_exists( 'nafcorp_inbox_ajax_reply' ) ) {
 add_action( 'wp_ajax_nafcorp_inbox_reply', 'nafcorp_inbox_ajax_reply' );
 
 if ( ! function_exists( 'nafcorp_inbox_poll_payload' ) ) {
-    function nafcorp_inbox_poll_payload( $id, $after, $since ) {
+    function nafcorp_inbox_poll_payload( $id, $after, $since, $list_ids = array() ) {
         $conversation = $id > 0 ? nafcorp_inbox_get( $id ) : null;
         $out          = array(
             'messages' => array(),
@@ -1277,8 +1299,17 @@ if ( ! function_exists( 'nafcorp_inbox_poll_payload' ) ) {
                 'status'    => (string) $conversation['status'],
             );
             if ( $out['messages'] ) {
-                nafcorp_inbox_update( $id, array( 'team_seen_id' => (int) end( $out['messages'] )['id'] ) );
+                if ( ! nafcorp_inbox_update( $id, array( 'team_seen_id' => (int) end( $out['messages'] )['id'] ) ) ) {
+                    return new WP_Error( 'inbox_seen_update_failed', __( 'The conversation could not be marked as read. Please try again.', 'plug-chatbot' ) );
+                }
             }
+        }
+        if ( $list_ids ) {
+            $unread_counts = nafcorp_inbox_unread_counts( $list_ids );
+            if ( is_wp_error( $unread_counts ) ) {
+                return $unread_counts;
+            }
+            $out['unreadCounts'] = $unread_counts;
         }
         $out['visitorTyping'] = $conversation && null !== nafcorp_inbox_typing( $id, 'visitor' );
         $latest              = nafcorp_inbox_latest_activity();
@@ -1293,8 +1324,7 @@ if ( ! function_exists( 'nafcorp_inbox_poll_payload' ) ) {
 
 if ( ! function_exists( 'nafcorp_inbox_ajax_poll' ) ) {
     /**
-     * Live updates: new messages in the open chat, and whether any other
-     * chat changed. Two indexed queries.
+     * Live updates for the open chat and unread counts for the visible list.
      */
     function nafcorp_inbox_ajax_poll() {
         if ( ! current_user_can( nafcorp_inbox_capability() ) ) {
@@ -1307,7 +1337,16 @@ if ( ! function_exists( 'nafcorp_inbox_ajax_poll' ) ) {
         if ( ! preg_match( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $since ) ) {
             $since = '';
         }
-        wp_send_json_success( nafcorp_inbox_poll_payload( $id, $after, $since ) );
+        $raw_ids = isset( $_POST['conversation_ids'] ) && is_string( $_POST['conversation_ids'] )
+            ? sanitize_text_field( wp_unslash( $_POST['conversation_ids'] ) )
+            : '';
+        $list_ids = '' !== $raw_ids ? array_slice( array_filter( array_map( 'absint', explode( ',', $raw_ids ) ) ), 0, 25 ) : array();
+        $payload  = nafcorp_inbox_poll_payload( $id, $after, $since, $list_ids );
+        if ( is_wp_error( $payload ) ) {
+            wp_send_json_error( array( 'error' => $payload->get_error_message() ), 500 );
+            return;
+        }
+        wp_send_json_success( $payload );
     }
 }
 add_action( 'wp_ajax_nafcorp_inbox_poll', 'nafcorp_inbox_ajax_poll' );

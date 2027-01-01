@@ -154,6 +154,18 @@ if ( ! function_exists( 'nafcorp_wa_last_customer_at' ) ) {
      */
     function nafcorp_wa_last_customer_at( $conversation_id ) {
         global $wpdb;
+        $conversation = function_exists( 'nafcorp_inbox_get' ) ? nafcorp_inbox_get( absint( $conversation_id ) ) : null;
+        if ( function_exists( 'nafcorp_whatsapp_is_continuation' ) && nafcorp_whatsapp_is_continuation( $conversation ) ) {
+            // The website transcript also has visitor messages; use Meta's
+            // inbound time so website activity cannot reopen WhatsApp's window.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- reads the latest inbound WhatsApp queue row for this visitor.
+            return (string) $wpdb->get_var( $wpdb->prepare(
+                'SELECT created_at FROM %i WHERE channel = %s AND contact = %s ORDER BY id DESC LIMIT 1',
+                nafcorp_table( 'channel_queue' ),
+                'whatsapp',
+                (string) $conversation['channel_contact']
+            ) );
+        }
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
         return (string) $wpdb->get_var( $wpdb->prepare( "SELECT created_at FROM %i WHERE conversation_id = %d AND sender = 'visitor' ORDER BY id DESC LIMIT 1", nafcorp_table( 'messages' ), absint( $conversation_id ) ) );
     }
@@ -167,7 +179,8 @@ if ( ! function_exists( 'nafcorp_wa_window_closed' ) ) {
      * @return bool
      */
     function nafcorp_wa_window_closed( $conversation ) {
-        if ( 'whatsapp' !== (string) ( $conversation['channel'] ?? '' ) || '' === (string) ( $conversation['channel_contact'] ?? '' ) ) {
+        $is_continuation = function_exists( 'nafcorp_whatsapp_is_continuation' ) && nafcorp_whatsapp_is_continuation( $conversation );
+        if ( ! $is_continuation && ( 'whatsapp' !== (string) ( $conversation['channel'] ?? '' ) || '' === (string) ( $conversation['channel_contact'] ?? '' ) ) ) {
             return false;
         }
         $last = nafcorp_wa_last_customer_at( (int) $conversation['id'] );
@@ -294,7 +307,8 @@ if ( ! function_exists( 'nafcorp_wa_send_template' ) ) {
      */
     function nafcorp_wa_send_template( $conversation_id, $user_id, $key, $vars ) {
         $conv = nafcorp_inbox_get( $conversation_id );
-        if ( ! $conv || 'whatsapp' !== (string) $conv['channel'] || '' === (string) $conv['channel_contact'] ) {
+        $is_continuation = function_exists( 'nafcorp_whatsapp_is_continuation' ) && nafcorp_whatsapp_is_continuation( $conv );
+        if ( ! $conv || ( ! $is_continuation && 'whatsapp' !== (string) $conv['channel'] ) || '' === (string) $conv['channel_contact'] ) {
             return new WP_Error( 'not_whatsapp', __( 'This is not a WhatsApp chat.', 'plug-chatbot' ) );
         }
         $list = nafcorp_wa_templates();

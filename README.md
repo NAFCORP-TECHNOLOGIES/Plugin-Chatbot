@@ -35,6 +35,42 @@ Visitor questions, and the business information you choose to share, are sent to
 3. Open **Plug ChatBot → AI Builder** and add your OpenAI or Grok key, or choose PluginChatBot AI.
 4. Visit your website to see the chat.
 
+## Cookie banner integration
+
+After the widget has initialized, call `window.PlugChatBot.forgetMe()` to use
+the same visitor-memory deletion as the chat's **Forget me** button. It works
+in every consent mode, including when memory is disabled. The request uses
+the widget's existing nonce and visitor cookie. It returns a jQuery promise;
+use `.done()` for a successful server response and `.fail()` to offer a retry.
+Earlier memory consent requests finish before deletion is sent.
+
+```js
+window.PlugChatBot.forgetMe()
+    .done(function(response) {
+        // The server accepted the request; response.data contains memory status.
+    })
+    .fail(function() {
+        // Let the visitor retry.
+    });
+```
+
+This clears visitor memory and records a declined choice. It does not delete
+conversation history or every item of personal data held by WordPress.
+The existing `setMemoryConsent(true | false)` and pre-load `memoryConsent`
+setting remain available for the **Your website decides** consent mode.
+
+## Visitor chat history
+
+When chat history is enabled, visitors can move a chat to Trash, restore it
+within 30 days, or permanently remove it from their widget history. The chat
+list remains in that browser; Trash status is saved on the website. These
+actions do not delete the business's conversation record in WordPress.
+
+When WhatsApp is connected and enabled as a continuation option, visitors can
+consent to share a short summary and temporary reference in a prefilled
+WhatsApp message. The handoff is completed only when they send that message.
+Their WhatsApp replies and team responses continue in the original conversation.
+
 ## Changelog
 
 See `readme.txt` for the full changelog.

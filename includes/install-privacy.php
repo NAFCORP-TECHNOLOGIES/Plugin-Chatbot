@@ -77,7 +77,7 @@ if ( ! function_exists( 'nafcorp_ai_intake_activate' ) ) {
 }
 
 if ( ! defined( 'NAFCORP_DB_VERSION' ) ) {
-    define( 'NAFCORP_DB_VERSION', 29 );
+    define( 'NAFCORP_DB_VERSION', 31 );
 }
 
 if ( ! function_exists( 'nafcorp_create_tables' ) ) {
@@ -206,6 +206,7 @@ if ( ! function_exists( 'nafcorp_ai_intake_deactivate' ) ) {
         wp_unschedule_hook( 'nafcorp_kb_refresh' );
         wp_unschedule_hook( 'nafcorp_hubspot_sync' );
         wp_unschedule_hook( 'nafcorp_hubspot_note_send' );
+        wp_unschedule_hook( 'nafcorp_hubspot_ticket_send' );
         wp_unschedule_hook( 'nafcorp_ghl_sync' );
         wp_unschedule_hook( 'nafcorp_ghl_note_send' );
         wp_unschedule_hook( 'nafcorp_meta_process' );
@@ -241,11 +242,14 @@ if ( ! function_exists( 'nafcorp_add_privacy_policy_content' ) ) {
         $content  = '<p>' . esc_html__( 'Plug ChatBot sends visitor chat messages and configured chatbot instructions to the active AI provider, either OpenAI or xAI. Optional visitor contact details may also be included when visitor capture is enabled.', 'plug-chatbot' ) . '</p>';
         $content .= '<p>' . esc_html__( 'Business files are sent only to the AI service selected in Plug ChatBot → AI Builder → Knowledge. Each provider stores and prepares those files inside the connected account. Extra content safety and voice replies are sent to OpenAI only when OpenAI is selected and those features are enabled.', 'plug-chatbot' ) . '</p>';
         $content .= '<p>' . esc_html__( 'If local chat logging is enabled, the plugin stores visitor email addresses, chat transcripts, and IP addresses in the WordPress database until removed by an administrator or by a privacy erasure request.', 'plug-chatbot' ) . '</p>';
+        $content .= '<p>' . esc_html__( 'Visitors can move chats to Trash for up to 30 days or permanently remove them from their widget history. The website stores this visitor-side choice, but it does not delete the business conversation record; that record remains until removed by an administrator or by a privacy erasure request.', 'plug-chatbot' ) . '</p>';
+        $content .= '<p>' . esc_html__( 'When a visitor chooses Continue on WhatsApp and agrees, Plug ChatBot prepares a short summary and a temporary reference in a WhatsApp message. The visitor must send that message to continue the existing conversation. The reference is stored briefly to handle webhook retries and removed by daily cleanup, generally within 48 hours.', 'plug-chatbot' ) . '</p>';
         $content .= '<p>' . esc_html__( 'Conversations, tickets and leads that the site team deletes are kept for 30 days in case they were deleted by mistake, and are then deleted for good automatically.', 'plug-chatbot' ) . '</p>';
         $content .= '<p>' . esc_html__( 'The plugin also stores a short-lived browser cookie to maintain chatbot state for logged-out visitors. Responses API requests use provider-side conversation storage when enabled by the API request.', 'plug-chatbot' ) . '</p>';
-        $content .= '<p>' . esc_html__( 'When a visitor books an appointment in the chat, an HTTP-only cookie with a random ID is kept for 180 days so they can see, change or cancel their booking later in the same browser.', 'plug-chatbot' ) . '</p>';
-        $content .= '<p>' . esc_html__( 'If the site owner connects HubSpot, the name, email address and phone number visitors give in the chat, and (if turned on) the chat itself and a short summary of it, are sent to the site owner\'s HubSpot account as a contact and a note. HubSpot\'s privacy policy applies: https://legal.hubspot.com/privacy-policy', 'plug-chatbot' ) . '</p>';
-        $content .= '<p>' . esc_html__( 'If the site owner connects GoHighLevel, the name, email address, phone number, country and city of a lead, and (if turned on) the chat and appointment or ticket notes, are sent to the site owner\'s GoHighLevel account as a contact and notes. GoHighLevel\'s privacy policy applies: https://www.gohighlevel.com/privacy-policy', 'plug-chatbot' ) . '</p>';
+        $content .= '<p>' . esc_html__( 'If the site owner enables the Webflow or Wix embed, the visitor\'s browser stores a signed anonymous session token in local storage so the WordPress-hosted chatbot can maintain chat state without third-party cookies. WordPress uses that token for temporary chat state, stored in transients for up to 24 hours. The visitor\'s page path is also sent to WordPress so page-specific greetings and rules can work.', 'plug-chatbot' ) . '</p>';
+        $content .= '<p>' . esc_html__( 'Before saving a chat appointment, the visitor must verify control of the email address they entered using a one-time code sent to that address. The code is stored briefly as a hash and discarded after use or when it is no longer valid. An HTTP-only cookie with a random ID is kept for 180 days so visitors can see, change or cancel their booking later in the same browser.', 'plug-chatbot' ) . '</p>';
+        $content .= '<p>' . esc_html__( 'If the site owner connects HubSpot, the name, email address and phone number visitors give in the chat, and (if turned on) the chat itself and a short summary of it, are sent to the site owner\'s HubSpot account as a contact and a note. If appointment notes are enabled, those notes include the assigned staff member when one is selected. If AI Builder > Actions is set to send confirmed tickets to HubSpot, ticket details and visitor contact details are also sent after the visitor confirms. HubSpot\'s privacy policy applies: https://legal.hubspot.com/privacy-policy', 'plug-chatbot' ) . '</p>';
+        $content .= '<p>' . esc_html__( 'If the site owner connects GoHighLevel, the name, email address, phone number, country and city of a lead, and (if turned on) the chat and appointment or ticket notes, are sent to the site owner\'s GoHighLevel account as a contact and notes. Appointment notes include the assigned staff member when one is selected. GoHighLevel\'s privacy policy applies: https://www.gohighlevel.com/privacy-policy', 'plug-chatbot' ) . '</p>';
         $content .= '<p>' . esc_html__( 'If the site owner connects WhatsApp, Messenger or Instagram, messages people send to the business on those apps are received by this site from Meta, saved as conversations (with the WhatsApp phone number and profile name), answered by the chatbot, and the replies are sent back through Meta. Meta\'s privacy policy applies: https://www.facebook.com/privacy/policy and, for WhatsApp, https://www.whatsapp.com/legal/privacy-policy', 'plug-chatbot' ) . '</p>';
 
         wp_add_privacy_policy_content(

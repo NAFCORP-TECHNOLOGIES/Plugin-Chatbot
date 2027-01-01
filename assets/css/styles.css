@@ -1741,6 +1741,10 @@ body.nafcorp-chat-fullscreen .nafcorp-footer-controls {
     white-space: nowrap;
 }
 
+#nafcorp-chat-widget .nafcorp-order-code > .nafcorp-store-btn {
+    margin-top: 8px;
+}
+
 #nafcorp-chat-widget.light-mode .nafcorp-order-card,
 #nafcorp-chat-widget.light-mode .nafcorp-order-code {
     background: #fff;
@@ -1790,6 +1794,25 @@ body.nafcorp-chat-fullscreen .nafcorp-footer-controls {
     text-transform: uppercase;
     letter-spacing: 0.04em;
     font-size: 11px;
+}
+
+#nafcorp-chat-widget .nafcorp-appt-staff-picker {
+    display: grid;
+    gap: 4px;
+    margin: 0 0 8px;
+    color: var(--nafcorp-text-secondary);
+    font-size: 12px;
+}
+
+#nafcorp-chat-widget .nafcorp-appt-staff-picker select {
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 8px;
+    border: 1px solid var(--nafcorp-glass-border);
+    border-radius: 8px;
+    background: var(--nafcorp-bg-surface);
+    color: var(--nafcorp-text-primary);
+    font: inherit;
 }
 
 #nafcorp-chat-widget .nafcorp-appt-zone {
@@ -2439,6 +2462,120 @@ a.nafcorp-channel-link:visited {
     line-height: 1.4;
 }
 
+.nafcorp-whatsapp-dialog[hidden] {
+    display: none;
+}
+
+.nafcorp-whatsapp-dialog {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.6);
+}
+
+.nafcorp-whatsapp-dialog-card {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    gap: 12px;
+    width: min(420px, 100%);
+    padding: 20px;
+    border: 1px solid var(--nafcorp-glass-border, #555);
+    border-radius: 16px;
+    background: var(--nafcorp-bg-secondary, #171717);
+    color: var(--nafcorp-text-primary, #fff);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+}
+
+.nafcorp-whatsapp-dialog-card strong {
+    padding-right: 32px;
+    font-size: 16px;
+}
+
+.nafcorp-whatsapp-description {
+    margin: 0;
+    color: var(--nafcorp-text-secondary, #aaa);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.nafcorp-whatsapp-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.nafcorp-whatsapp-consent input {
+    flex: 0 0 auto;
+    margin: 2px 0 0;
+    accent-color: var(--nafcorp-accent-primary, #1dff85);
+}
+
+.nafcorp-whatsapp-consent input:focus-visible,
+.nafcorp-whatsapp-dialog-card button:focus-visible,
+.nafcorp-whatsapp-fallback:focus-visible {
+    outline: 2px solid var(--nafcorp-accent-primary, #1dff85);
+    outline-offset: 2px;
+}
+
+.nafcorp-whatsapp-error {
+    margin: 0;
+    color: #ff6b81;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.nafcorp-whatsapp-submit,
+.nafcorp-whatsapp-cancel,
+.nafcorp-whatsapp-fallback {
+    box-sizing: border-box;
+    min-height: 38px;
+    padding: 8px 12px;
+    border: 1px solid var(--nafcorp-glass-border, #555);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--nafcorp-text-primary, #fff);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.nafcorp-whatsapp-submit,
+.nafcorp-whatsapp-fallback {
+    border-color: var(--nafcorp-accent-primary, #1dff85);
+    background: var(--nafcorp-accent-primary, #1dff85);
+    color: #111;
+}
+
+.nafcorp-whatsapp-submit:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+.nafcorp-whatsapp-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font-size: 20px;
+    cursor: pointer;
+}
+
 /* Your chats */
 .nafcorp-chats-btn {
     position: absolute;
@@ -2498,7 +2635,9 @@ a.nafcorp-channel-link:visited {
 
 .nafcorp-chats-new,
 .nafcorp-chats-close,
-.nafcorp-chats-icon {
+.nafcorp-chats-icon,
+.nafcorp-chats-view-toggle,
+.nafcorp-chats-action {
     border: 1px solid var(--nafcorp-glass-border);
     border-radius: 999px;
     background: transparent;
@@ -2521,9 +2660,28 @@ a.nafcorp-channel-link:visited {
     font-size: 14px;
 }
 
+.nafcorp-chats-view-toggle,
+.nafcorp-chats-action {
+    flex: 0 0 auto;
+    padding: 5px 8px;
+    font-size: 11px;
+}
+
+.nafcorp-chats-action.is-danger {
+    color: #ff6b81;
+}
+
+.nafcorp-chats-action.is-danger:hover,
+.nafcorp-chats-action.is-danger:focus-visible {
+    border-color: #ff6b81;
+    background: rgba(255, 51, 102, 0.12);
+}
+
 .nafcorp-chats-new:hover,
 .nafcorp-chats-close:hover,
 .nafcorp-chats-icon:hover,
+.nafcorp-chats-view-toggle:hover,
+.nafcorp-chats-action:hover,
 .nafcorp-chats-open:hover {
     border-color: var(--nafcorp-accent-primary);
     color: var(--nafcorp-accent-primary);
@@ -2574,9 +2732,15 @@ a.nafcorp-channel-link:visited {
 
 .nafcorp-chats-date,
 .nafcorp-chats-note,
-.nafcorp-chats-empty {
+.nafcorp-chats-empty,
+.nafcorp-chats-error {
     color: var(--nafcorp-text-secondary);
     font-size: 11px;
+}
+
+.nafcorp-chats-error {
+    margin: 0 0 8px;
+    color: #ff6b81;
 }
 
 .nafcorp-chats-rename {

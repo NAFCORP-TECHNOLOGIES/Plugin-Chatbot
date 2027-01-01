@@ -127,6 +127,7 @@ if ( ! function_exists( 'nafcorp_hubspot_note_data' ) ) {
             $facts    = array(
                 __( 'Reference', 'plug-chatbot' ) => (string) $row['ref'],
                 __( 'Service', 'plug-chatbot' )   => (string) $row['service'],
+                __( 'Staff member', 'plug-chatbot' ) => (string) $row['staff_name'],
                 __( 'When', 'plug-chatbot' )      => nafcorp_appt_when_label( $row['start_ts'], $a ) . ' (' . nafcorp_appt_zone_label( $a ) . ')',
                 __( 'Status', 'plug-chatbot' )    => $statuses[ $row['status'] ] ?? (string) $row['status'],
                 __( 'Visitor notes', 'plug-chatbot' ) => (string) $row['notes'],

@@ -115,6 +115,47 @@ if ( ! function_exists( 'nafcorp_appt_verified_email' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_appt_remember_verified_email' ) ) {
+    /**
+     * Remember email proof only for the conversation where the code was checked.
+     *
+     * @param string $email Verified email.
+     */
+    function nafcorp_appt_remember_verified_email( $email ) {
+        $email           = strtolower( sanitize_email( (string) $email ) );
+        $conversation_id = function_exists( 'nafcorp_current_conversation_id' ) ? (int) nafcorp_current_conversation_id( false ) : 0;
+        if ( ! is_email( $email ) || $conversation_id <= 0 ) {
+            return;
+        }
+        nafcorp_state_set(
+            'nafcorp_appt_booking_proof',
+            array(
+                'email'           => $email,
+                'conversation_id' => $conversation_id,
+                'expires'         => time() + DAY_IN_SECONDS,
+            )
+        );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_appt_booking_email_verified' ) ) {
+    /**
+     * Whether this email was verified in the current conversation.
+     *
+     * @param string $email Email to check.
+     * @return bool
+     */
+    function nafcorp_appt_booking_email_verified( $email ) {
+        $proof           = nafcorp_state_get( 'nafcorp_appt_booking_proof', array() );
+        $conversation_id = function_exists( 'nafcorp_current_conversation_id' ) ? (int) nafcorp_current_conversation_id( false ) : 0;
+        return is_array( $proof )
+            && $conversation_id > 0
+            && $conversation_id === (int) ( $proof['conversation_id'] ?? 0 )
+            && (int) ( $proof['expires'] ?? 0 ) >= time()
+            && 0 === strcasecmp( (string) ( $proof['email'] ?? '' ), (string) $email );
+    }
+}
+
 if ( ! function_exists( 'nafcorp_appt_is_mine' ) ) {
     /**
      * Whether a booking belongs to this visitor: made in this browser, or
@@ -174,6 +215,7 @@ if ( ! function_exists( 'nafcorp_appt_list_mine' ) ) {
                 'reference' => $card['ref'],
                 'when'      => $card['when'] . ' (' . $zone . ')',
                 'service'   => $card['service'],
+                'staff'     => $card['staff'],
                 'status'    => $card['label'],
             );
         }
@@ -182,14 +224,30 @@ if ( ! function_exists( 'nafcorp_appt_list_mine' ) ) {
 }
 
 if ( ! function_exists( 'nafcorp_appt_code_key' ) ) {
-    function nafcorp_appt_code_key() {
-        return 'nafcorp_apptcode_' . md5( nafcorp_get_client_state_id() );
+    function nafcorp_appt_code_key( $purpose = '' ) {
+        return 'nafcorp_apptcode_' . md5( nafcorp_get_client_state_id() ) . ( 'booking' === $purpose ? '_booking' : '' );
     }
 }
 
 if ( ! function_exists( 'nafcorp_appt_code_hash' ) ) {
-    function nafcorp_appt_code_hash( $code, $email ) {
-        return hash_hmac( 'sha256', 'appt|' . strtolower( (string) $email ) . '|' . (string) $code, wp_salt( 'nonce' ) );
+    function nafcorp_appt_code_hash( $code, $email, $purpose = '', $token = '' ) {
+        $context = 'appt|' . strtolower( (string) $email ) . '|' . (string) $code;
+        if ( 'booking' === $purpose ) {
+            $context = 'appt|booking|' . strtolower( (string) $email ) . '|' . (string) $token . '|' . (string) $code;
+        }
+        return hash_hmac( 'sha256', $context, wp_salt( 'nonce' ) );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_appt_code_send_allowed' ) ) {
+    function nafcorp_appt_code_send_allowed() {
+        return nafcorp_rate_counters_allow(
+            array(
+                array( 'apptcode|s|' . nafcorp_get_client_state_id(), 3 ),
+                array( 'apptcode|ip|' . nafcorp_get_rate_limit_ip(), 5 ),
+            ),
+            HOUR_IN_SECONDS
+        );
     }
 }
 
@@ -210,13 +268,7 @@ if ( ! function_exists( 'nafcorp_appt_send_code' ) ) {
             $extras['appt_code'] = array( 'test' => true );
             return array( 'note' => 'Test chat: no code email is sent. Tell the visitor a code would be emailed to them.' );
         }
-        if ( ! nafcorp_rate_counters_allow(
-            array(
-                array( 'apptcode|s|' . nafcorp_get_client_state_id(), 3 ),
-                array( 'apptcode|ip|' . nafcorp_get_rate_limit_ip(), 5 ),
-            ),
-            HOUR_IN_SECONDS
-        ) ) {
+        if ( ! nafcorp_appt_code_send_allowed() ) {
             return array( 'error' => 'Too many code requests. Ask the visitor to try again in an hour.' );
         }
         global $wpdb;
@@ -251,21 +303,92 @@ if ( ! function_exists( 'nafcorp_appt_send_code' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_appt_send_booking_code' ) ) {
+    /**
+     * Email a one-time code for a pending visitor booking.
+     *
+     * @param array $pending Pending appointment card.
+     * @return array|WP_Error
+     */
+    function nafcorp_appt_send_booking_code( $pending ) {
+        $data  = is_array( $pending['data'] ?? null ) ? $pending['data'] : array();
+        $email = strtolower( sanitize_email( (string) ( $data['email'] ?? '' ) ) );
+        $token = (string) ( $pending['token'] ?? '' );
+        if ( ! is_email( $email ) || '' === $token ) {
+            return new WP_Error( 'email', __( 'Enter a valid email address before booking.', 'plug-chatbot' ) );
+        }
+        if ( ! nafcorp_appt_code_send_allowed() ) {
+            return new WP_Error( 'rate_limit', __( 'Too many code requests. Please try again later.', 'plug-chatbot' ) );
+        }
+
+        $code      = (string) wp_rand( 100000, 999999 );
+        $key       = nafcorp_appt_code_key( 'booking' );
+        $challenge = array(
+            'email'   => $email,
+            'token'   => $token,
+            'hash'    => nafcorp_appt_code_hash( $code, $email, 'booking', $token ),
+            'tries'   => 0,
+            'expires' => time() + NAFCORP_APPT_CONFIRM_TTL,
+        );
+        if ( ! set_transient( $key, $challenge, NAFCORP_APPT_CONFIRM_TTL ) ) {
+            $stored = get_transient( $key );
+            if ( ! is_array( $stored ) || empty( $stored['hash'] ) || ! hash_equals( $challenge['hash'], (string) $stored['hash'] ) ) {
+                return new WP_Error( 'verification_unavailable', __( 'The verification code could not be prepared. Please try again.', 'plug-chatbot' ) );
+            }
+        }
+
+        $site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+        /* translators: %s: site name. */
+        $subject = sprintf( __( 'Confirm your appointment for %s', 'plug-chatbot' ), $site );
+        $body    = sprintf(
+            /* translators: 1: the 6-digit code, 2: minutes. */
+            __( "Your appointment verification code is: %1\$s\n\nEnter it in the chat to finish booking. It works for %2\$d minutes.\n\nIf you did not request it, you can ignore this email.", 'plug-chatbot' ),
+            $code,
+            (int) ( NAFCORP_APPT_CONFIRM_TTL / MINUTE_IN_SECONDS )
+        );
+        if ( ! wp_mail( $email, $subject, $body ) ) {
+            delete_transient( $key );
+            return new WP_Error( 'email_send', __( 'The verification email could not be sent. Please try again.', 'plug-chatbot' ) );
+        }
+
+        return array(
+            'message'   => __( 'We sent a 6-digit verification code to the email you entered. Enter it below to finish booking.', 'plug-chatbot' ),
+            'appt_code' => array(
+                'ask'     => true,
+                'purpose' => 'booking',
+            ),
+        );
+    }
+}
+
 if ( ! function_exists( 'nafcorp_appt_check_code' ) ) {
     /**
-     * Check a code typed in the chat and list the bookings of that email.
+     * Check a code for the visitor's appointments or a pending booking.
      *
-     * @param string $code Typed code.
-     * @return array|WP_Error message + appt_list.
+     * @param string $code    Typed code.
+     * @param string $purpose history | booking.
+     * @return array|WP_Error Booking token or message + appointment list.
      */
-    function nafcorp_appt_check_code( $code ) {
-        $key     = nafcorp_appt_code_key();
+    function nafcorp_appt_check_code( $code, $purpose = '' ) {
+        $purpose = 'booking' === $purpose ? 'booking' : '';
+        $key     = nafcorp_appt_code_key( $purpose );
         $pending = get_transient( $key );
         if ( ! is_array( $pending ) || empty( $pending['hash'] ) ) {
             return new WP_Error( 'expired', __( 'This code has run out or was not sent. Ask again in the chat for a new one.', 'plug-chatbot' ) );
         }
+        if ( 'booking' === $purpose ) {
+            $booking = nafcorp_state_get( 'nafcorp_appt_pending', array() );
+            $data    = is_array( $booking ) && is_array( $booking['data'] ?? null ) ? $booking['data'] : array();
+            if ( ! is_array( $booking ) || empty( $pending['token'] ) || empty( $pending['email'] ) || (int) ( $pending['expires'] ?? 0 ) < time() || 'book' !== ( $booking['kind'] ?? '' ) || empty( $booking['token'] ) || ! hash_equals( (string) $pending['token'], (string) $booking['token'] ) || (int) ( $booking['at'] ?? 0 ) + NAFCORP_APPT_CONFIRM_TTL < time() || 0 !== strcasecmp( (string) $pending['email'], (string) ( $data['email'] ?? '' ) ) ) {
+                delete_transient( $key );
+                return new WP_Error( 'expired', __( 'This booking card has expired. Please start the booking again.', 'plug-chatbot' ) );
+            }
+        }
         $code = preg_replace( '/\D/', '', (string) $code );
-        if ( 6 !== strlen( $code ) || ! hash_equals( (string) $pending['hash'], nafcorp_appt_code_hash( $code, (string) $pending['email'] ) ) ) {
+        $expected_hash = 'booking' === $purpose
+            ? nafcorp_appt_code_hash( $code, (string) $pending['email'], 'booking', (string) $pending['token'] )
+            : nafcorp_appt_code_hash( $code, (string) $pending['email'] );
+        if ( 6 !== strlen( $code ) || ! hash_equals( (string) $pending['hash'], $expected_hash ) ) {
             $pending['tries'] = (int) $pending['tries'] + 1;
             if ( $pending['tries'] >= 5 ) {
                 delete_transient( $key );
@@ -276,6 +399,19 @@ if ( ! function_exists( 'nafcorp_appt_check_code' ) ) {
         }
         delete_transient( $key );
         nafcorp_state_set( 'nafcorp_appt_ok', (string) $pending['email'] );
+        if ( 'booking' === $purpose ) {
+            nafcorp_state_set(
+                'nafcorp_appt_booking_code_ok',
+                array(
+                    'email'   => (string) $pending['email'],
+                    'token'   => (string) $pending['token'],
+                    'expires' => time() + NAFCORP_APPT_CONFIRM_TTL,
+                )
+            );
+            nafcorp_appt_remember_verified_email( (string) $pending['email'] );
+            return array( 'booking_token' => (string) $pending['token'] );
+        }
+        nafcorp_appt_remember_verified_email( (string) $pending['email'] );
         $mine    = nafcorp_appt_list_mine( nafcorp_appt_chat_context( get_option( 'nafcorp_ai_intake_settings', array() ) ) );
         $message = $mine['cards']
             ? __( 'Thanks, here are your upcoming appointments. You can ask me to change or cancel one.', 'plug-chatbot' )
@@ -293,10 +429,21 @@ if ( ! function_exists( 'nafcorp_appt_ajax_code' ) ) {
         if ( ! nafcorp_rate_counters_allow( array( array( 'apptcheck|' . nafcorp_get_rate_limit_ip(), 30 ) ), HOUR_IN_SECONDS ) ) {
             wp_send_json_error( array( 'error' => __( 'Too many requests. Please try again later.', 'plug-chatbot' ) ), 429 );
         }
-        $code   = isset( $_POST['code'] ) ? sanitize_text_field( wp_unslash( $_POST['code'] ) ) : '';
-        $result = nafcorp_appt_check_code( $code );
+        $code    = isset( $_POST['code'] ) ? sanitize_text_field( wp_unslash( $_POST['code'] ) ) : '';
+        $purpose = isset( $_POST['purpose'] ) && 'booking' === sanitize_key( wp_unslash( $_POST['purpose'] ) ) ? 'booking' : '';
+        $result  = nafcorp_appt_check_code( $code, $purpose );
         if ( is_wp_error( $result ) ) {
             wp_send_json_error( array( 'error' => $result->get_error_message(), 'code' => $result->get_error_code() ), 400 );
+        }
+        if ( 'booking' === $purpose ) {
+            if ( empty( $result['booking_token'] ) ) {
+                wp_send_json_error( array( 'error' => __( 'The booking could not be verified. Please start again.', 'plug-chatbot' ), 'code' => 'expired' ), 400 );
+            }
+            $booking = nafcorp_appt_confirm( (string) $result['booking_token'] );
+            if ( is_wp_error( $booking ) ) {
+                wp_send_json_error( array( 'error' => $booking->get_error_message(), 'code' => $booking->get_error_code(), 'terminal' => true ), 409 );
+            }
+            wp_send_json_success( $booking );
         }
         nafcorp_chat_history_add( 'assistant', $result['message'] );
         wp_send_json_success( $result );
@@ -412,17 +559,35 @@ if ( ! function_exists( 'nafcorp_appt_tools' ) ) {
 
 if ( ! function_exists( 'nafcorp_appt_pick_from_request' ) ) {
     /**
-     * The free time the visitor tapped in the chat (ISO UTC), or 0.
+     * The free time and staff member the visitor tapped in the chat, or 0.
      *
      * @return int
      */
     function nafcorp_appt_pick_from_request() {
         $pick = isset( $_POST['appt_pick'] ) ? sanitize_text_field( wp_unslash( $_POST['appt_pick'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by the chat handler.
-        if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00Z$/', $pick ) ) {
+        if ( isset( $_POST['appt_pick'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by the chat handler.
+            nafcorp_state_set( 'nafcorp_appt_selected_staff', '' );
+        }
+        $parts = explode( '|', $pick, 2 );
+        if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00Z$/', $parts[0] ) ) {
             return 0;
         }
-        $ts = strtotime( substr( $pick, 0, 10 ) . ' ' . substr( $pick, 11, 8 ) . ' UTC' );
-        return $ts && $ts > time() ? (int) $ts : 0;
+        $ts = strtotime( substr( $parts[0], 0, 10 ) . ' ' . substr( $parts[0], 11, 8 ) . ' UTC' );
+        if ( ! $ts || $ts <= time() ) {
+            return 0;
+        }
+        $ctx = nafcorp_appt_chat_context();
+        $a   = $ctx['a'];
+        if ( $a['staff'] ) {
+            $staff_id = sanitize_key( (string) ( $parts[1] ?? '' ) );
+            $person   = nafcorp_appt_staff_by_id( $a, $staff_id );
+            $service  = (string) nafcorp_state_get( 'nafcorp_appt_last_service', '' );
+            if ( ! $person || empty( $person['active'] ) || ! nafcorp_appt_slot_free( $a, (string) $ctx['template'], (int) $ts, nafcorp_appt_duration( $a, $service ), array( 'staff' => $staff_id ) ) ) {
+                return 0;
+            }
+            nafcorp_state_set( 'nafcorp_appt_selected_staff', $staff_id );
+        }
+        return (int) $ts;
     }
 }
 
@@ -454,6 +619,10 @@ if ( ! function_exists( 'nafcorp_appt_prompt' ) ) {
             $lines[] = '- Each appointment is ' . (int) $a['default_minutes'] . ' minutes.';
         }
         $lines[] = '- Use check_appointment_times to find free times. The times show as buttons under your reply: point to them in one short sentence and never list or invent times that are not in the result.';
+        if ( nafcorp_appt_active_staff( $a ) ) {
+            $names   = wp_list_pluck( nafcorp_appt_active_staff( $a ), 'name' );
+            $lines[] = '- Active staff: ' . implode( ', ', $names ) . '. The visitor chooses a staff member and then a time from the booking buttons. Only book or reschedule with the staff member attached to the visitor\'s tapped time; never choose a different person yourself.';
+        }
         $lines[] = '- Before book_appointment you need the visitor\'s name and email' . ( $a['ask_phone'] ? ' and phone number' : '' ) . '. Ask for what is missing in one message.';
         $lines[] = '- book_appointment only shows a Confirm card. Never say the appointment is booked: say the visitor should check the details and press Confirm.';
         $lines[] = 'approve' === $a['confirm_mode']
@@ -467,7 +636,8 @@ if ( ! function_exists( 'nafcorp_appt_prompt' ) ) {
         }
         if ( $pick > 0 ) {
             $last    = function_exists( 'nafcorp_state_get' ) ? (string) nafcorp_state_get( 'nafcorp_appt_last_service', '' ) : '';
-            $lines[] = '- The visitor just tapped the free time ' . nafcorp_appt_when_label( $pick, $a ) . ' (date ' . wp_date( 'Y-m-d', $pick, $tz ) . ', time ' . wp_date( 'H:i', $pick, $tz ) . ')' . ( '' !== $last ? ' for ' . $last : '' ) . '. Use exactly this date and time.';
+            $person = nafcorp_appt_staff_by_id( $a, (string) nafcorp_state_get( 'nafcorp_appt_selected_staff', '' ) );
+            $lines[] = '- The visitor just tapped the free time ' . nafcorp_appt_when_label( $pick, $a ) . ( $person ? ' with ' . $person['name'] : '' ) . ' (date ' . wp_date( 'Y-m-d', $pick, $tz ) . ', time ' . wp_date( 'H:i', $pick, $tz ) . ')' . ( '' !== $last ? ' for ' . $last : '' ) . '. Use exactly this date and time' . ( $person ? ' and staff member' : '' ) . '.';
         }
         return implode( "\n", $lines );
     }
@@ -495,6 +665,7 @@ if ( ! function_exists( 'nafcorp_appt_card' ) ) {
             'ref'     => (string) $row['ref'],
             'when'    => nafcorp_appt_when_label( (int) $row['start_ts'], $a ),
             'service' => (string) $row['service'],
+            'staff'   => (string) ( $row['staff_name'] ?? '' ),
             'zone'    => nafcorp_appt_zone_label( $a ),
             'status'  => (string) $row['status'],
             'label'   => $labels[ $row['status'] ] ?? '',
@@ -595,6 +766,12 @@ if ( ! function_exists( 'nafcorp_appt_run_tool' ) ) {
         $zone = nafcorp_appt_zone_label( $a );
 
         if ( 'check_appointment_times' === $name ) {
+            $selected_staff_id = sanitize_key( (string) nafcorp_state_get( 'nafcorp_appt_selected_staff', '' ) );
+            $selected_staff    = nafcorp_appt_staff_by_id( $a, $selected_staff_id );
+            if ( ! $selected_staff || empty( $selected_staff['active'] ) ) {
+                $selected_staff_id = '';
+                $selected_staff    = null;
+            }
             $service = '';
             if ( $a['services'] ) {
                 $asked = (string) ( $args['service'] ?? '' );
@@ -621,19 +798,34 @@ if ( ! function_exists( 'nafcorp_appt_run_tool' ) ) {
                     'date'     => (string) ( $args['date'] ?? '' ),
                     'duration' => $minutes,
                     'service'  => $service,
+                    'staff'    => $selected_staff_id,
+                    'per_day'  => max( 12, count( nafcorp_appt_active_staff( $a ) ) ),
                 )
             );
+            $staff_options = array();
+            foreach ( nafcorp_appt_active_staff( $a ) as $person ) {
+                $staff_options[] = array(
+                    'id'   => $person['id'],
+                    'name' => $person['name'],
+                );
+            }
             $extras['appt_slots'] = array(
-                'service' => $service,
-                'zone'    => $zone,
-                'days'    => array_map(
+                'service'        => $service,
+                'zone'           => $zone,
+                'staff'          => $staff_options,
+                'selected_staff' => $selected_staff_id,
+                'days'           => array_map(
                     static function ( $day ) {
                         return array(
                             'date'  => $day['date'],
                             'label' => $day['label'],
                             'times' => array_map(
                                 static function ( $t ) {
-                                    return array( 'start' => $t['start'], 'label' => $t['label'] );
+                                    return array(
+                                        'start' => $t['start'],
+                                        'label' => $t['label'],
+                                        'staff' => $t['staff'],
+                                    );
                                 },
                                 $day['times']
                             ),
@@ -652,10 +844,21 @@ if ( ! function_exists( 'nafcorp_appt_run_tool' ) ) {
             }
             $for_ai = array();
             foreach ( $days as $day ) {
+                $times = array();
+                foreach ( $day['times'] as $time ) {
+                    $names = array();
+                    foreach ( $time['staff'] as $staff_id ) {
+                        $person = nafcorp_appt_staff_by_id( $a, $staff_id );
+                        if ( $person ) {
+                            $names[] = $person['name'];
+                        }
+                    }
+                    $times[] = $time['time'] . ( $names ? ' (' . implode( ', ', $names ) . ')' : '' );
+                }
                 $for_ai[] = array(
                     'date'  => $day['date'],
                     'day'   => $day['label'],
-                    'times' => wp_list_pluck( $day['times'], 'time' ),
+                    'times' => $times,
                 );
             }
             return array(
@@ -664,7 +867,8 @@ if ( ! function_exists( 'nafcorp_appt_run_tool' ) ) {
                 'duration_minutes' => $minutes,
                 'days'             => $for_ai,
                 'booking_needs'    => $a['ask_phone'] ? 'name, email and phone' : 'name and email',
-                'note'             => 'The times are shown as buttons. Do not list them; ask the visitor to tap one.',
+                'staff_available'  => wp_list_pluck( $staff_options, 'name' ),
+                'note'             => $staff_options ? 'The visitor must choose a staff member, then tap one of that person\'s free-time buttons. Do not list times; point them to the buttons.' : 'The times are shown as buttons. Do not list them; ask the visitor to tap one.',
             );
         }
 
@@ -691,8 +895,18 @@ if ( ! function_exists( 'nafcorp_appt_run_tool' ) ) {
             if ( $a['ask_phone'] && strlen( preg_replace( '/\D/', '', $phone ) ) < 6 ) {
                 return array( 'error' => 'Ask for the visitor\'s phone number first.' );
             }
+            $staff_id   = '';
+            $staff_name = '';
+            if ( $a['staff'] ) {
+                $staff_id = sanitize_key( (string) nafcorp_state_get( 'nafcorp_appt_selected_staff', '' ) );
+                $person   = nafcorp_appt_staff_by_id( $a, $staff_id );
+                if ( ! $person || empty( $person['active'] ) ) {
+                    return array( 'error' => 'Ask the visitor to choose a staff member and tap one of the available time buttons before booking.' );
+                }
+                $staff_name = $person['name'];
+            }
             $minutes = nafcorp_appt_duration( $a, $service );
-            if ( ! $start || ! nafcorp_appt_slot_free( $a, (string) $ctx['template'], $start, $minutes ) ) {
+            if ( ! $start || ! nafcorp_appt_slot_free( $a, (string) $ctx['template'], $start, $minutes, array( 'staff' => $staff_id ) ) ) {
                 return array( 'error' => 'That time is not free. Call check_appointment_times and let the visitor pick another time.' );
             }
             if ( nafcorp_appt_upcoming_count( (string) $ctx['template'], nafcorp_appt_visitor_key(), $email, time() ) >= NAFCORP_APPT_MAX_UPCOMING ) {
@@ -709,11 +923,14 @@ if ( ! function_exists( 'nafcorp_appt_run_tool' ) ) {
                     'email'   => $email,
                     'phone'   => $phone,
                     'notes'   => $notes,
+                    'staff_id'   => $staff_id,
+                    'staff_name' => $staff_name,
                 ),
                 __( 'Book this appointment?', 'plug-chatbot' ),
                 array(
                     array( __( 'When', 'plug-chatbot' ), nafcorp_appt_when_label( $start, $a ) . ' (' . $zone . ')' ),
                     array( __( 'Service', 'plug-chatbot' ), $service ),
+                    array( __( 'Staff member', 'plug-chatbot' ), $staff_name ),
                     array( __( 'Name', 'plug-chatbot' ), $name_ ),
                     array( __( 'Email', 'plug-chatbot' ), $email ),
                     array( __( 'Phone', 'plug-chatbot' ), $phone ),
@@ -768,18 +985,34 @@ if ( ! function_exists( 'nafcorp_appt_run_tool' ) ) {
                 return array( 'shown' => true, 'note' => 'A card asks the visitor to confirm the cancellation. It is NOT cancelled until they press Confirm.' );
             }
             $start = nafcorp_appt_parse_start( $a, (string) ( $args['date'] ?? '' ), (string) ( $args['time'] ?? '' ) );
-            if ( ! $start || ! nafcorp_appt_slot_free( $a, (string) $ctx['template'], $start, (int) $row['minutes'], array( 'exclude' => (int) $row['id'] ) ) ) {
+            $staff_id   = sanitize_key( (string) nafcorp_state_get( 'nafcorp_appt_selected_staff', '' ) );
+            $staff_id   = '' !== $staff_id ? $staff_id : (string) $row['staff_id'];
+            $person     = nafcorp_appt_staff_by_id( $a, $staff_id );
+            $staff_name = $person ? $person['name'] : (string) $row['staff_name'];
+            if ( $a['staff'] && '' === $staff_id ) {
+                return array( 'error' => 'Ask the visitor to choose a staff member and tap one of the available time buttons before rescheduling.' );
+            }
+            if ( $a['staff'] && ( ! $person || empty( $person['active'] ) ) ) {
+                return array( 'error' => 'That staff member is no longer available. Ask the visitor to choose an active staff member and tap a free time.' );
+            }
+            if ( ! $start || ! nafcorp_appt_slot_free( $a, (string) $ctx['template'], $start, (int) $row['minutes'], array( 'exclude' => (int) $row['id'], 'staff' => $a['staff'] ? $staff_id : '' ) ) ) {
                 return array( 'error' => 'That time is not free. Call check_appointment_times and let the visitor pick another time.' );
             }
             $extras['appt_confirm'] = nafcorp_appt_propose(
                 $ctx,
                 'move',
-                array( 'id' => (int) $row['id'], 'start' => $start ),
+                array(
+                    'id'         => (int) $row['id'],
+                    'start'      => $start,
+                    'staff_id'   => $staff_id,
+                    'staff_name' => $staff_name,
+                ),
                 __( 'Move this appointment?', 'plug-chatbot' ),
                 array(
                     array( __( 'From', 'plug-chatbot' ), nafcorp_appt_when_label( $row['start_ts'], $a ) ),
                     array( __( 'To', 'plug-chatbot' ), nafcorp_appt_when_label( $start, $a ) . ' (' . $zone . ')' ),
                     array( __( 'Service', 'plug-chatbot' ), (string) $row['service'] ),
+                    array( __( 'Staff member', 'plug-chatbot' ), $staff_name ),
                     array( __( 'Reference', 'plug-chatbot' ), (string) $row['ref'] ),
                 )
             );
@@ -797,7 +1030,7 @@ if ( ! function_exists( 'nafcorp_appt_confirm' ) ) {
      * Do what the visitor confirmed on the card.
      *
      * @param string $token From the card.
-     * @param string $op    confirm | dismiss.
+     * @param string $op    confirm | dismiss | resend.
      * @return array|WP_Error message + appointment card.
      */
     function nafcorp_appt_confirm( $token, $op = 'confirm' ) {
@@ -805,13 +1038,31 @@ if ( ! function_exists( 'nafcorp_appt_confirm' ) ) {
         if ( ! is_array( $pending ) || empty( $pending['token'] ) || ! hash_equals( (string) $pending['token'], (string) $token ) ) {
             return new WP_Error( 'expired', __( 'This card is no longer valid. Please ask again in the chat.', 'plug-chatbot' ) );
         }
-        nafcorp_state_set( 'nafcorp_appt_pending', array() ); // One use only.
         $log_kind = array(
             'book'   => 'book',
             'cancel' => 'cancel',
             'move'   => 'reschedule',
         )[ (string) ( $pending['kind'] ?? '' ) ] ?? 'book';
+
+        if ( 'resend' === $op ) {
+            if ( 'book' !== ( $pending['kind'] ?? '' ) || ! empty( $pending['test'] ) ) {
+                return new WP_Error( 'invalid', __( 'A booking verification code cannot be resent for this card.', 'plug-chatbot' ) );
+            }
+            if ( time() - (int) ( $pending['at'] ?? 0 ) > NAFCORP_APPT_CONFIRM_TTL ) {
+                nafcorp_state_set( 'nafcorp_appt_pending', array() );
+                nafcorp_state_set( 'nafcorp_appt_booking_code_ok', array() );
+                delete_transient( nafcorp_appt_code_key( 'booking' ) );
+                return new WP_Error( 'expired', __( 'This card has expired. Please start the booking again.', 'plug-chatbot' ) );
+            }
+            return nafcorp_appt_send_booking_code( $pending );
+        }
+
         if ( 'confirm' !== $op ) {
+            nafcorp_state_set( 'nafcorp_appt_pending', array() );
+            nafcorp_state_set( 'nafcorp_appt_booking_code_ok', array() );
+            if ( 'book' === ( $pending['kind'] ?? '' ) ) {
+                delete_transient( nafcorp_appt_code_key( 'booking' ) );
+            }
             if ( function_exists( 'nafcorp_action_log_add' ) && empty( $pending['test'] ) ) {
                 nafcorp_action_log_add( $log_kind, 'cancelled' );
             }
@@ -821,9 +1072,14 @@ if ( ! function_exists( 'nafcorp_appt_confirm' ) ) {
             );
         }
         if ( ! empty( $pending['test'] ) ) {
+            nafcorp_state_set( 'nafcorp_appt_pending', array() );
+            nafcorp_state_set( 'nafcorp_appt_booking_code_ok', array() );
             return new WP_Error( 'test', __( 'Test chat: nothing is booked.', 'plug-chatbot' ) );
         }
-        if ( time() - (int) $pending['at'] > NAFCORP_APPT_CONFIRM_TTL ) {
+        if ( time() - (int) ( $pending['at'] ?? 0 ) > NAFCORP_APPT_CONFIRM_TTL ) {
+            nafcorp_state_set( 'nafcorp_appt_pending', array() );
+            nafcorp_state_set( 'nafcorp_appt_booking_code_ok', array() );
+            delete_transient( nafcorp_appt_code_key( 'booking' ) );
             return new WP_Error( 'expired', __( 'This card has expired. Please ask again in the chat.', 'plug-chatbot' ) );
         }
 
@@ -831,6 +1087,26 @@ if ( ! function_exists( 'nafcorp_appt_confirm' ) ) {
         $a        = nafcorp_appt_settings( $template );
         $data     = (array) $pending['data'];
 
+        if ( 'book' === $pending['kind'] ) {
+            $email       = strtolower( sanitize_email( (string) ( $data['email'] ?? '' ) ) );
+            $code_proof  = nafcorp_state_get( 'nafcorp_appt_booking_code_ok', array() );
+            $verified    = is_array( $code_proof )
+                && 0 === strcasecmp( (string) ( $code_proof['email'] ?? '' ), $email )
+                && hash_equals( (string) $pending['token'], (string) ( $code_proof['token'] ?? '' ) )
+                && (int) ( $code_proof['expires'] ?? 0 ) >= time();
+            $verified    = $verified || nafcorp_appt_booking_email_verified( $email );
+            if ( is_email( $email ) && ! $verified ) {
+                $sent = nafcorp_appt_send_booking_code( $pending );
+                if ( is_wp_error( $sent ) ) {
+                    return $sent;
+                }
+                $sent['appointment'] = null;
+                return $sent;
+            }
+        }
+
+        nafcorp_state_set( 'nafcorp_appt_pending', array() ); // One use only.
+        nafcorp_state_set( 'nafcorp_appt_booking_code_ok', array() );
         if ( 'book' === $pending['kind'] ) {
             $id = nafcorp_appt_create(
                 array(
@@ -844,12 +1120,14 @@ if ( ! function_exists( 'nafcorp_appt_confirm' ) ) {
                     'email'           => (string) ( $data['email'] ?? '' ),
                     'phone'           => (string) ( $data['phone'] ?? '' ),
                     'notes'           => (string) ( $data['notes'] ?? '' ),
+                    'staff_id'        => (string) ( $data['staff_id'] ?? '' ),
                 )
             );
             if ( is_wp_error( $id ) ) {
                 return $id;
             }
             nafcorp_appt_remember_browser();
+            nafcorp_state_set( 'nafcorp_appt_selected_staff', '' );
             $row     = nafcorp_appt_get( $id );
             $message = 'confirmed' === $row['status']
                 /* translators: 1: day and time, 2: reference. */
@@ -878,7 +1156,15 @@ if ( ! function_exists( 'nafcorp_appt_confirm' ) ) {
                 /* translators: %s: reference. */
                 $message = sprintf( __( 'Your appointment %s is cancelled.', 'plug-chatbot' ), $row['ref'] );
             } else {
-                $done = nafcorp_appt_move( (int) $row['id'], (int) ( $data['start'] ?? 0 ), 'visitor' );
+                $done = nafcorp_appt_move(
+                    (int) $row['id'],
+                    (int) ( $data['start'] ?? 0 ),
+                    'visitor',
+                    array( 'staff_id' => (string) ( $data['staff_id'] ?? $row['staff_id'] ) )
+                );
+                if ( ! is_wp_error( $done ) ) {
+                    nafcorp_state_set( 'nafcorp_appt_selected_staff', '' );
+                }
                 /* translators: 1: day and time, 2: reference. */
                 $message = sprintf( __( 'Your appointment %2$s is moved to %1$s.', 'plug-chatbot' ), nafcorp_appt_when_label( (int) ( $data['start'] ?? 0 ), $a ), $row['ref'] );
             }
@@ -908,15 +1194,16 @@ if ( ! function_exists( 'nafcorp_appt_confirm' ) ) {
 
 if ( ! function_exists( 'nafcorp_appt_ajax_confirm' ) ) {
     /**
-     * Widget: the visitor pressed Confirm or Cancel on a card.
+     * Widget: the visitor confirmed, dismissed or requested another code.
      */
     function nafcorp_appt_ajax_confirm() {
         check_ajax_referer( 'nafcorp_chat_nonce', 'nonce' );
         if ( ! nafcorp_rate_counters_allow( array( array( 'appt_confirm|' . nafcorp_get_rate_limit_ip(), 30 ) ), HOUR_IN_SECONDS ) ) {
             wp_send_json_error( array( 'error' => __( 'Too many requests. Please try again later.', 'plug-chatbot' ) ), 429 );
         }
-        $token  = isset( $_POST['token'] ) ? sanitize_text_field( wp_unslash( $_POST['token'] ) ) : '';
-        $op     = isset( $_POST['op'] ) && 'dismiss' === sanitize_key( wp_unslash( $_POST['op'] ) ) ? 'dismiss' : 'confirm';
+        $token = isset( $_POST['token'] ) ? sanitize_text_field( wp_unslash( $_POST['token'] ) ) : '';
+        $asked = isset( $_POST['op'] ) ? sanitize_key( wp_unslash( $_POST['op'] ) ) : '';
+        $op    = in_array( $asked, array( 'dismiss', 'resend' ), true ) ? $asked : 'confirm';
         $result = nafcorp_appt_confirm( $token, $op );
         if ( is_wp_error( $result ) ) {
             wp_send_json_error( array( 'error' => $result->get_error_message(), 'code' => $result->get_error_code() ), 400 );

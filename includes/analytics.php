@@ -320,14 +320,16 @@ if ( ! function_exists( 'nafcorp_an_totals' ) ) {
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $row = $wpdb->get_row(
             $wpdb->prepare(
-                "SELECT COUNT(*) AS chats, COUNT(DISTINCT c.visitor_key) AS visitors, SUM(c.visitor_message_count > 0) AS asked,
+                "SELECT COUNT(*) AS chats, COUNT(DISTINCT c.visitor_key) AS visitors,
+                    COUNT(DISTINCT CASE WHEN c.is_returning = 0 AND c.visitor_key <> '' THEN c.visitor_key END) AS new_visitors,
+                    SUM(c.visitor_message_count > 0) AS asked,
                     SUM({$resolved}) AS resolved, SUM(c.lead_id > 0) AS with_lead
                  FROM %i c WHERE c.created_at >= %s AND c.created_at < %s{$bot_sql}",
                 array_merge( array( $c, $start, $end ), $bot_args )
             ),
             ARRAY_A
         );
-        foreach ( array( 'chats', 'visitors', 'asked', 'resolved', 'with_lead' ) as $k ) {
+        foreach ( array( 'chats', 'visitors', 'new_visitors', 'asked', 'resolved', 'with_lead' ) as $k ) {
             $out[ $k ] = (int) ( $row[ $k ] ?? 0 );
         }
 
@@ -1206,7 +1208,7 @@ if ( ! function_exists( 'nafcorp_an_data' ) ) {
 
 if ( ! function_exists( 'nafcorp_an_drill_kinds' ) ) {
     function nafcorp_an_drill_kinds() {
-        return array( 'all', 'resolved', 'team', 'page', 'question', 'unanswered', 'reason', 'bot', 'channel' );
+        return array( 'all', 'new_visitors', 'resolved', 'team', 'page', 'question', 'unanswered', 'reason', 'bot', 'channel' );
     }
 }
 
@@ -1227,6 +1229,10 @@ if ( ! function_exists( 'nafcorp_an_drill' ) ) {
         $args  = array( $p['start'], $p['end'] );
 
         switch ( $kind ) {
+            case 'new_visitors':
+                $where[] = 'c.is_returning = 0';
+                $where[] = "c.visitor_key <> ''";
+                break;
             case 'resolved':
                 $where[] = nafcorp_an_resolved_sql();
                 break;

@@ -56,12 +56,19 @@
 		var form = box.closest( 'form' );
 		var minutesInput = form ? form.querySelector( '[data-ap-minutes]' ) : null;
 		var botSelect = form ? form.querySelector( 'select[name=bot]' ) : null;
+		var staffInput = form ? form.querySelector( '[data-ap-staff]' ) : null;
+		var requiresStaff = box.getAttribute( 'data-requires-staff' ) === '1';
 		var timer = null;
 		var asked = 0;
 
-		function load() {
+		function load( refreshStaff ) {
 			if ( ! dateInput.value || ! cfg.ajax ) {
 				chips.textContent = '';
+				return;
+			}
+			if ( requiresStaff && staffInput && ! staffInput.value && ! refreshStaff ) {
+				chips.textContent = '';
+				chips.appendChild( note( cfg.chooseStaff ) );
 				return;
 			}
 			var id = ++asked;
@@ -74,6 +81,7 @@
 			body.append( 'template', botSelect ? botSelect.value : box.getAttribute( 'data-template' ) || '' );
 			body.append( 'minutes', minutesInput ? minutesInput.value : box.getAttribute( 'data-minutes' ) );
 			body.append( 'exclude', box.getAttribute( 'data-exclude' ) || '0' );
+			body.append( 'staff', staffInput ? staffInput.value : box.getAttribute( 'data-staff' ) || '' );
 			fetch( cfg.ajax, { method: 'POST', credentials: 'same-origin', body: body } )
 				.then( function ( r ) {
 					return r.json();
@@ -82,8 +90,38 @@
 					if ( id !== asked ) {
 						return;
 					}
+					var data = res && res.success && res.data ? res.data : null;
+					if ( refreshStaff && staffInput && data ) {
+						var requestedStaff = staffInput.value;
+						var staff = Array.isArray( data.staff ) ? data.staff : [];
+						staffInput.textContent = '';
+						var option = document.createElement( 'option' );
+						option.value = '';
+						option.textContent = data.requires_staff ? cfg.selectStaff : cfg.unassigned;
+						staffInput.appendChild( option );
+						staff.forEach( function ( person ) {
+							var staffOption = document.createElement( 'option' );
+							staffOption.value = person.id;
+							staffOption.textContent = person.name;
+							staffInput.appendChild( staffOption );
+						} );
+						requiresStaff = !! data.requires_staff;
+						box.setAttribute( 'data-requires-staff', requiresStaff ? '1' : '0' );
+						staffInput.required = requiresStaff;
+						if ( requiresStaff && 1 === staff.length ) {
+							staffInput.value = staff[ 0 ].id;
+						}
+						if ( staffInput.value !== requestedStaff ) {
+							load();
+							return;
+						}
+					}
 					chips.textContent = '';
-					var days = res && res.success && res.data ? res.data.days : [];
+					var days = data ? data.days : [];
+					if ( requiresStaff && staffInput && ! staffInput.value ) {
+						chips.appendChild( note( cfg.chooseStaff ) );
+						return;
+					}
 					if ( ! days || ! days.length ) {
 						chips.appendChild( note( cfg.none ) );
 						return;
@@ -126,7 +164,17 @@
 			minutesInput.addEventListener( 'change', later );
 		}
 		if ( botSelect ) {
-			botSelect.addEventListener( 'change', later );
+			botSelect.addEventListener( 'change', function () {
+				if ( staffInput ) {
+					staffInput.value = '';
+					load( true );
+				} else {
+					later();
+				}
+			} );
+		}
+		if ( staffInput ) {
+			staffInput.addEventListener( 'change', later );
 		}
 		// Load when the box is visible (the Move box opens on click).
 		var details = box.closest( 'details' );

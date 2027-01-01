@@ -391,24 +391,44 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
             ?>
         </div>
 
-        <?php if ( $d['insights'] ) : ?>
-            <div class="nafcorp-an-insights">
+        <div class="nafcorp-an-insights">
+            <?php
+            $tone_names = array(
+                'good'        => __( 'Working well', 'plug-chatbot' ),
+                'attention'   => __( 'Needs attention', 'plug-chatbot' ),
+                'observation' => __( 'Observation', 'plug-chatbot' ),
+            );
+            foreach ( $d['insights'] as $insight ) :
+                ?>
+                <section class="nafcorp-ui-card nafcorp-an-insight is-<?php echo esc_attr( $insight['tone'] ); ?>">
+                    <p class="nafcorp-ui-eyebrow"><?php echo esc_html( $tone_names[ $insight['tone'] ] ); ?></p>
+                    <h3><?php echo esc_html( $insight['title'] ); ?></h3>
+                    <p><?php echo esc_html( $insight['text'] ); ?></p>
+                </section>
+            <?php endforeach; ?>
+            <?php
+            $new_visitors_delta = 0 === (int) $prev['new_visitors'] && (int) $now['new_visitors'] > 0
+                ? '<span class="nafcorp-ui-delta is-up">' . esc_html__( 'New', 'plug-chatbot' ) . '</span>'
+                : nafcorp_an_delta( $now['new_visitors'], $prev['new_visitors'], 'number', 'up' );
+            ?>
+            <section class="nafcorp-ui-card nafcorp-an-new-customers">
                 <?php
-                $tone_names = array(
-                    'good'        => __( 'Working well', 'plug-chatbot' ),
-                    'attention'   => __( 'Needs attention', 'plug-chatbot' ),
-                    'observation' => __( 'Observation', 'plug-chatbot' ),
+                nafcorp_app_card_head(
+                    'userPlus',
+                    __( 'New customers', 'plug-chatbot' ),
+                    /* translators: %s: selected date range. */
+                    sprintf( __( 'First-time chatbot visitors · %s', 'plug-chatbot' ), $label ),
+                    nafcorp_an_drill_url( $p, $bot, 'new_visitors' ),
+                    __( 'View chats', 'plug-chatbot' ),
+                    'blue'
                 );
-                foreach ( $d['insights'] as $insight ) :
-                    ?>
-                    <section class="nafcorp-ui-card nafcorp-an-insight is-<?php echo esc_attr( $insight['tone'] ); ?>">
-                        <p class="nafcorp-ui-eyebrow"><?php echo esc_html( $tone_names[ $insight['tone'] ] ); ?></p>
-                        <h3><?php echo esc_html( $insight['title'] ); ?></h3>
-                        <p><?php echo esc_html( $insight['text'] ); ?></p>
-                    </section>
-                <?php endforeach; ?>
-            </div>
-        <?php endif; ?>
+                ?>
+                <div class="nafcorp-an-new-customers-total">
+                    <strong class="nafcorp-an-new-customers-value"><?php echo esc_html( nafcorp_app_number( $now['new_visitors'] ) ); ?></strong>
+                    <?php echo wp_kses( $new_visitors_delta, nafcorp_kses_ui_allowed() ); ?>
+                </div>
+            </section>
+        </div>
 
         <div class="nafcorp-ui-row<?php echo $d['funnel'] || $d['funnel_app'] ? '' : ' nafcorp-an-full'; ?>">
             <section class="nafcorp-ui-card nafcorp-an-trend-card">
@@ -504,7 +524,7 @@ if ( ! function_exists( 'nafcorp_app_render_analytics' ) ) {
 
         <?php nafcorp_an_render_channels( $p, $bot, $d, $label ); ?>
 
-        <div class="nafcorp-ui-row is-even">
+        <div class="nafcorp-ui-row is-even nafcorp-an-questions-team-row">
             <section class="nafcorp-ui-card">
                 <?php nafcorp_app_card_head( 'search', __( 'What visitors ask', 'plug-chatbot' ), $label, '', '', 'pink' ); ?>
                 <?php
@@ -767,15 +787,16 @@ if ( ! function_exists( 'nafcorp_an_render_drill' ) ) {
         $rows    = nafcorp_an_drill( $p, $bot, $kind, $value );
         $reasons = nafcorp_an_reason_labels();
         $titles  = array(
-            'all'        => __( 'All chats', 'plug-chatbot' ),
-            'resolved'   => __( 'Chats resolved by the AI', 'plug-chatbot' ),
-            'team'       => __( 'Chats passed to your team', 'plug-chatbot' ),
-            'page'       => __( 'Chats that started on this page', 'plug-chatbot' ),
-            'question'   => __( 'Chats that started with this question', 'plug-chatbot' ),
-            'unanswered' => __( 'Chats with this unanswered question', 'plug-chatbot' ),
-            'reason'     => __( 'Chats passed to your team for this reason', 'plug-chatbot' ),
-            'bot'        => __( 'Chats with this chatbot', 'plug-chatbot' ),
-            'channel'    => __( 'Chats on this channel', 'plug-chatbot' ),
+            'all'          => __( 'All chats', 'plug-chatbot' ),
+            'new_visitors' => __( 'First-time chats', 'plug-chatbot' ),
+            'resolved'     => __( 'Chats resolved by the AI', 'plug-chatbot' ),
+            'team'         => __( 'Chats passed to your team', 'plug-chatbot' ),
+            'page'         => __( 'Chats that started on this page', 'plug-chatbot' ),
+            'question'     => __( 'Chats that started with this question', 'plug-chatbot' ),
+            'unanswered'   => __( 'Chats with this unanswered question', 'plug-chatbot' ),
+            'reason'       => __( 'Chats passed to your team for this reason', 'plug-chatbot' ),
+            'bot'          => __( 'Chats with this chatbot', 'plug-chatbot' ),
+            'channel'      => __( 'Chats on this channel', 'plug-chatbot' ),
         );
         $detail = '';
         if ( 'reason' === $kind ) {
@@ -797,7 +818,15 @@ if ( ! function_exists( 'nafcorp_an_render_drill' ) ) {
                 <a class="nafcorp-ui-card-link" href="<?php echo esc_url( nafcorp_app_url( NAFCORP_AN_SLUG, nafcorp_an_args( $p, $bot ) ) ); ?>"><?php esc_html_e( 'Close', 'plug-chatbot' ); ?></a>
             </div>
             <?php if ( ! $rows ) : ?>
-                <div class="nafcorp-ui-empty"><?php esc_html_e( 'No chats found.', 'plug-chatbot' ); ?></div>
+                <div class="nafcorp-ui-empty">
+                    <?php
+                    if ( 'new_visitors' === $kind ) {
+                        esc_html_e( 'No first-time chats found.', 'plug-chatbot' );
+                    } else {
+                        esc_html_e( 'No chats found.', 'plug-chatbot' );
+                    }
+                    ?>
+                </div>
             <?php else : ?>
                 <?php if ( count( $rows ) >= 50 ) : ?>
                     <p class="nafcorp-ui-muted"><?php esc_html_e( 'Showing the newest 50.', 'plug-chatbot' ); ?></p>

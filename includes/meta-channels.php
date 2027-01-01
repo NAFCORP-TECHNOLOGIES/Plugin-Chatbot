@@ -929,11 +929,14 @@ if ( ! function_exists( 'nafcorp_channel_begin' ) ) {
      * @param string $channel whatsapp | messenger | instagram.
      * @param string $contact Phone number (WhatsApp) or Meta's ID for them.
      * @param string $name    Name Meta gives, if any.
-     * @return array Previous cookie value, to put back.
+     * @param int    $conversation_id Existing website conversation, for a handoff.
+     * @return array{cookie: mixed, conversation: mixed} Request state to restore.
      */
-    function nafcorp_channel_begin( $channel, $contact, $name = '' ) {
-        $before = nafcorp_state_hold( 'override' );
+    function nafcorp_channel_begin( $channel, $contact, $name = '', $conversation_id = 0 ) {
+        $before              = nafcorp_state_hold( 'override' );
+        $before_conversation = nafcorp_state_hold( 'conversation' );
         nafcorp_state_hold( 'override', md5( 'nafcorp_ch|' . $channel . '|' . $contact ) );
+        nafcorp_state_hold( 'conversation', absint( $conversation_id ) );
         nafcorp_current_channel( $channel, $contact );
 
         // WhatsApp gives the phone number and profile name: put them on the chat.
@@ -943,13 +946,17 @@ if ( ! function_exists( 'nafcorp_channel_begin' ) ) {
         if ( $name !== $profile['name'] || $phone !== $profile['phone'] ) {
             nafcorp_set_session_visitor_profile( array( 'name' => $name, 'email' => $profile['email'], 'phone' => $phone ) );
         }
-        return array( 'cookie' => $before );
+        return array(
+            'cookie'       => $before,
+            'conversation' => $before_conversation,
+        );
     }
 }
 
 if ( ! function_exists( 'nafcorp_channel_end' ) ) {
     function nafcorp_channel_end( $saved ) {
         nafcorp_state_hold( 'override', $saved['cookie'] );
+        nafcorp_state_hold( 'conversation', $saved['conversation'] );
         nafcorp_current_channel( '', '' );
     }
 }
@@ -1053,7 +1060,36 @@ if ( ! function_exists( 'nafcorp_meta_handle' ) ) {
         }
         $settings = nafcorp_meta_settings()[ nafcorp_meta_part( $channel ) ];
         $text     = trim( (string) $row['body'] );
-        $saved    = nafcorp_channel_begin( $channel, (string) $row['contact'], (string) $row['name'] );
+        $continuation_id = 0;
+        if ( 'whatsapp' === $channel && function_exists( 'nafcorp_whatsapp_handoff_token' ) ) {
+            $token = nafcorp_whatsapp_handoff_token( $text );
+            if ( '' !== $token ) {
+                $continuation_id = nafcorp_whatsapp_handoff_consume( $token, (string) $row['external_id'] );
+                if ( is_wp_error( $continuation_id ) ) {
+                    return $continuation_id->get_error_message();
+                }
+                $text = nafcorp_whatsapp_handoff_strip_token( $text );
+                if ( $continuation_id ) {
+                    $attached = nafcorp_whatsapp_handoff_attach( $continuation_id, (string) $row['contact'] );
+                    if ( is_wp_error( $attached ) ) {
+                        return $attached->get_error_message();
+                    }
+                    if ( ! $attached ) {
+                        return __( 'The WhatsApp message could not be linked to the website conversation.', 'plug-chatbot' );
+                    }
+                }
+            }
+            if ( ! $continuation_id ) {
+                $continuation_id = nafcorp_whatsapp_continuation_for_contact( (string) $row['contact'] );
+                if ( is_wp_error( $continuation_id ) ) {
+                    return $continuation_id->get_error_message();
+                }
+            }
+        }
+        $saved = nafcorp_channel_begin( $channel, (string) $row['contact'], (string) $row['name'], $continuation_id );
+        if ( $continuation_id ) {
+            $settings['ai'] = false;
+        }
         $error    = '';
 
         try {
@@ -1245,6 +1281,9 @@ add_action(
     static function ( $conversation_id, $message_id, $body ) {
         $conversation = nafcorp_inbox_get( $conversation_id );
         $channel      = $conversation ? (string) $conversation['channel'] : '';
+        if ( function_exists( 'nafcorp_whatsapp_is_continuation' ) && nafcorp_whatsapp_is_continuation( $conversation ) ) {
+            $channel = 'whatsapp';
+        }
         if ( ! isset( nafcorp_meta_channels()[ $channel ] ) || '' === (string) $conversation['channel_contact'] ) {
             return;
         }

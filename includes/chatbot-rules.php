@@ -58,6 +58,7 @@ if ( ! function_exists( 'nafcorp_builder_defaults' ) ) {
             'tts_model'            => 'gpt-4o-mini-tts',
             'offline_messages_enabled' => true,
             'action_ticket'            => false,
+            'action_ticket_destination' => 'builtin',
             'action_lookup'            => false,
             'offline_text'         => '',
             'live_chat_mode'       => 'always',
@@ -490,6 +491,12 @@ if ( ! function_exists( 'nafcorp_current_site_path' ) ) {
      * site in a sub-folder still matches "/pricing".
      */
     function nafcorp_current_site_path() {
+        if ( function_exists( 'nafcorp_webflow_page_path' ) ) {
+            $embed_path = nafcorp_webflow_page_path();
+            if ( '' !== $embed_path ) {
+                return $embed_path;
+            }
+        }
         $uri  = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_parse_url( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ) : '/'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- cleaned by esc_url_raw and nafcorp_clean_path.
         $base = rtrim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
         if ( '' !== $base && 0 === strpos( $uri, $base ) ) {

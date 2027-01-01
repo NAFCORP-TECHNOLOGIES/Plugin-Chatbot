@@ -956,6 +956,68 @@ if ( ! function_exists( 'nafcorp_builder_business_card' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_builder_appt_staff_row' ) ) {
+    /**
+     * A staff member and their optional weekly booking hours.
+     *
+     * @param string $index Row key.
+     * @param array  $staff Staff settings.
+     */
+    function nafcorp_builder_appt_staff_row( $index, $staff = array() ) {
+        $name         = (string) ( $staff['name'] ?? '' );
+        $active       = array_key_exists( 'active', $staff ) ? ! empty( $staff['active'] ) : true;
+        $custom_hours = ! empty( $staff['custom_hours'] );
+        $hours        = isset( $staff['hours'] ) && is_array( $staff['hours'] ) ? $staff['hours'] : nafcorp_appt_clean_hours( array() );
+        ?>
+        <fieldset class="nafcorp-ui-staff-card" data-appt-staff-row>
+            <legend><?php esc_html_e( 'Staff member', 'plug-chatbot' ); ?></legend>
+            <button type="button" class="button-link nafcorp-ui-staff-remove" data-remove-appt-staff><?php esc_html_e( 'Remove', 'plug-chatbot' ); ?></button>
+            <input type="hidden" name="appointments[staff][<?php echo esc_attr( $index ); ?>][id]" value="<?php echo esc_attr( (string) ( $staff['id'] ?? '' ) ); ?>">
+            <p class="nafcorp-ui-field">
+                <label for="nafcorp-appt-staff-name-<?php echo esc_attr( $index ); ?>"><?php esc_html_e( 'Name', 'plug-chatbot' ); ?></label>
+                <input type="text" id="nafcorp-appt-staff-name-<?php echo esc_attr( $index ); ?>" name="appointments[staff][<?php echo esc_attr( $index ); ?>][name]" value="<?php echo esc_attr( $name ); ?>" maxlength="60" required>
+            </p>
+            <label class="nafcorp-ui-staff-option">
+                <input type="checkbox" name="appointments[staff][<?php echo esc_attr( $index ); ?>][active]" value="1" <?php checked( $active ); ?>>
+                <?php esc_html_e( 'Available for new bookings', 'plug-chatbot' ); ?>
+            </label>
+            <label class="nafcorp-ui-staff-option">
+                <input type="checkbox" name="appointments[staff][<?php echo esc_attr( $index ); ?>][custom_hours]" value="1" <?php checked( $custom_hours ); ?>>
+                <?php esc_html_e( 'Set individual availability', 'plug-chatbot' ); ?>
+            </label>
+            <div class="nafcorp-ui-staff-hours" data-show-when="appointments[staff][<?php echo esc_attr( $index ); ?>][custom_hours]=1">
+                <span class="nafcorp-ui-label"><?php esc_html_e( 'Individual weekly hours', 'plug-chatbot' ); ?></span>
+                <table class="nafcorp-ui-hours">
+                    <caption class="screen-reader-text"><?php esc_html_e( 'Individual weekly hours', 'plug-chatbot' ); ?></caption>
+                    <tbody>
+                    <?php foreach ( nafcorp_week_days() as $day => $label ) : ?>
+                        <tr>
+                            <th scope="row"><?php echo esc_html( $label ); ?></th>
+                            <td>
+                                <?php
+                                for ( $i = 0; $i < 3; $i++ ) :
+                                    $period = $hours[ $day ][ $i ] ?? array( 'open' => '', 'close' => '' );
+                                    $empty  = '' === $period['open'];
+                                    ?>
+                                    <span class="nafcorp-ui-period"<?php echo $i > 0 && $empty ? ' data-extra-period hidden' : ''; ?>>
+                                        <input type="time" name="appointments[staff][<?php echo esc_attr( $index ); ?>][hours][<?php echo esc_attr( $day ); ?>][<?php echo (int) $i; ?>][open]" value="<?php echo esc_attr( $period['open'] ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: 1: day name, 2: staff name. */ __( '%1$s bookings start for %2$s', 'plug-chatbot' ), $label, $name ) ); ?>">
+                                        <span aria-hidden="true">–</span>
+                                        <input type="time" name="appointments[staff][<?php echo esc_attr( $index ); ?>][hours][<?php echo esc_attr( $day ); ?>][<?php echo (int) $i; ?>][close]" value="<?php echo esc_attr( $period['close'] ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: 1: day name, 2: staff name. */ __( '%1$s bookings end for %2$s', 'plug-chatbot' ), $label, $name ) ); ?>">
+                                    </span>
+                                <?php endfor; ?>
+                                <button type="button" class="button-link" data-add-period><?php esc_html_e( '+ Add hours', 'plug-chatbot' ); ?></button>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+                <span class="nafcorp-ui-help"><?php esc_html_e( 'These hours are limited to the business booking hours above. Leave a day empty when this staff member is unavailable.', 'plug-chatbot' ); ?></span>
+            </div>
+        </fieldset>
+        <?php
+    }
+}
+
 if ( ! function_exists( 'nafcorp_builder_appointments_card' ) ) {
     /**
      * Appointments: services, hours and booking rules for this chatbot.
@@ -1051,6 +1113,15 @@ if ( ! function_exists( 'nafcorp_builder_appointments_card' ) ) {
                 </tbody>
             </table>
             <span class="nafcorp-ui-help"><?php esc_html_e( 'Leave a day empty when nobody can book. An appointment must end before the period ends.', 'plug-chatbot' ); ?></span>
+            <span class="nafcorp-ui-label"><?php esc_html_e( 'Appointment staff', 'plug-chatbot' ); ?></span>
+            <p class="nafcorp-ui-help"><?php esc_html_e( 'If you do not add staff, bookings use the existing shared calendar. Active staff can use the business hours above or have their own weekly hours.', 'plug-chatbot' ); ?></p>
+            <div class="nafcorp-ui-staff-list" data-appt-staff-list data-next-index="<?php echo (int) count( $a['staff'] ); ?>">
+                <?php foreach ( $a['staff'] as $index => $staff ) : ?>
+                    <?php nafcorp_builder_appt_staff_row( (string) $index, $staff ); ?>
+                <?php endforeach; ?>
+            </div>
+            <template data-appt-staff-template><?php nafcorp_builder_appt_staff_row( '__INDEX__' ); ?></template>
+            <button type="button" class="button" data-add-appt-staff><?php esc_html_e( '+ Add staff member', 'plug-chatbot' ); ?></button>
             <div class="nafcorp-ui-fields nafcorp-ui-fields-3">
                 <?php foreach ( $selects as $key => $select ) : ?>
                     <p class="nafcorp-ui-field">
@@ -1363,6 +1434,18 @@ if ( ! function_exists( 'nafcorp_builder_step_actions' ) ) {
         </ul>
         <?php
         nafcorp_builder_switch( 'action_ticket', (bool) nafcorp_setting( $s, 'action_ticket' ), __( 'Support ticket with Confirm', 'plug-chatbot' ), __( 'When a visitor reports a problem the chatbot cannot solve, it shows the ticket details in the chat. The ticket opens on the Tickets page only after the visitor presses Confirm.', 'plug-chatbot' ) );
+        ?>
+        <div class="nafcorp-ui-field">
+            <label class="nafcorp-ui-label" for="nafcorp-action-ticket-destination"><?php esc_html_e( 'Send confirmed tickets to', 'plug-chatbot' ); ?></label>
+            <select id="nafcorp-action-ticket-destination" name="action_ticket_destination">
+                <option value="builtin" <?php selected( 'builtin', nafcorp_setting( $s, 'action_ticket_destination' ) ); ?>><?php esc_html_e( 'PluginChatBot only', 'plug-chatbot' ); ?></option>
+                <option value="hubspot" <?php selected( 'hubspot', nafcorp_setting( $s, 'action_ticket_destination' ) ); ?>><?php esc_html_e( 'PluginChatBot and HubSpot', 'plug-chatbot' ); ?></option>
+            </select>
+            <p class="nafcorp-ui-help">
+                <?php esc_html_e( 'This controls whether a HubSpot ticket record is created. Only AI support tickets are sent after the visitor confirms, and the visitor is told before confirming. The WordPress ticket remains saved if HubSpot is unavailable or rejects it. The separate “Add appointments and tickets as notes” setting still controls ticket notes. HubSpot must grant ticket permissions.', 'plug-chatbot' ); ?>
+            </p>
+        </div>
+        <?php
         $hubspot_on = function_exists( 'nafcorp_hubspot_connected' ) && nafcorp_hubspot_connected();
         nafcorp_builder_switch(
             'action_lookup',
@@ -1482,6 +1565,69 @@ if ( ! function_exists( 'nafcorp_builder_step_install' ) ) {
         <p class="nafcorp-ui-help"><?php esc_html_e( 'Add it with a Shortcode block. Pages with the shortcode always show the chat, even if the page is not in the list above.', 'plug-chatbot' ); ?></p>
         <?php
         nafcorp_builder_card_close();
+
+        nafcorp_builder_card_open( 'globe', __( 'Webflow website', 'plug-chatbot' ), __( 'Embed this live WordPress chatbot on an HTTPS Webflow site.', 'plug-chatbot' ), 'blue' );
+        if ( $editing ) {
+            ?>
+            <p class="nafcorp-ui-help"><?php esc_html_e( 'Webflow uses the live chatbot. Return to the live chatbot to configure its allowed Webflow site and embed code.', 'plug-chatbot' ); ?></p>
+            <?php
+        } else {
+            nafcorp_builder_switch(
+                'webflow_embed_enabled',
+                ! empty( $s['webflow_embed_enabled'] ),
+                __( 'Allow Webflow embedding', 'plug-chatbot' ),
+                __( 'Only the HTTPS site origins listed below can load this chatbot.', 'plug-chatbot' )
+            );
+            ?>
+            <p class="nafcorp-ui-field">
+                <label for="nafcorp-b-webflow-origins"><?php esc_html_e( 'Allowed Webflow site origins', 'plug-chatbot' ); ?></label>
+                <textarea id="nafcorp-b-webflow-origins" name="webflow_embed_origins" rows="4" placeholder="https://your-site.webflow.io&#10;https://www.example.com"><?php echo esc_textarea( implode( "\n", (array) ( $s['webflow_embed_origins'] ?? array() ) ) ); ?></textarea>
+                <span class="nafcorp-ui-help"><?php esc_html_e( 'Enter one full HTTPS origin per line, including your webflow.io staging origin if you use it. Up to 10 origins; no paths or wildcards.', 'plug-chatbot' ); ?></span>
+            </p>
+            <?php
+            $embed_code = nafcorp_webflow_embed_code();
+            ?>
+            <p class="nafcorp-ui-field">
+                <label for="nafcorp-b-webflow-code"><?php esc_html_e( 'Webflow embed code', 'plug-chatbot' ); ?></label>
+                <textarea id="nafcorp-b-webflow-code" rows="3" readonly><?php echo esc_textarea( $embed_code ); ?></textarea>
+                <span class="nafcorp-ui-help"><?php esc_html_e( 'Save these settings, then paste this code in Webflow Site settings > Custom code > Footer code and publish the site. Webflow requires a plan that supports custom code. The widget and conversations are served and stored by this WordPress site.', 'plug-chatbot' ); ?></span>
+            </p>
+            <?php
+        }
+        nafcorp_builder_card_close();
+
+        nafcorp_builder_card_open( 'globe', __( 'Wix website', 'plug-chatbot' ), __( 'Show this chatbot on your Wix website too.', 'plug-chatbot' ), 'blue' );
+        if ( $editing ) {
+            ?>
+            <p class="nafcorp-ui-help"><?php esc_html_e( 'Wix uses the live chatbot. Go back to the live chatbot to add your Wix website and get the code.', 'plug-chatbot' ); ?></p>
+            <?php
+        } else {
+            nafcorp_builder_switch(
+                'wix_embed_enabled',
+                ! empty( $s['wix_embed_enabled'] ),
+                __( 'Show the chat on Wix', 'plug-chatbot' ),
+                __( 'Only the Wix website addresses listed below can load this chatbot.', 'plug-chatbot' )
+            );
+            ?>
+            <p class="nafcorp-ui-field">
+                <label for="nafcorp-b-wix-origins"><?php esc_html_e( 'Your Wix website addresses', 'plug-chatbot' ); ?></label>
+                <textarea id="nafcorp-b-wix-origins" name="wix_embed_origins" rows="3" placeholder="https://www.example.com&#10;https://example.com"><?php echo esc_textarea( implode( "\n", (array) ( $s['wix_embed_origins'] ?? array() ) ) ); ?></textarea>
+                <span class="nafcorp-ui-help"><?php esc_html_e( 'One address per line, starting with https://. Use the domain connected to your Wix site, and add it with and without www if both open your site. Up to 10 addresses; no page paths.', 'plug-chatbot' ); ?></span>
+            </p>
+            <p class="nafcorp-ui-field">
+                <label for="nafcorp-b-wix-code"><?php esc_html_e( 'Wix embed code', 'plug-chatbot' ); ?></label>
+                <textarea id="nafcorp-b-wix-code" rows="3" readonly><?php echo esc_textarea( nafcorp_webflow_embed_code() ); ?></textarea>
+            </p>
+            <ol class="nafcorp-ui-help">
+                <li><?php esc_html_e( 'Save these settings.', 'plug-chatbot' ); ?></li>
+                <li><?php esc_html_e( 'In your Wix dashboard, open Settings > Custom code and click Add Custom Code.', 'plug-chatbot' ); ?></li>
+                <li><?php esc_html_e( 'Paste the code, choose All pages and Load code once, and place it in Body - end.', 'plug-chatbot' ); ?></li>
+                <li><?php esc_html_e( 'Click Apply, then publish your Wix site.', 'plug-chatbot' ); ?></li>
+            </ol>
+            <p class="nafcorp-ui-help"><?php esc_html_e( 'Wix only allows custom code on sites with a Premium plan and a connected domain. Do not use the Embed HTML element: it runs inside a frame and cannot show the chat button. Chats and settings stay in this plugin.', 'plug-chatbot' ); ?></p>
+            <?php
+        }
+        nafcorp_builder_card_close();
     }
 }
 
@@ -1544,6 +1690,7 @@ if ( ! function_exists( 'nafcorp_builder_field_names' ) ) {
             'memory_retention_days',
             'offline_messages_enabled',
             'action_ticket',
+            'action_ticket_destination',
             'action_lookup',
             'offline_text',
             'openai_model',
@@ -1578,6 +1725,10 @@ if ( ! function_exists( 'nafcorp_builder_field_names' ) ) {
             'visitor_capture_mode',
             'visitor_capture_prompt',
             'voice',
+            'webflow_embed_enabled',
+            'webflow_embed_origins',
+            'wix_embed_enabled',
+            'wix_embed_origins',
             'tts_model',
             'widget_height',
             'widget_size',
@@ -1754,6 +1905,23 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         if ( ! isset( $appt['hours'] ) ) {
             $appt['hours'] = array();
         }
+        $staff = isset( $appt['staff'] ) && is_array( $appt['staff'] ) ? array_slice( array_values( $appt['staff'] ), 0, 20 ) : array();
+        $staff_ids = array();
+        foreach ( $staff as &$person ) {
+            if ( ! is_array( $person ) || '' === nafcorp_appt_clean_name( $person['name'] ?? '' ) ) {
+                continue;
+            }
+            $id = sanitize_key( (string) ( $person['id'] ?? '' ) );
+            if ( ! preg_match( '/^[a-z0-9_-]{1,16}$/', $id ) || isset( $staff_ids[ $id ] ) ) {
+                do {
+                    $id = nafcorp_appt_new_staff_id();
+                } while ( isset( $staff_ids[ $id ] ) );
+            }
+            $person['id'] = $id;
+            $staff_ids[ $id ] = true;
+        }
+        unset( $person );
+        $appt['staff'] = $staff;
         $appt['services'] = array();
         foreach ( nafcorp_clean_lines( $area( 'appointments_services' ), 20, 200 ) as $line ) {
             $parts              = array_map( 'trim', explode( '|', $line ) );
@@ -1789,6 +1957,7 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $settings['live_chat_end']           = $live_hours['end'];
         $settings['offline_messages_enabled'] = $on( 'offline_messages_enabled' );
         $settings['action_ticket']            = $on( 'action_ticket' );
+        $settings['action_ticket_destination'] = nafcorp_sanitize_allowed_key( $text( 'action_ticket_destination', 'builtin' ), array( 'builtin', 'hubspot' ), 'builtin' );
         $settings['action_lookup']            = $on( 'action_lookup' );
         $settings['offline_text']            = nafcorp_cut( trim( $area( 'offline_text' ) ), 600 );
         $settings['qualifying_questions']    = nafcorp_clean_lines( $area( 'qualifying_questions' ), 3, 160 );
@@ -1835,6 +2004,14 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
             }
         }
         $settings['install_paths'] = $paths;
+        $settings['webflow_embed_origins'] = function_exists( 'nafcorp_webflow_normalize_origins' )
+            ? nafcorp_webflow_normalize_origins( $area( 'webflow_embed_origins' ) )
+            : array();
+        $settings['webflow_embed_enabled'] = $on( 'webflow_embed_enabled' ) && ! empty( $settings['webflow_embed_origins'] );
+        $settings['wix_embed_origins']     = function_exists( 'nafcorp_webflow_normalize_origins' )
+            ? nafcorp_webflow_normalize_origins( $area( 'wix_embed_origins' ) )
+            : array();
+        $settings['wix_embed_enabled']     = $on( 'wix_embed_enabled' ) && ! empty( $settings['wix_embed_origins'] );
 
         return $settings;
     }

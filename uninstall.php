@@ -41,7 +41,7 @@ if ( ! function_exists( 'nafcorp_uninstall_site' ) ) {
         }
 
         // Plugin tables.
-        foreach ( array( 'chat_logs', 'conversations', 'messages', 'leads', 'daily_stats', 'visitor_memory', 'visitor_facts', 'notes', 'tags', 'conversation_tags', 'saved_replies', 'kb_sources', 'kb_items', 'appointments', 'hubspot_sync', 'ghl_sync', 'channel_queue', 'channel_out', 'trash', 'stock_alerts', 'knowledge_uses', 'conversation_memories', 'action_log' ) as $name ) {
+        foreach ( array( 'chat_logs', 'conversations', 'messages', 'leads', 'daily_stats', 'visitor_memory', 'visitor_facts', 'notes', 'tags', 'conversation_tags', 'saved_replies', 'kb_sources', 'kb_items', 'appointments', 'hubspot_sync', 'ghl_sync', 'channel_queue', 'channel_out', 'whatsapp_handoffs', 'visitor_chat_states', 'trash', 'stock_alerts', 'knowledge_uses', 'conversation_memories', 'action_log' ) as $name ) {
             $table = preg_replace( '/[^A-Za-z0-9_]/', '', (string) $wpdb->prefix . 'nafcorp_' . $name );
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.SchemaChange -- uninstall drops the plugin's own tables.
             $wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table ) );
@@ -76,6 +76,7 @@ if ( ! function_exists( 'nafcorp_uninstall_site' ) ) {
         wp_unschedule_hook( 'nafcorp_kb_refresh' );
         wp_unschedule_hook( 'nafcorp_hubspot_sync' );
         wp_unschedule_hook( 'nafcorp_hubspot_note_send' );
+        wp_unschedule_hook( 'nafcorp_hubspot_ticket_send' );
         wp_unschedule_hook( 'nafcorp_ghl_sync' );
         wp_unschedule_hook( 'nafcorp_ghl_note_send' );
         wp_unschedule_hook( 'nafcorp_meta_process' );

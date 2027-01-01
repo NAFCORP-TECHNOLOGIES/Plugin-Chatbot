@@ -220,6 +220,7 @@ if ( ! function_exists( 'nafcorp_appt_page_notices' ) ) {
             'appt_name'      => array( 'error', __( 'Add the customer name (at least 2 letters).', 'plug-chatbot' ) ),
             'appt_email'     => array( 'error', __( 'That email does not look right.', 'plug-chatbot' ) ),
             'appt_time'      => array( 'error', __( 'Pick a day and a time.', 'plug-chatbot' ) ),
+            'appt_staff'     => array( 'error', __( 'Choose an active staff member.', 'plug-chatbot' ) ),
             'appt_taken'     => array( 'error', __( 'That time clashes with another appointment. Pick another time.', 'plug-chatbot' ) ),
             'appt_status'    => array( 'error', __( 'This appointment was already changed. Here is how it looks now.', 'plug-chatbot' ) ),
             'appt_early'     => array( 'error', __( 'You can mark it completed or missed once the appointment has started.', 'plug-chatbot' ) ),
@@ -391,7 +392,8 @@ if ( ! function_exists( 'nafcorp_app_render_appointments' ) ) {
                                         echo esc_html(
                                             ( '' !== $row['service'] ? $row['service'] : __( 'Appointment', 'plug-chatbot' ) ) . ' · ' .
                                             /* translators: %d: minutes. */
-                                            sprintf( __( '%d min', 'plug-chatbot' ), (int) $row['minutes'] )
+                                            sprintf( __( '%d min', 'plug-chatbot' ), (int) $row['minutes'] ) .
+                                            ( '' !== (string) $row['staff_name'] ? ' · ' . $row['staff_name'] : '' )
                                         );
                                         ?>
                                     </span>
@@ -576,6 +578,7 @@ if ( ! function_exists( 'nafcorp_appt_page_render_detail' ) ) {
 
             <dl class="nafcorp-ld-facts nafcorp-tk-facts">
                 <div><dt><?php esc_html_e( 'Service', 'plug-chatbot' ); ?></dt><dd><?php echo esc_html( '' !== $r['service'] ? $r['service'] : '—' ); ?></dd></div>
+                <div><dt><?php esc_html_e( 'Staff member', 'plug-chatbot' ); ?></dt><dd><?php echo esc_html( '' !== (string) $r['staff_name'] ? $r['staff_name'] : '—' ); ?></dd></div>
                 <div><dt><?php esc_html_e( 'Email', 'plug-chatbot' ); ?></dt><dd><?php echo '' !== $r['email'] ? '<a href="' . esc_url( 'mailto:' . $r['email'] ) . '">' . esc_html( $r['email'] ) . '</a>' : '—'; ?></dd></div>
                 <div><dt><?php esc_html_e( 'Phone', 'plug-chatbot' ); ?></dt><dd><?php echo '' !== $r['phone'] ? '<a href="' . esc_url( 'tel:' . preg_replace( '/[^0-9+]/', '', $r['phone'] ) ) . '">' . esc_html( $r['phone'] ) . '</a>' : '—'; ?></dd></div>
                 <div>
@@ -611,7 +614,10 @@ if ( ! function_exists( 'nafcorp_appt_page_render_detail' ) ) {
                     <summary class="nafcorp-ui-btn"><?php esc_html_e( 'Move to another time', 'plug-chatbot' ); ?></summary>
                     <form method="post" action="<?php echo esc_url( $post ); ?>" class="nafcorp-ap-form">
                         <?php nafcorp_appt_page_hidden( 'nafcorp_appt_move', $id, $back ); ?>
-                        <?php nafcorp_appt_page_time_fields( 'move-' . $id, $r['template_id'], (int) $r['minutes'], nafcorp_appt_local_date( $r['start_ts'], $tz ), wp_date( 'H:i', $r['start_ts'], $tz ), $id ); ?>
+                        <?php if ( $a['staff'] ) : ?>
+                            <?php nafcorp_appt_page_staff_select( $a, 'move-' . $id, (string) $r['staff_id'], true ); ?>
+                        <?php endif; ?>
+                        <?php nafcorp_appt_page_time_fields( 'move-' . $id, $r['template_id'], (int) $r['minutes'], nafcorp_appt_local_date( $r['start_ts'], $tz ), wp_date( 'H:i', $r['start_ts'], $tz ), $id, $a['staff'] ? (string) $r['staff_id'] : '', (bool) nafcorp_appt_active_staff( $a ) ); ?>
                         <p class="nafcorp-tk-muted"><?php esc_html_e( 'The length stays the same. You can pick any time that does not clash with another appointment.', 'plug-chatbot' ); ?></p>
                         <button type="submit" class="nafcorp-ui-btn nafcorp-ui-btn-primary"><?php esc_html_e( 'Move appointment', 'plug-chatbot' ); ?></button>
                     </form>
@@ -659,9 +665,9 @@ if ( ! function_exists( 'nafcorp_appt_page_time_fields' ) ) {
     /**
      * Day + time inputs with a "free times" helper filled by JS.
      */
-    function nafcorp_appt_page_time_fields( $key, $template_id, $minutes, $date, $time, $exclude = 0 ) {
+    function nafcorp_appt_page_time_fields( $key, $template_id, $minutes, $date, $time, $exclude = 0, $staff_id = '', $requires_staff = false ) {
         ?>
-        <div class="nafcorp-ap-time" data-ap-free data-template="<?php echo esc_attr( $template_id ); ?>" data-minutes="<?php echo esc_attr( (int) $minutes ); ?>" data-exclude="<?php echo esc_attr( (int) $exclude ); ?>">
+        <div class="nafcorp-ap-time" data-ap-free data-template="<?php echo esc_attr( $template_id ); ?>" data-minutes="<?php echo esc_attr( (int) $minutes ); ?>" data-exclude="<?php echo esc_attr( (int) $exclude ); ?>" data-staff="<?php echo esc_attr( $staff_id ); ?>" data-requires-staff="<?php echo $requires_staff ? '1' : '0'; ?>">
             <p>
                 <label for="nafcorp-ap-date-<?php echo esc_attr( $key ); ?>"><?php esc_html_e( 'Day', 'plug-chatbot' ); ?></label>
                 <input type="date" id="nafcorp-ap-date-<?php echo esc_attr( $key ); ?>" name="date" value="<?php echo esc_attr( $date ); ?>" required data-ap-date>
@@ -676,6 +682,44 @@ if ( ! function_exists( 'nafcorp_appt_page_time_fields' ) ) {
     }
 }
 
+if ( ! function_exists( 'nafcorp_appt_page_staff_select' ) ) {
+    /**
+     * Select an active staff member for a team booking or move.
+     *
+     * @param array  $a        Appointment settings.
+     * @param string $key      Unique field key.
+     * @param string $selected Selected staff ID.
+     * @param bool   $required Whether an active member is required.
+     */
+    function nafcorp_appt_page_staff_select( $a, $key, $selected = '', $required = false ) {
+        $active = nafcorp_appt_active_staff( $a );
+        if ( '' === $selected && 1 === count( $active ) ) {
+            $selected = $active[0]['id'];
+        }
+        $known = null;
+        foreach ( $a['staff'] as $person ) {
+            if ( $person['id'] === $selected ) {
+                $known = $person;
+                break;
+            }
+        }
+        ?>
+        <p class="nafcorp-ap-staff">
+            <label for="nafcorp-ap-staff-<?php echo esc_attr( $key ); ?>"><?php esc_html_e( 'Staff member', 'plug-chatbot' ); ?></label>
+            <select id="nafcorp-ap-staff-<?php echo esc_attr( $key ); ?>" name="staff_id" data-ap-staff <?php echo $required && $active ? 'required' : ''; ?>>
+                <option value="" <?php selected( '', $selected ); ?>><?php echo $active ? esc_html__( 'Choose a staff member', 'plug-chatbot' ) : esc_html__( 'Unassigned', 'plug-chatbot' ); ?></option>
+                <?php if ( $known && empty( $known['active'] ) ) : ?>
+                    <option value="<?php echo esc_attr( $known['id'] ); ?>" selected disabled><?php echo esc_html( $known['name'] . ' (' . __( 'inactive', 'plug-chatbot' ) . ')' ); ?></option>
+                <?php endif; ?>
+                <?php foreach ( $active as $person ) : ?>
+                    <option value="<?php echo esc_attr( $person['id'] ); ?>" <?php selected( $person['id'], $selected ); ?>><?php echo esc_html( $person['name'] ); ?></option>
+                <?php endforeach; ?>
+            </select>
+        </p>
+        <?php
+    }
+}
+
 if ( ! function_exists( 'nafcorp_appt_page_render_new' ) ) {
     function nafcorp_appt_page_render_new( $f, $bots ) {
         $old      = get_transient( 'nafcorp_appt_form_' . get_current_user_id() );
@@ -685,6 +729,11 @@ if ( ! function_exists( 'nafcorp_appt_page_render_new' ) ) {
         $tz       = nafcorp_appt_tz( $a );
         $service  = (string) ( $old['service'] ?? ( $a['services'][0]['name'] ?? '' ) );
         $minutes  = (int) ( $old['minutes'] ?? nafcorp_appt_duration( $a, $service ) );
+        $staff_id = (string) ( $old['staff_id'] ?? '' );
+        $active_staff = nafcorp_appt_active_staff( $a );
+        if ( '' === $staff_id && 1 === count( $active_staff ) ) {
+            $staff_id = $active_staff[0]['id'];
+        }
         $tomorrow = nafcorp_appt_add_days( nafcorp_appt_local_date( time(), $tz ), 1 );
         $cancel   = nafcorp_app_url( NAFCORP_APPT_PAGE, nafcorp_appt_page_args( $f ) );
         $durs     = array();
@@ -727,7 +776,10 @@ if ( ! function_exists( 'nafcorp_appt_page_render_new' ) ) {
                     <input type="number" id="nafcorp-ap-new-minutes" name="minutes" value="<?php echo esc_attr( $minutes ); ?>" min="5" max="480" step="5" required data-ap-minutes>
                 </p>
             </div>
-            <?php nafcorp_appt_page_time_fields( 'new', $bot, $minutes, (string) ( $old['date'] ?? $tomorrow ), (string) ( $old['time'] ?? '' ), 0 ); ?>
+            <?php if ( $a['staff'] ) : ?>
+                <?php nafcorp_appt_page_staff_select( $a, 'new', $staff_id, true ); ?>
+            <?php endif; ?>
+            <?php nafcorp_appt_page_time_fields( 'new', $bot, $minutes, (string) ( $old['date'] ?? $tomorrow ), (string) ( $old['time'] ?? '' ), 0, $a['staff'] ? $staff_id : '', (bool) nafcorp_appt_active_staff( $a ) ); ?>
             <div class="nafcorp-ap-grid">
                 <p>
                     <label for="nafcorp-ap-new-name"><?php esc_html_e( 'Customer name', 'plug-chatbot' ); ?> <span aria-hidden="true">*</span></label>
@@ -778,6 +830,9 @@ if ( ! function_exists( 'nafcorp_appt_page_assets' ) ) {
                 'next'     => __( 'No free times that day. Next free day is %s:', 'plug-chatbot' ),
                 'none'     => __( 'No free times in your opening hours that day. You can still type any time.', 'plug-chatbot' ),
                 'loading'  => __( 'Looking for free times…', 'plug-chatbot' ),
+                'chooseStaff' => __( 'Choose a staff member to see their free times.', 'plug-chatbot' ),
+                'selectStaff' => __( 'Choose a staff member', 'plug-chatbot' ),
+                'unassigned' => __( 'Unassigned', 'plug-chatbot' ),
             )
         );
     }
@@ -818,6 +873,7 @@ if ( ! function_exists( 'nafcorp_appt_page_error_notice' ) ) {
             'name'      => 'appt_name',
             'email'     => 'appt_email',
             'time'      => 'appt_time',
+            'staff'     => 'appt_staff',
             'taken'     => 'appt_taken',
             'status'    => 'appt_status',
             'early'     => 'appt_early',
@@ -844,6 +900,13 @@ if ( ! function_exists( 'nafcorp_appt_page_check_input' ) ) {
         }
         if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $in['date'] ) || ! preg_match( '/^\d{1,2}:\d{2}$/', (string) $in['time'] ) ) {
             return 'time';
+        }
+        $a = nafcorp_appt_settings( (string) ( $in['bot'] ?? '' ) );
+        if ( nafcorp_appt_active_staff( $a ) ) {
+            $person = nafcorp_appt_staff_by_id( $a, (string) ( $in['staff_id'] ?? '' ) );
+            if ( ! $person || empty( $person['active'] ) ) {
+                return 'staff';
+            }
         }
         return '';
     }
@@ -895,10 +958,15 @@ add_action(
         $date  = isset( $_POST['date'] ) ? sanitize_text_field( wp_unslash( $_POST['date'] ) ) : '';
         $time  = isset( $_POST['time'] ) ? sanitize_text_field( wp_unslash( $_POST['time'] ) ) : '';
         $start = nafcorp_appt_parse_start( nafcorp_appt_settings( (string) $row['template_id'] ), $date, $time );
-        if ( $start === (int) $row['start_ts'] ) {
+        $move_staff = isset( $_POST['staff_id'] ) ? sanitize_key( wp_unslash( $_POST['staff_id'] ) ) : (string) $row['staff_id'];
+        if ( in_array( $row['status'], array( 'pending', 'confirmed' ), true ) && $start === (int) $row['start_ts'] && $move_staff === (string) $row['staff_id'] ) {
             nafcorp_appt_page_return( 'appt_moved' );
         }
-        $result = nafcorp_appt_move( $id, $start, 'team' );
+        $move_opts = array();
+        if ( isset( $_POST['staff_id'] ) ) {
+            $move_opts['staff_id'] = sanitize_key( wp_unslash( $_POST['staff_id'] ) );
+        }
+        $result = nafcorp_appt_move( $id, $start, 'team', $move_opts );
         if ( is_wp_error( $result ) ) {
             nafcorp_appt_page_return( nafcorp_appt_page_error_notice( $result ), array( 'move' => 1 ) );
         }
@@ -949,12 +1017,13 @@ add_action(
         check_admin_referer( 'nafcorp_appt_add' );
         $bots = nafcorp_appt_page_bots();
         $in   = array_merge(
-            array_fill_keys( array( 'bot', 'service', 'date', 'time', 'name', 'email', 'phone', 'team_note' ), '' ),
+            array_fill_keys( array( 'bot', 'service', 'date', 'time', 'name', 'email', 'phone', 'team_note', 'staff_id' ), '' ),
             array( 'minutes' => 0 ),
             nafcorp_post_fields(
                 array(
                     'bot'       => 'key',
                     'service'   => 'text',
+                    'staff_id'  => 'key',
                     'minutes'   => 'int',
                     'date'      => 'text',
                     'time'      => 'text',
@@ -980,6 +1049,7 @@ add_action(
                 'name'        => $in['name'],
                 'email'       => $in['email'],
                 'phone'       => $in['phone'],
+                'staff_id'    => $in['staff_id'],
             )
         );
         if ( is_wp_error( $result ) ) {
@@ -1011,6 +1081,7 @@ add_action(
         $date    = isset( $_POST['date'] ) ? sanitize_text_field( wp_unslash( $_POST['date'] ) ) : '';
         $minutes = isset( $_POST['minutes'] ) ? max( 5, min( 480, absint( $_POST['minutes'] ) ) ) : 30;
         $exclude = isset( $_POST['exclude'] ) ? absint( $_POST['exclude'] ) : 0;
+        $staff   = isset( $_POST['staff'] ) ? sanitize_key( wp_unslash( $_POST['staff'] ) ) : '';
         if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ) {
             wp_send_json_success( array( 'days' => array() ) );
         }
@@ -1027,12 +1098,22 @@ add_action(
                 'per_day'  => 24,
                 'notice'   => 0,
                 'exclude'  => $exclude,
+                'staff'    => $staff,
             )
         );
+        $staff_options = array();
+        foreach ( nafcorp_appt_active_staff( $a ) as $person ) {
+            $staff_options[] = array(
+                'id'   => $person['id'],
+                'name' => $person['name'],
+            );
+        }
         wp_send_json_success(
             array(
-                'asked' => $date,
-                'days'  => $days,
+                'asked'          => $date,
+                'days'           => $days,
+                'staff'          => $staff_options,
+                'requires_staff' => (bool) $staff_options,
             )
         );
     }
@@ -1060,7 +1141,7 @@ add_action(
         header( 'X-Content-Type-Options: nosniff' );
         $out = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- streaming the download.
         fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- BOM so Excel reads UTF-8.
-        $head = array( __( 'Reference', 'plug-chatbot' ), __( 'Status', 'plug-chatbot' ), __( 'Day', 'plug-chatbot' ), __( 'Time', 'plug-chatbot' ), __( 'Time zone', 'plug-chatbot' ), __( 'Minutes', 'plug-chatbot' ), __( 'Service', 'plug-chatbot' ), __( 'Name', 'plug-chatbot' ), __( 'Email', 'plug-chatbot' ), __( 'Phone', 'plug-chatbot' ), __( 'Note from the customer', 'plug-chatbot' ), __( 'Your note', 'plug-chatbot' ), __( 'Reason', 'plug-chatbot' ), __( 'Booked', 'plug-chatbot' ), __( 'Booked on', 'plug-chatbot' ) );
+        $head = array( __( 'Reference', 'plug-chatbot' ), __( 'Status', 'plug-chatbot' ), __( 'Day', 'plug-chatbot' ), __( 'Time', 'plug-chatbot' ), __( 'Time zone', 'plug-chatbot' ), __( 'Minutes', 'plug-chatbot' ), __( 'Service', 'plug-chatbot' ), __( 'Staff member', 'plug-chatbot' ), __( 'Name', 'plug-chatbot' ), __( 'Email', 'plug-chatbot' ), __( 'Phone', 'plug-chatbot' ), __( 'Note from the customer', 'plug-chatbot' ), __( 'Your note', 'plug-chatbot' ), __( 'Reason', 'plug-chatbot' ), __( 'Booked', 'plug-chatbot' ), __( 'Booked on', 'plug-chatbot' ) );
         if ( count( $bots ) > 1 ) {
             $head[] = __( 'Chatbot', 'plug-chatbot' );
         }
@@ -1077,6 +1158,7 @@ add_action(
                 (string) $a['timezone'],
                 (int) $row['minutes'],
                 $row['service'],
+                (string) $row['staff_name'],
                 $row['name'],
                 $row['email'],
                 $row['phone'],

@@ -339,6 +339,10 @@
 	} );
 
 	$all( '[data-add-period]' ).forEach( function ( button ) {
+		setupPeriodButton( button );
+	} );
+
+	function setupPeriodButton( button ) {
 		function refresh() {
 			button.hidden = ! button.parentNode.querySelector( '[data-extra-period][hidden]' );
 		}
@@ -354,7 +358,54 @@
 			refresh();
 		} );
 		refresh();
-	} );
+	}
+
+	var staffList = form.querySelector( '[data-appt-staff-list]' );
+	var staffAdd = form.querySelector( '[data-add-appt-staff]' );
+	var staffTemplate = form.querySelector( '[data-appt-staff-template]' );
+	if ( staffList && staffAdd && staffTemplate ) {
+		function refreshStaffAdd() {
+			staffAdd.hidden = staffList.querySelectorAll( '[data-appt-staff-row]' ).length >= 20;
+		}
+		staffAdd.addEventListener( 'click', function () {
+			if ( staffList.querySelectorAll( '[data-appt-staff-row]' ).length >= 20 ) {
+				refreshStaffAdd();
+				return;
+			}
+			var index = parseInt( staffList.getAttribute( 'data-next-index' ) || '0', 10 );
+			var holder = document.createElement( 'div' );
+			holder.innerHTML = staffTemplate.innerHTML.replace( /__INDEX__/g, String( index ) );
+			var row = holder.querySelector( '[data-appt-staff-row]' );
+			if ( ! row ) {
+				return;
+			}
+			staffList.appendChild( row );
+			staffList.setAttribute( 'data-next-index', String( index + 1 ) );
+			row.querySelectorAll( '[data-add-period]' ).forEach( setupPeriodButton );
+			applyConditions();
+			refreshStaffAdd();
+			markDirty();
+			var name = row.querySelector( 'input[type="text"]' );
+			if ( name ) {
+				name.focus();
+			}
+		} );
+		staffList.addEventListener( 'click', function ( e ) {
+			var remove = e.target.closest( '[data-remove-appt-staff]' );
+			if ( ! remove ) {
+				return;
+			}
+			e.preventDefault();
+			var row = remove.closest( '[data-appt-staff-row]' );
+			if ( row ) {
+				row.remove();
+				applyConditions();
+				refreshStaffAdd();
+				markDirty();
+			}
+		} );
+		refreshStaffAdd();
+	}
 
 	/* ------------------------------------------------------------ store offers */
 

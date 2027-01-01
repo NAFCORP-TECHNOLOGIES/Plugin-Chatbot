@@ -272,6 +272,10 @@ if ( ! function_exists( 'nafcorp_appt_detail_lines' ) ) {
             /* translators: %s: service. */
             $lines[] = sprintf( __( 'Service: %s', 'plug-chatbot' ), $row['service'] );
         }
+        if ( '' !== (string) ( $row['staff_name'] ?? '' ) ) {
+            /* translators: %s: staff member. */
+            $lines[] = sprintf( __( 'Staff member: %s', 'plug-chatbot' ), $row['staff_name'] );
+        }
         /* translators: %d: minutes. */
         $lines[] = sprintf( __( 'Length: %d minutes', 'plug-chatbot' ), (int) $row['minutes'] );
         /* translators: %s: booking reference. */
