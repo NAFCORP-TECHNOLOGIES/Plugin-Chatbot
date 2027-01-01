@@ -1378,6 +1378,7 @@ if ( ! function_exists( 'nafcorp_builder_step_actions' ) ) {
             <span class="nafcorp-ui-help"><?php esc_html_e( 'Up to 600 characters. Leave empty to use the text shown.', 'plug-chatbot' ); ?></span>
         </p>
         <?php
+        nafcorp_builder_switch( 'ticket_auto_summary', (bool) nafcorp_setting( $s, 'ticket_auto_summary' ), __( 'Write an AI summary for each new ticket', 'plug-chatbot' ), __( 'Your AI service writes a short summary a few seconds after a ticket comes in, so your team can see what each ticket is about in the Tickets list. Up to 30 a day.', 'plug-chatbot' ) );
         nafcorp_builder_card_close();
 
         nafcorp_builder_card_open( 'sparkles', __( 'Skills', 'plug-chatbot' ), __( 'When this happens, do that. The first rule that matches a message is used, for that message only.', 'plug-chatbot' ) );
@@ -1689,6 +1690,7 @@ if ( ! function_exists( 'nafcorp_builder_field_names' ) ) {
             'memory_enabled',
             'memory_retention_days',
             'offline_messages_enabled',
+            'ticket_auto_summary',
             'action_ticket',
             'action_ticket_destination',
             'action_lookup',
@@ -1956,6 +1958,7 @@ if ( ! function_exists( 'nafcorp_builder_sanitize' ) ) {
         $settings['live_chat_start']         = $live_hours['start'];
         $settings['live_chat_end']           = $live_hours['end'];
         $settings['offline_messages_enabled'] = $on( 'offline_messages_enabled' );
+        $settings['ticket_auto_summary']      = $on( 'ticket_auto_summary' );
         $settings['action_ticket']            = $on( 'action_ticket' );
         $settings['action_ticket_destination'] = nafcorp_sanitize_allowed_key( $text( 'action_ticket_destination', 'builtin' ), array( 'builtin', 'hubspot' ), 'builtin' );
         $settings['action_lookup']            = $on( 'action_lookup' );

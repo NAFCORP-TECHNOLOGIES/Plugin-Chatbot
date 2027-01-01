@@ -5,6 +5,8 @@ Full list of changes for every version. The readme keeps a short summary.
 
 = 2.2.1 =
 
+* Tickets: the AI summary is now written automatically a few seconds after each new ticket (AI Builder switch "Write an AI summary for each new ticket", on by default, up to 30 a day, with your own AI service). The first line shows under each ticket in the Tickets list, and the summary says when there are new messages since it was written.
+
 * Appointments: configure up to 20 staff members with individual weekly availability; visitors choose a member and a free time, and the assignment appears in confirmations, the Appointments page, emails and CSV exports. Staff hours stay within business hours; the shared calendar remains unchanged until staff are configured.
 * Appointments: visitors verify their email with a short-lived code before a chat booking is saved; verification reuses the existing chat code-entry flow and leaves team-created bookings unchanged.
 * AI Builder > Actions can send confirmed AI support tickets to HubSpot as ticket records, with bounded duplicate-safe retries, visible sync status, retry controls and an "Open in HubSpot" link. WordPress retains the ticket if HubSpot is unavailable.

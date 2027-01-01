@@ -3,9 +3,11 @@
  * AI summary on tickets and leads (with Regenerate), and the visitor's
  * appointments in the Conversations, Tickets and Leads panels.
  *
- * The summary is written only when someone on the team clicks the button,
- * with the business's own AI service, and counts toward the 20 AI summaries
- * a day. It is saved on the conversation.
+ * The summary is written when someone on the team clicks the button (counts
+ * toward the 20 AI summaries a day) and, if "Write an AI summary for each new
+ * ticket" is on, automatically a few seconds after a ticket is made (up to 30
+ * a day). Always with the business's own AI service. It is saved on the
+ * conversation.
  *
  * @package PlugChatBot
  */
@@ -43,16 +45,17 @@ if ( ! function_exists( 'nafcorp_ai_summary_write' ) ) {
     /**
      * Write (or write again) the summary of a conversation and save it.
      *
-     * @param int $conversation_id Conversation.
+     * @param int  $conversation_id Conversation.
+     * @param bool $auto            Written automatically for a new ticket.
      * @return string|WP_Error The summary.
      */
-    function nafcorp_ai_summary_write( $conversation_id ) {
+    function nafcorp_ai_summary_write( $conversation_id, $auto = false ) {
         global $wpdb;
         $conversation_id = absint( $conversation_id );
         if ( ! $conversation_id || ! nafcorp_inbox_get( $conversation_id ) ) {
             return new WP_Error( 'empty', __( 'There is nothing to summarize yet.', 'plug-chatbot' ) );
         }
-        $summary = nafcorp_inbox_summary_text( $conversation_id );
+        $summary = nafcorp_inbox_summary_text( $conversation_id, $auto );
         if ( is_wp_error( $summary ) ) {
             return $summary;
         }
@@ -70,6 +73,70 @@ if ( ! function_exists( 'nafcorp_ai_summary_write' ) ) {
         return $summary;
     }
 }
+
+if ( ! function_exists( 'nafcorp_ai_summary_is_stale' ) ) {
+    /**
+     * Whether the chat has new messages since its summary was written.
+     *
+     * @param int $conversation_id Conversation.
+     * @return bool
+     */
+    function nafcorp_ai_summary_is_stale( $conversation_id ) {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; WordPress has no API for it.
+        $row = $wpdb->get_row( $wpdb->prepare( 'SELECT last_message_at, ai_summary_at FROM %i WHERE id = %d', nafcorp_table( 'conversations' ), absint( $conversation_id ) ), ARRAY_A );
+        return $row && ! empty( $row['ai_summary_at'] ) && ! empty( $row['last_message_at'] ) && strcmp( (string) $row['last_message_at'], (string) $row['ai_summary_at'] ) > 0;
+    }
+}
+
+if ( ! function_exists( 'nafcorp_ticket_auto_summary_on' ) ) {
+    /**
+     * "Write an AI summary for each new ticket" (AI Builder, on by default).
+     */
+    function nafcorp_ticket_auto_summary_on() {
+        return (bool) nafcorp_setting( get_option( 'nafcorp_ai_intake_settings', array() ), 'ticket_auto_summary' );
+    }
+}
+
+if ( ! function_exists( 'nafcorp_ticket_auto_summary_schedule' ) ) {
+    /**
+     * A few seconds after a ticket is made, write its summary in the
+     * background so the visitor never waits for the AI.
+     *
+     * @param int $conversation_id Ticket conversation.
+     */
+    function nafcorp_ticket_auto_summary_schedule( $conversation_id ) {
+        $conversation_id = absint( $conversation_id );
+        if ( ! $conversation_id || ! nafcorp_ticket_auto_summary_on() || ( function_exists( 'nafcorp_is_playground' ) && nafcorp_is_playground() ) ) {
+            return;
+        }
+        $args = array( $conversation_id );
+        if ( ! wp_next_scheduled( 'nafcorp_ticket_auto_summary', $args ) ) {
+            wp_schedule_single_event( time() + 15, 'nafcorp_ticket_auto_summary', $args );
+        }
+    }
+}
+add_action( 'nafcorp_ticket_created', 'nafcorp_ticket_auto_summary_schedule', 30 );
+
+if ( ! function_exists( 'nafcorp_ticket_auto_summary_run' ) ) {
+    /**
+     * Write the summary of a new ticket, unless one is already there or the
+     * switch was turned off in the meantime.
+     *
+     * @param int $conversation_id Ticket conversation.
+     */
+    function nafcorp_ticket_auto_summary_run( $conversation_id ) {
+        $conversation_id = absint( $conversation_id );
+        if ( ! $conversation_id || ! nafcorp_ticket_auto_summary_on() || nafcorp_ai_summary_get( $conversation_id ) ) {
+            return;
+        }
+        $result = nafcorp_ai_summary_write( $conversation_id, true );
+        if ( is_wp_error( $result ) && function_exists( 'nafcorp_debug_log' ) ) {
+            nafcorp_debug_log( 'Automatic ticket summary not written: ' . $result->get_error_code() );
+        }
+    }
+}
+add_action( 'nafcorp_ticket_auto_summary', 'nafcorp_ticket_auto_summary_run' );
 
 if ( ! function_exists( 'nafcorp_ai_summary_notices' ) ) {
     /**
@@ -115,6 +182,9 @@ if ( ! function_exists( 'nafcorp_ai_summary_render' ) ) {
             <h3><?php esc_html_e( 'AI summary', 'plug-chatbot' ); ?></h3>
             <?php if ( $row ) : ?>
                 <p class="nafcorp-ai-summary-text"><?php echo nl2br( esc_html( $row['summary'] ) ); ?></p>
+                <?php if ( nafcorp_ai_summary_is_stale( $conversation_id ) ) : ?>
+                    <p class="nafcorp-ai-summary-stale" role="status"><?php esc_html_e( 'There are new messages since this summary. Regenerate it to include them.', 'plug-chatbot' ); ?></p>
+                <?php endif; ?>
                 <p class="nafcorp-ai-summary-foot">
                     <?php
                     /* translators: %s: date and time. */

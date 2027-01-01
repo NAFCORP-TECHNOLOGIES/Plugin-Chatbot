@@ -1053,16 +1053,19 @@ if ( ! function_exists( 'nafcorp_inbox_summarize' ) ) {
 
 if ( ! function_exists( 'nafcorp_inbox_summary_text' ) ) {
     /**
-     * Ask the AI for a handoff summary of a chat (counts toward the 20 a day).
+     * Ask the AI for a handoff summary of a chat. A team click counts toward
+     * the 20 a day; an automatic ticket summary has its own 30 a day.
      *
+     * @param int  $id   Conversation.
+     * @param bool $auto Written automatically for a new ticket.
      * @return string|WP_Error "- " bullet lines.
      */
-    function nafcorp_inbox_summary_text( $id ) {
+    function nafcorp_inbox_summary_text( $id, $auto = false ) {
         $transcript = nafcorp_inbox_summary_transcript( $id );
         if ( '' === $transcript ) {
             return new WP_Error( 'empty', __( 'There is nothing to summarize yet.', 'plug-chatbot' ) );
         }
-        if ( ! nafcorp_inbox_summary_allowed() ) {
+        if ( $auto ? ! nafcorp_rate_counters_allow( array( array( 'ticket_summary_auto', 30 ) ), DAY_IN_SECONDS ) : ! nafcorp_inbox_summary_allowed() ) {
             return new WP_Error( 'limit', __( 'You have made 20 AI summaries today. Try again tomorrow.', 'plug-chatbot' ) );
         }
         $answer = nafcorp_ai_json_call(

@@ -6658,6 +6658,21 @@ body:has(.nafcorp-ib) #wpcontent {
 	overflow-wrap: anywhere;
 }
 
+.nafcorp-tk-aisum {
+	display: -webkit-box;
+	overflow: hidden;
+	color: var(--nafcorp-ui-ink);
+	font-size: 12px;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow-wrap: anywhere;
+}
+
+.nafcorp-tk-aisum svg {
+	vertical-align: -2px;
+	color: var(--nafcorp-ui-red);
+}
+
 .nafcorp-tk-pills {
 	display: flex;
 	flex-wrap: wrap;
@@ -8601,6 +8616,13 @@ a .nafcorp-ch-chip { text-decoration: none; }
 	color: var(--nafcorp-ui-ink, var(--nafcorp-ui-ink));
 	font-size: 13px;
 	line-height: 1.55;
+}
+
+.nafcorp-ai-summary-stale {
+	margin: 0 0 6px;
+	color: #8a5a00;
+	font-size: 12px;
+	font-weight: 600;
 }
 
 .nafcorp-ai-summary-foot {

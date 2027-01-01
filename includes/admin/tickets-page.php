@@ -243,6 +243,10 @@ if ( ! function_exists( 'nafcorp_app_render_tickets' ) ) {
                                     <a href="<?php echo esc_url( nafcorp_app_url( $slug, array_merge( $args, array( 'ticket' => (int) $ticket['id'] ) ) ) ); ?>">
                                         <span class="nafcorp-tk-row1"><strong><?php echo esc_html( $name ); ?></strong><time><?php echo esc_html( nafcorp_app_ago( $ticket['last_message_at'] ) ); ?></time></span>
                                         <span class="nafcorp-tk-snippet"><?php echo esc_html( nafcorp_truncate_text( preg_replace( '/\s+/', ' ', $msg ? $msg['body'] : $ticket['last_message'] ), 160 ) ); ?></span>
+                                        <?php $tk_sum = trim( (string) strtok( (string) ( $ticket['ai_summary'] ?? '' ), "\n" ) ); ?>
+                                        <?php if ( '' !== $tk_sum ) : ?>
+                                            <span class="nafcorp-tk-aisum"><?php echo wp_kses( nafcorp_app_icon( 'sparkles', 12 ), nafcorp_kses_ui_allowed() ); ?> <span class="screen-reader-text"><?php esc_html_e( 'AI summary:', 'plug-chatbot' ); ?></span><?php echo esc_html( nafcorp_truncate_text( ltrim( $tk_sum, '- ' ), 140 ) ); ?></span>
+                                        <?php endif; ?>
                                         <?php if ( $is_call && ! empty( $meta['bestTime'] ) ) : ?>
                                             <span class="nafcorp-tk-best">
                                                 <?php

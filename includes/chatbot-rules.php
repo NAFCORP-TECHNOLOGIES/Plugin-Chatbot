@@ -57,6 +57,7 @@ if ( ! function_exists( 'nafcorp_builder_defaults' ) ) {
             'person_label'         => '',
             'tts_model'            => 'gpt-4o-mini-tts',
             'offline_messages_enabled' => true,
+            'ticket_auto_summary'      => true,
             'action_ticket'            => false,
             'action_ticket_destination' => 'builtin',
             'action_lookup'            => false,

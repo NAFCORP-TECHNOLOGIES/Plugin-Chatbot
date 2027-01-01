@@ -200,6 +200,7 @@ if ( ! function_exists( 'nafcorp_ai_intake_deactivate' ) ) {
     function nafcorp_ai_intake_deactivate() {
         wp_clear_scheduled_hook( 'nafcorp_cleanup_audio_files' );
         wp_unschedule_hook( 'nafcorp_lead_details' );
+        wp_unschedule_hook( 'nafcorp_ticket_auto_summary' );
         wp_unschedule_hook( 'nafcorp_memory_facts' );
         wp_unschedule_hook( 'nafcorp_convmem_summarize' );
         wp_unschedule_hook( 'nafcorp_kb_sync' );

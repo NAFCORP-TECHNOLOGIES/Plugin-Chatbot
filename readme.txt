@@ -72,6 +72,7 @@ Requests go to OpenAI's API at https://api.openai.com. OpenAI may receive:
 * Your knowledge: published pages and posts (when "Learn from this site" is on), pages from "Other websites" and Improve answers
 * Optional content-safety and voice requests
 * When lead scoring or visitor memory (with the visitor's consent) is on: the newest chat messages, to note budget, timeline, need, name and preferred contact (sent with `store` off)
+* AI summaries: when your team clicks "Write a summary", and for each new ticket while "Write an AI summary for each new ticket" is on (the default, up to 30 a day): that chat's messages and contact details (xAI instead when Grok is active)
 * When the Store step is on: product names and prices from your WooCommerce store that match the visitor's question (links, images and stock data stay on your site)
 * When order help is on: only that a code was emailed or an order card is shown (never the code, address, phone or payment details)
 * Notes you type in "Write a Knowledge Page", to draft the page (sent with `store` off)
